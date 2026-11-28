@@ -35,6 +35,7 @@ describe('AdminCommunityFormDialog', () => {
       <AdminCommunityFormDialog
         value={null}
         countries={COUNTRIES}
+        onNameOptionsOpen={vi.fn()}
         nameOptions={NAMES}
         isSaving={false}
         onOpenChange={vi.fn()}
@@ -63,6 +64,7 @@ describe('AdminCommunityFormDialog', () => {
       <AdminCommunityFormDialog
         value={COMMUNITY}
         countries={COUNTRIES}
+        onNameOptionsOpen={vi.fn()}
         nameOptions={NAMES}
         isSaving={false}
         onOpenChange={vi.fn()}
@@ -88,6 +90,7 @@ describe('AdminCommunityFormDialog', () => {
       <AdminCommunityFormDialog
         value={COMMUNITY}
         countries={COUNTRIES}
+        onNameOptionsOpen={vi.fn()}
         nameOptions={[]}
         isSaving={false}
         onOpenChange={vi.fn()}
@@ -107,6 +110,7 @@ describe('AdminCommunityFormDialog', () => {
       <AdminCommunityFormDialog
         value={COMMUNITY}
         countries={COUNTRIES}
+        onNameOptionsOpen={vi.fn()}
         nameOptions={NAMES}
         isSaving={false}
         onOpenChange={vi.fn()}
@@ -125,6 +129,7 @@ describe('AdminCommunityFormDialog', () => {
       <AdminCommunityFormDialog
         value={COMMUNITY}
         countries={COUNTRIES}
+        onNameOptionsOpen={vi.fn()}
         nameOptions={NAMES}
         isSaving={false}
         onOpenChange={vi.fn()}
@@ -140,6 +145,7 @@ describe('AdminCommunityFormDialog', () => {
       <AdminCommunityFormDialog
         value={COMMUNITY}
         countries={COUNTRIES}
+        onNameOptionsOpen={vi.fn()}
         nameOptions={NAMES}
         isSaving
         onOpenChange={vi.fn()}

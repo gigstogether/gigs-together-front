@@ -4,6 +4,7 @@ import { DEFAULT_LOCALE_ISO } from '@/lib/i18n/locale.constants';
 
 import Link from 'next/link';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 
 import type { AdminCommunity, AdminCommunityBody } from '../_lib/admin-communities-api';
 import type { Country } from '@/lib/api-boundary-schemas';
@@ -25,13 +26,24 @@ interface AdminCommunityFormDialogProps {
   value: AdminCommunity | null;
   countries: Country[];
   nameOptions: CommunityNameOption[];
+  nameOptionsFeedback?: ReactNode;
+  onNameOptionsOpen: () => void;
   isSaving: boolean;
   onOpenChange: (isOpen: boolean) => void;
   onSubmit: (body: AdminCommunityBody) => Promise<void>;
 }
 
 export default function AdminCommunityFormDialog(props: AdminCommunityFormDialogProps) {
-  const { value, countries, nameOptions, isSaving, onOpenChange, onSubmit } = props;
+  const {
+    value,
+    countries,
+    nameOptions,
+    nameOptionsFeedback,
+    onNameOptionsOpen,
+    isSaving,
+    onOpenChange,
+    onSubmit,
+  } = props;
 
   const [countryIso, setCountryIso] = useState(value?.countryIso ?? '');
   const [slug, setSlug] = useState(value?.slug ?? '');
@@ -137,7 +149,9 @@ export default function AdminCommunityFormDialog(props: AdminCommunityFormDialog
               onChange={(event) => setSlug(event.target.value)}
             />
             <FieldDescription>
-              Lowercase letters, numbers and single hyphens. Feed: /feed/
+              Lowercase letters, numbers and single hyphens.
+              <br />
+              Feed: /feed/
               {countryIso.toLowerCase() || 'country'}/{slug.trim() || 'community'}
             </FieldDescription>
           </Field>
@@ -159,6 +173,7 @@ export default function AdminCommunityFormDialog(props: AdminCommunityFormDialog
               ariaLabelledBy="community-name-label"
               isDisabled={isSaving}
               isRequired
+              onOpen={onNameOptionsOpen}
               onValueChange={setNameTranslationKey}
             />
             <FieldDescription>
@@ -173,6 +188,7 @@ export default function AdminCommunityFormDialog(props: AdminCommunityFormDialog
               </Link>{' '}
               under the community namespace.
             </FieldDescription>
+            {nameOptionsFeedback}
             {isActive && nameTranslationKey.length > 0 && !hasActiveName ? (
               <p className="text-sm text-destructive">
                 An active name in the default language is required to activate this community.

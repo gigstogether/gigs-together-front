@@ -42,6 +42,42 @@ function renderModalSelect() {
 }
 
 describe('SearchableSelect', () => {
+  it.each<'default' | 'inline'>(['default', 'inline'])(
+    'should notify on every opening of the %s selector without notifying on close',
+    (variant) => {
+      const onOpen = vi.fn();
+      render(
+        <div>
+          <span id="country-label">Country</span>
+          <SearchableSelect
+            id="country"
+            value=""
+            variant={variant}
+            options={[{ value: 'ES', label: 'Spain' }]}
+            placeholder="Select country"
+            searchPlaceholder="Search countries"
+            emptyText="No countries found."
+            ariaLabelledBy="country-label"
+            onValueChange={vi.fn()}
+            onOpen={onOpen}
+          />
+        </div>,
+      );
+      const trigger = screen.getByRole('combobox', { name: 'Country' });
+
+      fireEvent.click(trigger);
+      expect(onOpen).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole('option', { name: 'Spain' }));
+      expect(onOpen).toHaveBeenCalledTimes(1);
+      fireEvent.click(trigger);
+      expect(onOpen).toHaveBeenCalledTimes(2);
+      fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search countries' }), {
+        key: 'Escape',
+      });
+      expect(onOpen).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it('should accept a country selection without closing the surrounding modal', async () => {
     const { trigger, onValueChange, onOpenChange } = renderModalSelect();
     const option = screen.getByRole('option', { name: 'Spain' });

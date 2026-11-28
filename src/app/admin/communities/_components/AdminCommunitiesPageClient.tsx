@@ -63,7 +63,8 @@ export default function AdminCommunitiesPageClient() {
     void namesQuery.refetch();
   };
   const isBusy = saveMutation.isPending;
-  const isLoadError = communitiesQuery.isError || countriesQuery.isError || namesQuery.isError;
+  const isLoadError =
+    communitiesQuery.isError || countriesQuery.isError || namesQuery.isLoadingError;
   const isLoading = communitiesQuery.isPending || countriesQuery.isPending || namesQuery.isPending;
 
   if (isLoadError)
@@ -104,6 +105,34 @@ export default function AdminCommunitiesPageClient() {
     namesQuery.data === undefined
   )
     throw new Error('Loaded community reference data must be available');
+
+  const nameOptionsFeedback = namesQuery.isRefetchError ? (
+    <div
+      role="alert"
+      className="space-y-2 text-sm"
+    >
+      <p className="text-destructive">
+        Could not refresh community names. Previously loaded names are still available.
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        disabled={namesQuery.isFetching}
+        onClick={() => {
+          void namesQuery.refetch();
+        }}
+      >
+        Retry names
+      </Button>
+    </div>
+  ) : namesQuery.isFetching ? (
+    <p
+      role="status"
+      className="text-sm text-muted-foreground"
+    >
+      Updating community names…
+    </p>
+  ) : null;
 
   const countries = countriesQuery.data;
   const nameOptions: CommunityNameOption[] = namesQuery.data
@@ -155,6 +184,7 @@ export default function AdminCommunitiesPageClient() {
           onChange={(event) => setSearch(event.target.value)}
         />
       </div>
+      {formValue === undefined ? nameOptionsFeedback : null}
       <AdminCommunitiesCatalog
         communities={visibleCommunities}
         nameOptions={nameOptions}
@@ -167,6 +197,10 @@ export default function AdminCommunitiesPageClient() {
           value={formValue}
           countries={countries}
           nameOptions={nameOptions}
+          nameOptionsFeedback={nameOptionsFeedback}
+          onNameOptionsOpen={() => {
+            void namesQuery.refetch();
+          }}
           isSaving={saveMutation.isPending}
           onSubmit={handleSave}
           onOpenChange={(isOpen) => {

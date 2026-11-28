@@ -27,6 +27,7 @@ interface SearchableSelectBaseProps {
   name?: string;
   triggerRef?: Ref<HTMLButtonElement>;
   onBlur?: FocusEventHandler<HTMLButtonElement>;
+  onOpen?: () => void;
 }
 
 interface SearchableSingleSelectProps extends SearchableSelectBaseProps {
@@ -60,6 +61,7 @@ function SearchableSelect(props: SearchableSelectProps) {
     name,
     triggerRef,
     onBlur,
+    onOpen,
   } = props;
 
   const [isOpen, setIsOpen] = useState(false);
@@ -213,6 +215,9 @@ function SearchableSelect(props: SearchableSelectProps) {
       open={isOpen}
       onOpenChange={(isNextOpen) => {
         setIsOpen(isNextOpen);
+        if (isNextOpen) {
+          onOpen?.();
+        }
         if (!isNextOpen) {
           setSearch('');
         }
