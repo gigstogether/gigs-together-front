@@ -1,9 +1,97 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createRef } from 'react';
+import postcss from 'postcss';
+import tailwindcss from 'tailwindcss';
 
 import { SearchableSelect } from '@/components/SearchableSelect';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+
+function renderModalSelect() {
+  const onOpenChange = vi.fn();
+  const onValueChange = vi.fn();
+  render(
+    <Dialog
+      open
+      onOpenChange={onOpenChange}
+    >
+      <DialogContent aria-describedby={undefined}>
+        <DialogTitle>Create community</DialogTitle>
+        <div
+          data-testid="scrolling-panel"
+          style={{ maxHeight: 100, overflow: 'auto' }}
+        >
+          <span id="country-label">Country</span>
+          <SearchableSelect
+            id="country"
+            value=""
+            options={[{ value: 'ES', label: 'Spain' }]}
+            placeholder="Select country"
+            searchPlaceholder="Search countries"
+            emptyText="No countries found."
+            ariaLabelledBy="country-label"
+            onValueChange={onValueChange}
+          />
+        </div>
+      </DialogContent>
+    </Dialog>,
+  );
+  const trigger = screen.getByRole('combobox', { name: 'Country' });
+  trigger.focus();
+  fireEvent.click(trigger);
+  return { trigger, onOpenChange, onValueChange };
+}
 
 describe('SearchableSelect', () => {
+  it('should accept a country selection without closing the surrounding modal', async () => {
+    const { trigger, onValueChange, onOpenChange } = renderModalSelect();
+    const option = screen.getByRole('option', { name: 'Spain' });
+
+    expect(getComputedStyle(option).pointerEvents).toBe('auto');
+    expect(screen.getByRole('textbox', { name: 'Search countries' })).toHaveFocus();
+    fireEvent.pointerDown(option, { pointerType: 'mouse', button: 0 });
+    fireEvent.click(option);
+
+    expect(onValueChange).toHaveBeenCalledWith('ES');
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it('should close only the options when Escape is pressed inside a modal', async () => {
+    const { trigger, onOpenChange } = renderModalSelect();
+
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search countries' }), { key: 'Escape' });
+
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it('should layer portalled options above the modal without clipping them to the scrolling panel', async () => {
+    renderModalSelect();
+    const popover = screen.getByRole('dialog', { name: 'Country' });
+    const modal = screen.getByRole('dialog', { name: 'Create community' });
+    // Compile the rendered utilities: JSDOM does not load the application stylesheet.
+    const { css } = await postcss([
+      tailwindcss({
+        content: [{ raw: document.body.innerHTML, extension: 'html' }],
+        corePlugins: ['zIndex'],
+      }),
+    ]).process('@tailwind utilities;', { from: undefined });
+    const stylesheet = document.createElement('style');
+    stylesheet.textContent = css;
+    document.head.append(stylesheet);
+
+    try {
+      expect(Number(getComputedStyle(popover).zIndex)).toBeGreaterThan(
+        Number(getComputedStyle(modal).zIndex),
+      );
+      expect(screen.getByTestId('scrolling-panel')).not.toContainElement(popover);
+    } finally {
+      stylesheet.remove();
+    }
+  });
+
   it.each<'default' | 'inline'>(['default', 'inline'])(
     'should restore focus to the %s trigger when the search is closed with Escape',
     async (variant) => {
