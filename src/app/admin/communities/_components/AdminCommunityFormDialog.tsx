@@ -3,11 +3,12 @@
 import { DEFAULT_LOCALE_ISO } from '@/lib/i18n/locale.constants';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import type { AdminCommunity, AdminCommunityBody } from '../_lib/admin-communities-api';
 import type { Country } from '@/lib/api-boundary-schemas';
+import { getCountryTimeZones } from '@/lib/country-time-zones';
 import { getCountryDisplayName } from '@/lib/i18n/country-display-name';
 import { SearchableSelect } from '@/components/SearchableSelect';
 import RequiredIndicator from '@/components/RequiredIndicator';
@@ -56,11 +57,11 @@ export default function AdminCommunityFormDialog(props: AdminCommunityFormDialog
     value: country.iso,
     label: getCountryDisplayName(country.iso, DEFAULT_LOCALE_ISO),
   }));
-  const timeZones = new Set(['UTC', ...Intl.supportedValuesOf('timeZone')]);
-  if (value !== null) timeZones.add(value.timeZone);
-  const timeZoneOptions = [...timeZones]
-    .sort()
-    .map((zone) => ({ value: zone, label: zone.replaceAll('_', ' ') }));
+  const timeZones = useMemo(() => getCountryTimeZones(countryIso), [countryIso]);
+  const timeZoneOptions = timeZones.map((zone) => ({
+    value: zone,
+    label: zone.replaceAll('_', ' '),
+  }));
   const availableNameOptions = [...nameOptions];
   if (
     value !== null &&
@@ -79,7 +80,15 @@ export default function AdminCommunityFormDialog(props: AdminCommunityFormDialog
     /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug.trim()) &&
     nameTranslationKey.length > 0 &&
     (!isActive || hasActiveName) &&
-    timeZones.has(timeZone);
+    timeZones.includes(timeZone);
+
+  const handleCountryChange = (nextCountryIso: string): void => {
+    const nextTimeZones = getCountryTimeZones(nextCountryIso);
+    setCountryIso(nextCountryIso);
+    if (!nextTimeZones.includes(timeZone)) {
+      setTimeZone(nextTimeZones.length === 1 ? nextTimeZones[0] : '');
+    }
+  };
 
   const handleSubmit = async (): Promise<void> => {
     if (!canSubmit) return;
@@ -131,7 +140,7 @@ export default function AdminCommunityFormDialog(props: AdminCommunityFormDialog
               ariaLabelledBy="community-country-label"
               isDisabled={isSaving}
               isRequired
-              onValueChange={setCountryIso}
+              onValueChange={handleCountryChange}
             />
           </Field>
           <Field>
@@ -211,7 +220,7 @@ export default function AdminCommunityFormDialog(props: AdminCommunityFormDialog
               searchPlaceholder="Search time zones"
               emptyText="No time zones found."
               ariaLabelledBy="community-time-zone-label"
-              isDisabled={isSaving}
+              isDisabled={isSaving || countryIso.length === 0}
               isRequired
               onValueChange={setTimeZone}
             />

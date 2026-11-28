@@ -10,7 +10,7 @@ const COMMUNITY = {
   timeZone: 'Europe/Madrid',
   isActive: true,
 };
-const COUNTRIES = [{ iso: 'ES' }, { iso: 'FR' }];
+const COUNTRIES = [{ iso: 'ES' }, { iso: 'FR' }, { iso: 'PT' }];
 const NAMES = [{ value: 'barcelona.name', label: 'Barcelona' }];
 
 function selectOption(label: string, search: string, option: string): void {
@@ -19,14 +19,141 @@ function selectOption(label: string, search: string, option: string): void {
   fireEvent.click(screen.getByRole('option', { name: option }));
 }
 
+const originalGetTimeZonesDescriptor = Object.getOwnPropertyDescriptor(
+  Intl.Locale.prototype,
+  'getTimeZones',
+);
+
+function stubCountryTimeZones(timeZonesByCountry: Record<string, string[]>) {
+  Object.defineProperty(Intl.Locale.prototype, 'getTimeZones', {
+    configurable: true,
+    value(this: Intl.Locale) {
+      return this.region === undefined ? undefined : timeZonesByCountry[this.region];
+    },
+  });
+}
+
 describe('AdminCommunityFormDialog', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     stubResizeObserver();
-    vi.spyOn(Intl, 'supportedValuesOf').mockReturnValue(['Europe/Madrid', 'Europe/Paris']);
+    stubCountryTimeZones({
+      ES: ['Africa/Ceuta', 'Atlantic/Canary', 'Europe/Madrid'],
+      FR: ['Europe/Paris'],
+      PT: ['Atlantic/Azores', 'Atlantic/Madeira', 'Europe/Lisbon'],
+    });
   });
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    if (originalGetTimeZonesDescriptor) {
+      Object.defineProperty(Intl.Locale.prototype, 'getTimeZones', originalGetTimeZonesDescriptor);
+    } else {
+      Reflect.deleteProperty(Intl.Locale.prototype, 'getTimeZones');
+    }
+  });
+
+  it('should disable time zone selection when a country has not been selected', () => {
+    render(
+      <AdminCommunityFormDialog
+        value={null}
+        countries={COUNTRIES}
+        nameOptions={NAMES}
+        onNameOptionsOpen={vi.fn()}
+        isSaving={false}
+        onOpenChange={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('combobox', { name: 'Time zone:' })).toBeDisabled();
+  });
+
+  it('should offer only country time zones when Spain is selected', () => {
+    render(
+      <AdminCommunityFormDialog
+        value={null}
+        countries={COUNTRIES}
+        nameOptions={NAMES}
+        onNameOptionsOpen={vi.fn()}
+        isSaving={false}
+        onOpenChange={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+    selectOption('Country:', 'Search countries', 'Spain');
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Time zone:' }));
+
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Africa/Ceuta',
+      'Atlantic/Canary',
+      'Europe/Madrid',
+    ]);
+  });
+
+  it('should select the only time zone when changing to France', () => {
+    render(
+      <AdminCommunityFormDialog
+        value={COMMUNITY}
+        countries={COUNTRIES}
+        nameOptions={NAMES}
+        onNameOptionsOpen={vi.fn()}
+        isSaving={false}
+        onOpenChange={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+    selectOption('Country:', 'Search countries', 'France');
+
+    expect(screen.getByRole('combobox', { name: 'Time zone:' })).toHaveTextContent('Europe/Paris');
+    fireEvent.click(screen.getByRole('combobox', { name: 'Time zone:' }));
+    expect(screen.queryByRole('option', { name: 'Europe/Madrid' })).not.toBeInTheDocument();
+  });
+
+  it('should clear an incompatible time zone when changing to a country with several zones', () => {
+    render(
+      <AdminCommunityFormDialog
+        value={COMMUNITY}
+        countries={COUNTRIES}
+        nameOptions={NAMES}
+        onNameOptionsOpen={vi.fn()}
+        isSaving={false}
+        onOpenChange={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+    selectOption('Country:', 'Search countries', 'Portugal');
+
+    expect(screen.getByRole('combobox', { name: 'Time zone:' })).toHaveTextContent(
+      'Select time zone',
+    );
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+  });
+
+  it('should show all supported zones when the browser country lookup is unavailable', () => {
+    Reflect.deleteProperty(Intl.Locale.prototype, 'getTimeZones');
+    vi.spyOn(Intl, 'supportedValuesOf').mockReturnValue(['America/New_York', 'Europe/Madrid']);
+    render(
+      <AdminCommunityFormDialog
+        value={null}
+        countries={COUNTRIES}
+        nameOptions={NAMES}
+        onNameOptionsOpen={vi.fn()}
+        isSaving={false}
+        onOpenChange={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+    selectOption('Country:', 'Search countries', 'Spain');
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Time zone:' }));
+
+    expect(screen.getByRole('option', { name: 'UTC' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'America/New York' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Europe/Madrid' })).toBeInTheDocument();
   });
 
   it('should submit the current Community model when creating a Community', async () => {
