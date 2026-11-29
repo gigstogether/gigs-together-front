@@ -13,6 +13,8 @@ const COMMUNITY = {
   countryIso: 'ES',
   slug: 'barcelona',
   nameTranslationKey: 'barcelona.name',
+  defaultLocalityId: 'locality-1',
+  coverageLocalityIds: ['locality-1'],
   timeZone: 'Europe/Madrid',
   isActive: false,
 };
@@ -20,6 +22,8 @@ const BODY = {
   countryIso: 'ES',
   slug: 'barcelona',
   nameTranslationKey: 'barcelona.name',
+  defaultLocalityId: 'locality-1',
+  coverageLocalityIds: ['locality-1'],
   timeZone: 'Europe/Madrid',
   isActive: false,
 };
@@ -50,6 +54,17 @@ describe('admin-communities-api', () => {
   it('should reject an unexpected payload when parsing the Community list', async () => {
     request.mockResolvedValue({ communities: [{ ...COMMUNITY, isActive: 'false' }] });
     await expect(fetchAdminCommunities()).rejects.toBeInstanceOf(z.ZodError);
+  });
+
+  it.each([
+    { defaultLocalityId: undefined },
+    { coverageLocalityIds: undefined },
+    { coverageLocalityIds: [] },
+    { coverageLocalityIds: ['locality-2'] },
+    { coverageLocalityIds: ['locality-1', 'locality-1'] },
+  ])('should reject invalid geography when parsing an admin Community', async (geography) => {
+    request.mockResolvedValue({ ...COMMUNITY, ...geography });
+    await expect(createAdminCommunity(BODY)).rejects.toBeInstanceOf(z.ZodError);
   });
 
   it('should reject unknown response fields when parsing a saved Community', async () => {

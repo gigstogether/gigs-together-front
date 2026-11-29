@@ -18,6 +18,7 @@ import type { AdminCommunity, AdminCommunityBody } from '../_lib/admin-communiti
 import AdminPageHeader from '@/app/admin/_components/AdminPageHeader';
 import { fetchAdminTranslations } from '@/app/admin/_lib/admin-api';
 import { adminKeys } from '@/app/admin/_lib/adminKeys';
+import { fetchAdminLocalities } from '@/app/admin/locations/_lib/admin-locations-api';
 import { fetchCountries } from '@/lib/countries';
 import { getCountryDisplayName } from '@/lib/i18n/country-display-name';
 import { toSearchKey } from '@/lib/search-text';
@@ -36,6 +37,10 @@ export default function AdminCommunitiesPageClient() {
   const countriesQuery = useQuery({
     queryKey: adminKeys.countryReferences(),
     queryFn: () => fetchCountries(),
+  });
+  const localitiesQuery = useQuery({
+    queryKey: adminKeys.localities(),
+    queryFn: fetchAdminLocalities,
   });
   const namesQuery = useQuery({
     queryKey: adminKeys.translations('community', DEFAULT_LOCALE_ISO),
@@ -61,11 +66,19 @@ export default function AdminCommunitiesPageClient() {
     void communitiesQuery.refetch();
     void countriesQuery.refetch();
     void namesQuery.refetch();
+    void localitiesQuery.refetch();
   };
   const isBusy = saveMutation.isPending;
   const isLoadError =
-    communitiesQuery.isError || countriesQuery.isError || namesQuery.isLoadingError;
-  const isLoading = communitiesQuery.isPending || countriesQuery.isPending || namesQuery.isPending;
+    communitiesQuery.isError ||
+    countriesQuery.isError ||
+    localitiesQuery.isError ||
+    namesQuery.isLoadingError;
+  const isLoading =
+    communitiesQuery.isPending ||
+    countriesQuery.isPending ||
+    localitiesQuery.isPending ||
+    namesQuery.isPending;
 
   if (isLoadError)
     return (
@@ -102,7 +115,8 @@ export default function AdminCommunitiesPageClient() {
   if (
     communitiesQuery.data === undefined ||
     countriesQuery.data === undefined ||
-    namesQuery.data === undefined
+    namesQuery.data === undefined ||
+    localitiesQuery.data === undefined
   )
     throw new Error('Loaded community reference data must be available');
 
@@ -125,13 +139,6 @@ export default function AdminCommunitiesPageClient() {
         Retry names
       </Button>
     </div>
-  ) : namesQuery.isFetching ? (
-    <p
-      role="status"
-      className="text-sm text-muted-foreground"
-    >
-      Updating community names…
-    </p>
   ) : null;
 
   const countries = countriesQuery.data;
@@ -170,7 +177,7 @@ export default function AdminCommunitiesPageClient() {
       <div className="mb-4 flex flex-col gap-3 sm:flex-row">
         <Button
           type="button"
-          disabled={isBusy || countries.length === 0}
+          disabled={isBusy || countries.length === 0 || localitiesQuery.data.length === 0}
           onClick={() => setFormValue(null)}
         >
           <Plus aria-hidden="true" />
@@ -185,6 +192,11 @@ export default function AdminCommunitiesPageClient() {
         />
       </div>
       {formValue === undefined ? nameOptionsFeedback : null}
+      {localitiesQuery.data.length === 0 ? (
+        <p className="mb-4 text-sm text-muted-foreground">
+          Create a Locality in Locations before adding a community.
+        </p>
+      ) : null}
       <AdminCommunitiesCatalog
         communities={visibleCommunities}
         nameOptions={nameOptions}
@@ -196,8 +208,10 @@ export default function AdminCommunitiesPageClient() {
           key={formValue?.id ?? 'new'}
           value={formValue}
           countries={countries}
+          localities={localitiesQuery.data}
           nameOptions={nameOptions}
           nameOptionsFeedback={nameOptionsFeedback}
+          isLoadingNames={namesQuery.isFetching}
           onNameOptionsOpen={() => {
             void namesQuery.refetch();
           }}

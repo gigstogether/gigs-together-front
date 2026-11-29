@@ -7,10 +7,24 @@ const COMMUNITY = {
   countryIso: 'ES',
   slug: 'barcelona',
   nameTranslationKey: 'barcelona.name',
+  defaultLocalityId: 'locality-1',
+  coverageLocalityIds: ['locality-1'],
   timeZone: 'Europe/Madrid',
   isActive: true,
 };
 const COUNTRIES = [{ iso: 'ES' }, { iso: 'FR' }, { iso: 'PT' }];
+const LOCALITIES = [
+  { id: 'locality-1', countryIso: 'ES', name: 'Barcelona', aliases: [], timeZone: 'Europe/Madrid' },
+  {
+    id: 'locality-2',
+    countryIso: 'ES',
+    name: 'Girona',
+    qualifier: 'Girona province',
+    aliases: [],
+    timeZone: 'Europe/Madrid',
+  },
+  { id: 'locality-3', countryIso: 'FR', name: 'Paris', aliases: [], timeZone: 'Europe/Paris' },
+];
 const NAMES = [{ value: 'barcelona.name', label: 'Barcelona' }];
 
 function selectOption(label: string, search: string, option: string): void {
@@ -53,11 +67,97 @@ describe('AdminCommunityFormDialog', () => {
     }
   });
 
+  it('should require a default Locality before saving otherwise complete fields', () => {
+    render(
+      <AdminCommunityFormDialog
+        value={{ ...COMMUNITY, defaultLocalityId: '', coverageLocalityIds: [] }}
+        countries={COUNTRIES}
+        localities={LOCALITIES}
+        nameOptions={NAMES}
+        onNameOptionsOpen={vi.fn()}
+        isSaving={false}
+        onOpenChange={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    selectOption('Default Locality:', 'Search localities', 'Barcelona — Spain (ES)');
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+  });
+
+  it('should keep the default selected when editing coverage and save an additional Locality', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <AdminCommunityFormDialog
+        value={COMMUNITY}
+        countries={COUNTRIES}
+        localities={LOCALITIES}
+        nameOptions={NAMES}
+        onNameOptionsOpen={vi.fn()}
+        isSaving={false}
+        onOpenChange={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+    fireEvent.click(screen.getByRole('combobox', { name: 'Locality coverage:' }));
+    const defaultOption = screen.getByRole('option', { name: 'Barcelona — Spain (ES)' });
+    expect(defaultOption).toHaveAttribute('aria-disabled', 'true');
+    expect(defaultOption).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(defaultOption);
+    expect(defaultOption).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('option', { name: 'Girona (Girona province) — Spain (ES)' }));
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search coverage localities' }), {
+      key: 'Escape',
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({
+        countryIso: COMMUNITY.countryIso,
+        slug: COMMUNITY.slug,
+        nameTranslationKey: COMMUNITY.nameTranslationKey,
+        timeZone: COMMUNITY.timeZone,
+        isActive: COMMUNITY.isActive,
+        defaultLocalityId: 'locality-1',
+        coverageLocalityIds: ['locality-1', 'locality-2'],
+      }),
+    );
+  });
+
+  it('should include a changed default in coverage while retaining the previous Locality', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <AdminCommunityFormDialog
+        value={COMMUNITY}
+        countries={COUNTRIES}
+        localities={LOCALITIES}
+        nameOptions={NAMES}
+        onNameOptionsOpen={vi.fn()}
+        isSaving={false}
+        onOpenChange={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+    selectOption('Default Locality:', 'Search localities', 'Paris — France (FR)');
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({
+        countryIso: COMMUNITY.countryIso,
+        slug: COMMUNITY.slug,
+        nameTranslationKey: COMMUNITY.nameTranslationKey,
+        timeZone: COMMUNITY.timeZone,
+        isActive: COMMUNITY.isActive,
+        defaultLocalityId: 'locality-3',
+        coverageLocalityIds: ['locality-1', 'locality-3'],
+      }),
+    );
+  });
+
   it('should disable time zone selection when a country has not been selected', () => {
     render(
       <AdminCommunityFormDialog
         value={null}
         countries={COUNTRIES}
+        localities={LOCALITIES}
         nameOptions={NAMES}
         onNameOptionsOpen={vi.fn()}
         isSaving={false}
@@ -74,6 +174,7 @@ describe('AdminCommunityFormDialog', () => {
       <AdminCommunityFormDialog
         value={null}
         countries={COUNTRIES}
+        localities={LOCALITIES}
         nameOptions={NAMES}
         onNameOptionsOpen={vi.fn()}
         isSaving={false}
@@ -97,6 +198,7 @@ describe('AdminCommunityFormDialog', () => {
       <AdminCommunityFormDialog
         value={COMMUNITY}
         countries={COUNTRIES}
+        localities={LOCALITIES}
         nameOptions={NAMES}
         onNameOptionsOpen={vi.fn()}
         isSaving={false}
@@ -117,6 +219,7 @@ describe('AdminCommunityFormDialog', () => {
       <AdminCommunityFormDialog
         value={COMMUNITY}
         countries={COUNTRIES}
+        localities={LOCALITIES}
         nameOptions={NAMES}
         onNameOptionsOpen={vi.fn()}
         isSaving={false}
@@ -140,6 +243,7 @@ describe('AdminCommunityFormDialog', () => {
       <AdminCommunityFormDialog
         value={null}
         countries={COUNTRIES}
+        localities={LOCALITIES}
         nameOptions={NAMES}
         onNameOptionsOpen={vi.fn()}
         isSaving={false}
@@ -162,6 +266,7 @@ describe('AdminCommunityFormDialog', () => {
       <AdminCommunityFormDialog
         value={null}
         countries={COUNTRIES}
+        localities={LOCALITIES}
         onNameOptionsOpen={vi.fn()}
         nameOptions={NAMES}
         isSaving={false}
@@ -172,6 +277,7 @@ describe('AdminCommunityFormDialog', () => {
     selectOption('Country:', 'Search countries', 'Spain');
     fireEvent.change(screen.getByLabelText('Slug:*'), { target: { value: ' barcelona ' } });
     selectOption('Name:', 'Search community names', 'Barcelona');
+    selectOption('Default Locality:', 'Search localities', 'Barcelona — Spain (ES)');
     selectOption('Time zone:', 'Search time zones', 'Europe/Madrid');
     fireEvent.click(screen.getByRole('button', { name: 'Create community' }));
     await waitFor(() =>
@@ -179,6 +285,8 @@ describe('AdminCommunityFormDialog', () => {
         countryIso: 'ES',
         slug: 'barcelona',
         nameTranslationKey: 'barcelona.name',
+        defaultLocalityId: 'locality-1',
+        coverageLocalityIds: ['locality-1'],
         timeZone: 'Europe/Madrid',
         isActive: true,
       }),
@@ -191,6 +299,7 @@ describe('AdminCommunityFormDialog', () => {
       <AdminCommunityFormDialog
         value={COMMUNITY}
         countries={COUNTRIES}
+        localities={LOCALITIES}
         onNameOptionsOpen={vi.fn()}
         nameOptions={NAMES}
         isSaving={false}
@@ -206,6 +315,8 @@ describe('AdminCommunityFormDialog', () => {
         countryIso: 'ES',
         slug: 'new-barcelona',
         nameTranslationKey: 'barcelona.name',
+        defaultLocalityId: 'locality-1',
+        coverageLocalityIds: ['locality-1'],
         timeZone: 'Europe/Madrid',
         isActive: false,
       }),
@@ -217,6 +328,7 @@ describe('AdminCommunityFormDialog', () => {
       <AdminCommunityFormDialog
         value={COMMUNITY}
         countries={COUNTRIES}
+        localities={LOCALITIES}
         onNameOptionsOpen={vi.fn()}
         nameOptions={[]}
         isSaving={false}
@@ -237,6 +349,7 @@ describe('AdminCommunityFormDialog', () => {
       <AdminCommunityFormDialog
         value={COMMUNITY}
         countries={COUNTRIES}
+        localities={LOCALITIES}
         onNameOptionsOpen={vi.fn()}
         nameOptions={NAMES}
         isSaving={false}
@@ -256,6 +369,7 @@ describe('AdminCommunityFormDialog', () => {
       <AdminCommunityFormDialog
         value={COMMUNITY}
         countries={COUNTRIES}
+        localities={LOCALITIES}
         onNameOptionsOpen={vi.fn()}
         nameOptions={NAMES}
         isSaving={false}
@@ -272,6 +386,7 @@ describe('AdminCommunityFormDialog', () => {
       <AdminCommunityFormDialog
         value={COMMUNITY}
         countries={COUNTRIES}
+        localities={LOCALITIES}
         onNameOptionsOpen={vi.fn()}
         nameOptions={NAMES}
         isSaving

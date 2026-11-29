@@ -12,8 +12,16 @@ const adminCommunitySchema = z
     nameTranslationKey: z.string().min(1),
     timeZone: z.string().min(1),
     isActive: z.boolean(),
+    defaultLocalityId: z.string().min(1),
+    coverageLocalityIds: z.array(z.string().min(1)).min(1),
   })
-  .strict();
+  .strict()
+  .refine(
+    (community) =>
+      new Set(community.coverageLocalityIds).size === community.coverageLocalityIds.length &&
+      community.coverageLocalityIds.includes(community.defaultLocalityId),
+    'Community coverage must be unique and include the default Locality',
+  );
 
 const communitiesResponseSchema = z.object({ communities: z.array(adminCommunitySchema) }).strict();
 
@@ -25,6 +33,8 @@ export interface AdminCommunityBody {
   nameTranslationKey: string;
   timeZone: string;
   isActive: boolean;
+  defaultLocalityId: string;
+  coverageLocalityIds: string[];
 }
 
 export async function fetchAdminCommunities(): Promise<AdminCommunity[]> {

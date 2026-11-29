@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import type { AdminLocality } from '@/app/admin/locations/_lib/admin-locations-api';
 import type { AdminCommunity, AdminCommunityBody } from '../_lib/admin-communities-api';
 import type { Country } from '@/lib/api-boundary-schemas';
 import { getCountryTimeZones } from '@/lib/country-time-zones';
@@ -26,8 +27,10 @@ export interface CommunityNameOption {
 interface AdminCommunityFormDialogProps {
   value: AdminCommunity | null;
   countries: Country[];
+  localities: AdminLocality[];
   nameOptions: CommunityNameOption[];
   nameOptionsFeedback?: ReactNode;
+  isLoadingNames?: boolean;
   onNameOptionsOpen: () => void;
   isSaving: boolean;
   onOpenChange: (isOpen: boolean) => void;
@@ -38,8 +41,10 @@ export default function AdminCommunityFormDialog(props: AdminCommunityFormDialog
   const {
     value,
     countries,
+    localities,
     nameOptions,
     nameOptionsFeedback,
+    isLoadingNames = false,
     onNameOptionsOpen,
     isSaving,
     onOpenChange,
@@ -50,9 +55,22 @@ export default function AdminCommunityFormDialog(props: AdminCommunityFormDialog
   const [slug, setSlug] = useState(value?.slug ?? '');
   const [nameTranslationKey, setNameTranslationKey] = useState(value?.nameTranslationKey ?? '');
   const [timeZone, setTimeZone] = useState(value?.timeZone ?? '');
+  const [defaultLocalityId, setDefaultLocalityId] = useState(value?.defaultLocalityId ?? '');
+  const [coverageLocalityIds, setCoverageLocalityIds] = useState<string[]>(
+    value === null ? [] : [...value.coverageLocalityIds],
+  );
   const [isActive, setIsActive] = useState(value?.isActive ?? true);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  const localityOptions = localities.map((locality) => ({
+    value: locality.id,
+    label: `${locality.name}${locality.qualifier ? ` (${locality.qualifier})` : ''} — ${getCountryDisplayName(locality.countryIso, DEFAULT_LOCALE_ISO)} (${locality.countryIso})`,
+  }));
+  const localityIds = new Set(localities.map((locality) => locality.id));
+  const coverageOptions = localityOptions.map((option) => ({
+    ...option,
+    isDisabled: option.value === defaultLocalityId,
+  }));
   const countryOptions = countries.map((country) => ({
     value: country.iso,
     label: getCountryDisplayName(country.iso, DEFAULT_LOCALE_ISO),
@@ -80,7 +98,11 @@ export default function AdminCommunityFormDialog(props: AdminCommunityFormDialog
     /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug.trim()) &&
     nameTranslationKey.length > 0 &&
     (!isActive || hasActiveName) &&
-    timeZones.includes(timeZone);
+    timeZones.includes(timeZone) &&
+    localityIds.has(defaultLocalityId) &&
+    coverageLocalityIds.includes(defaultLocalityId) &&
+    new Set(coverageLocalityIds).size === coverageLocalityIds.length &&
+    coverageLocalityIds.every((id) => localityIds.has(id));
 
   const handleCountryChange = (nextCountryIso: string): void => {
     const nextTimeZones = getCountryTimeZones(nextCountryIso);
@@ -90,11 +112,24 @@ export default function AdminCommunityFormDialog(props: AdminCommunityFormDialog
     }
   };
 
+  const handleDefaultLocalityChange = (id: string): void => {
+    setDefaultLocalityId(id);
+    setCoverageLocalityIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
+  };
+
   const handleSubmit = async (): Promise<void> => {
     if (!canSubmit) return;
     setSubmitError(null);
     try {
-      await onSubmit({ countryIso, slug: slug.trim(), nameTranslationKey, timeZone, isActive });
+      await onSubmit({
+        countryIso,
+        slug: slug.trim(),
+        nameTranslationKey,
+        timeZone,
+        isActive,
+        defaultLocalityId,
+        coverageLocalityIds,
+      });
     } catch (e) {
       setSubmitError(e instanceof Error ? e.message : 'Could not save the community.');
     }
@@ -144,6 +179,27 @@ export default function AdminCommunityFormDialog(props: AdminCommunityFormDialog
             />
           </Field>
           <Field>
+            <FieldLabel
+              id="community-time-zone-label"
+              htmlFor="community-time-zone"
+            >
+              Time zone:
+              <RequiredIndicator />
+            </FieldLabel>
+            <SearchableSelect
+              id="community-time-zone"
+              value={timeZone}
+              options={timeZoneOptions}
+              placeholder="Select time zone"
+              searchPlaceholder="Search time zones"
+              emptyText="No time zones found."
+              ariaLabelledBy="community-time-zone-label"
+              isDisabled={isSaving || countryIso.length === 0}
+              isRequired
+              onValueChange={setTimeZone}
+            />
+          </Field>
+          <Field>
             <FieldLabel htmlFor="community-slug">
               Slug:
               <RequiredIndicator />
@@ -176,9 +232,15 @@ export default function AdminCommunityFormDialog(props: AdminCommunityFormDialog
               id="community-name"
               value={nameTranslationKey}
               options={availableNameOptions}
-              placeholder="Select translated name"
-              searchPlaceholder="Search community names"
-              emptyText="No active names found in the default language."
+              placeholder={isLoadingNames ? 'Loading translations…' : 'Select translated name'}
+              searchPlaceholder={
+                isLoadingNames ? 'Loading translations…' : 'Search community names'
+              }
+              emptyText={
+                isLoadingNames
+                  ? 'Loading translations…'
+                  : 'No active names found in the default language.'
+              }
               ariaLabelledBy="community-name-label"
               isDisabled={isSaving}
               isRequired
@@ -206,24 +268,51 @@ export default function AdminCommunityFormDialog(props: AdminCommunityFormDialog
           </Field>
           <Field>
             <FieldLabel
-              id="community-time-zone-label"
-              htmlFor="community-time-zone"
+              id="community-default-locality-label"
+              htmlFor="community-default-locality"
             >
-              Time zone:
+              Default Locality:
               <RequiredIndicator />
             </FieldLabel>
             <SearchableSelect
-              id="community-time-zone"
-              value={timeZone}
-              options={timeZoneOptions}
-              placeholder="Select time zone"
-              searchPlaceholder="Search time zones"
-              emptyText="No time zones found."
-              ariaLabelledBy="community-time-zone-label"
-              isDisabled={isSaving || countryIso.length === 0}
+              id="community-default-locality"
+              value={defaultLocalityId}
+              options={localityOptions}
+              placeholder="Select default Locality"
+              searchPlaceholder="Search localities"
+              emptyText="No localities found."
+              ariaLabelledBy="community-default-locality-label"
+              isDisabled={isSaving || localities.length === 0}
               isRequired
-              onValueChange={setTimeZone}
+              onValueChange={handleDefaultLocalityChange}
             />
+            <FieldDescription>
+              Starting location for suggestions to this community.
+            </FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel
+              id="community-coverage-label"
+              htmlFor="community-coverage"
+            >
+              Locality coverage:
+            </FieldLabel>
+            <SearchableSelect
+              id="community-coverage"
+              selectionMode="multiple"
+              value={coverageLocalityIds}
+              options={coverageOptions}
+              placeholder="Select localities"
+              searchPlaceholder="Search coverage localities"
+              emptyText="No localities found."
+              ariaLabelledBy="community-coverage-label"
+              isDisabled={isSaving || localities.length === 0}
+              isRequired
+              onValueChange={setCoverageLocalityIds}
+            />
+            <FieldDescription>
+              Localities covered by this community. The default Locality is always included.
+            </FieldDescription>
           </Field>
           <Field className="flex-row items-center justify-between">
             <FieldLabel htmlFor="community-active">Active</FieldLabel>

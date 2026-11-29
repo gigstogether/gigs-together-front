@@ -10,11 +10,15 @@ const api = vi.hoisted(() => ({
   update: vi.fn(),
   countries: vi.fn(),
   translations: vi.fn(),
+  localities: vi.fn(),
 }));
 vi.mock('../_lib/admin-communities-api', () => ({
   fetchAdminCommunities: api.fetch,
   createAdminCommunity: api.create,
   updateAdminCommunity: api.update,
+}));
+vi.mock('@/app/admin/locations/_lib/admin-locations-api', () => ({
+  fetchAdminLocalities: api.localities,
 }));
 vi.mock('@/lib/countries', () => ({ fetchCountries: api.countries }));
 vi.mock('@/app/admin/_lib/admin-api', () => ({ fetchAdminTranslations: api.translations }));
@@ -24,10 +28,24 @@ const COMMUNITY = {
   countryIso: 'ES',
   slug: 'barcelona',
   nameTranslationKey: 'barcelona.name',
+  defaultLocalityId: 'locality-1',
+  coverageLocalityIds: ['locality-1'],
   timeZone: 'Europe/Madrid',
   isActive: true,
 };
 
+const LOCALITIES = [
+  { id: 'locality-1', countryIso: 'ES', name: 'Barcelona', aliases: [], timeZone: 'Europe/Madrid' },
+  {
+    id: 'locality-2',
+    countryIso: 'ES',
+    name: 'Girona',
+    qualifier: 'Girona province',
+    aliases: [],
+    timeZone: 'Europe/Madrid',
+  },
+  { id: 'locality-3', countryIso: 'FR', name: 'Paris', aliases: [], timeZone: 'Europe/Paris' },
+];
 const NAME_RECORDS = [
   { key: 'barcelona.name', value: 'Barcelona', format: 'plain', kind: 'text', isActive: true },
   { key: 'girona.name', value: 'Girona', format: 'plain', kind: 'text', isActive: true },
@@ -56,12 +74,15 @@ describe('AdminCommunitiesPageClient', () => {
         id: 'community-2',
         slug: 'girona',
         nameTranslationKey: 'girona.name',
+        defaultLocalityId: 'locality-1',
+        coverageLocalityIds: ['locality-1'],
         isActive: false,
       },
     ]);
     api.countries.mockResolvedValue([{ iso: 'ES' }]);
     api.translations.mockResolvedValue(NAME_RECORDS);
     api.update.mockResolvedValue(COMMUNITY);
+    api.localities.mockResolvedValue(LOCALITIES);
   });
 
   afterEach(() => {
@@ -99,6 +120,21 @@ describe('AdminCommunitiesPageClient', () => {
     expect(screen.getByRole('button', { name: 'Edit community Girona' })).toBeInTheDocument();
   });
 
+  it('should require a Locality in Locations before adding a Community', async () => {
+    api.localities.mockResolvedValue([]);
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'New community' })).toBeDisabled();
+    expect(
+      screen.getByText('Create a Locality in Locations before adding a community.'),
+    ).toBeInTheDocument();
+  });
+
+  it('should report a load failure when Localities cannot be loaded', async () => {
+    api.localities.mockRejectedValue(new Error('Unavailable'));
+    renderPage();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load communities');
+  });
+
   it('should open a creation modal when adding a Community', async () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'New community' }));
@@ -119,6 +155,8 @@ describe('AdminCommunitiesPageClient', () => {
         countryIso: 'ES',
         slug: 'new-barcelona',
         nameTranslationKey: 'barcelona.name',
+        defaultLocalityId: 'locality-1',
+        coverageLocalityIds: ['locality-1'],
         timeZone: 'Europe/Madrid',
         isActive: true,
       }),
@@ -126,6 +164,39 @@ describe('AdminCommunitiesPageClient', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(api.fetch.mock.calls.length).toBeGreaterThan(1);
   });
+
+  it.each(['creation', 'editing'])(
+    'should show a loading placeholder during a translation refresh in %s',
+    async (mode) => {
+      renderPage();
+      fireEvent.click(
+        await screen.findByRole('button', {
+          name: mode === 'creation' ? 'New community' : 'Edit community Barcelona',
+        }),
+      );
+      const { promise, resolve: finishLoading } = Promise.withResolvers<typeof NAME_RECORDS>();
+      api.translations.mockReturnValue(promise);
+      const nameSelector = screen.getByRole('combobox', { name: 'Name:' });
+
+      fireEvent.click(nameSelector);
+
+      const searchInput = await screen.findByPlaceholderText('Loading translations…');
+      expect(nameSelector).toHaveTextContent(
+        mode === 'creation' ? 'Loading translations…' : 'Barcelona',
+      );
+      fireEvent.change(searchInput, { target: { value: 'Madrid' } });
+      finishLoading([...NAME_RECORDS, MADRID_NAME]);
+
+      await waitFor(() =>
+        expect(searchInput).toHaveAttribute('placeholder', 'Search community names'),
+      );
+      expect(searchInput).toHaveValue('Madrid');
+      expect(screen.getByRole('option', { name: 'Madrid' })).toBeInTheDocument();
+      expect(nameSelector).toHaveTextContent(
+        mode === 'creation' ? 'Select translated name' : 'Barcelona',
+      );
+    },
+  );
 
   it('should fetch current names on every opening of the selector without resetting the draft', async () => {
     renderPage();
