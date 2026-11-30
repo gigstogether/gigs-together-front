@@ -17,11 +17,11 @@ import type { GigFormValues } from '@/app/admin/gigs/_lib/gig-form.shared';
 import { useEditGigFormData } from '@/app/admin/gigs/_hooks/useEditGigFormData';
 import { useGigSubmit } from '@/app/admin/gigs/_hooks/useGigSubmit';
 import { buildAdminGigPublicIdRoute } from '@/lib/admin-gig-paths';
-import type { CommunityDisplayOption } from '@/lib/community/community-display-option';
+import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 
 interface EditGigFormClientProps {
   countries: CountryDisplayOption[];
-  communityOptions: CommunityDisplayOption[];
+  communityOptions: CommunityGeographyOption[];
   gigPublicId: string;
 }
 

@@ -1,7 +1,5 @@
 import * as z from 'zod';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
-import { DEFAULT_LOCALE_ISO } from '@/lib/i18n/locale.constants';
-import type { PublicLocality } from './location-catalog-api';
 
 const yyyyMmDdSchema = z
   .string()
@@ -56,30 +54,3 @@ export const suggestGigFormSchema = z
   );
 
 export type SuggestGigFormValues = z.infer<typeof suggestGigFormSchema>;
-
-export function formatLocalityName(locality: PublicLocality): string {
-  return locality.qualifier === undefined
-    ? locality.name
-    : `${locality.name} (${locality.qualifier})`;
-}
-
-interface SortLocalitiesForCommunityParams {
-  localities: PublicLocality[];
-  coverageLocalityIds: string[];
-}
-
-export function sortLocalitiesForCommunity(
-  params: SortLocalitiesForCommunityParams,
-): PublicLocality[] {
-  const { localities, coverageLocalityIds } = params;
-  const coverageIds = new Set(coverageLocalityIds);
-  const collator = new Intl.Collator(DEFAULT_LOCALE_ISO, { sensitivity: 'base' });
-  const getPriority = (id: string): number => (coverageIds.has(id) ? 0 : 1);
-
-  return [...localities].sort(
-    (left, right) =>
-      getPriority(left.id) - getPriority(right.id) ||
-      collator.compare(formatLocalityName(left), formatLocalityName(right)) ||
-      left.id.localeCompare(right.id),
-  );
-}

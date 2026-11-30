@@ -12,11 +12,11 @@ import {
   fetchPublicLocalities,
   fetchPublicVenues,
 } from '@/app/(default)/suggest/_lib/location-catalog-api';
+import { suggestGigFormSchema } from '@/app/(default)/suggest/_lib/suggest-form.shared';
 import {
-  suggestGigFormSchema,
   formatLocalityName,
   sortLocalitiesForCommunity,
-} from '@/app/(default)/suggest/_lib/suggest-form.shared';
+} from '@/lib/community/community-locality-options';
 import type { SuggestGigFormValues } from '@/app/(default)/suggest/_lib/suggest-form.shared';
 import DateInput from '@/components/DateInput';
 import RequiredIndicator from '@/components/RequiredIndicator';

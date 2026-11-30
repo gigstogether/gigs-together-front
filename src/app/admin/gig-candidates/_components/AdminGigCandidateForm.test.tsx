@@ -15,6 +15,7 @@ import AdminGigCandidateForm from '@/app/admin/gig-candidates/_components/AdminG
 import type { AdminGigCandidate } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate';
 import { GigCandidateStatusAPI } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate';
 import { ApiError } from '@/lib/api-errors';
+import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import { createQueryClientWrapper, createTestQueryClient } from '@/test/react-query-client';
 
 const {
@@ -77,14 +78,45 @@ function createReviewingGigCandidate(): AdminGigCandidate {
   };
 }
 
-function renderForm(gigCandidate?: AdminGigCandidate) {
+const communityOptions: CommunityGeographyOption[] = [
+  ...[
+    {
+      value: 'existing-community-id',
+      label: 'Barcelona',
+      defaultLocality: {
+        id: '507f1f77bcf86cd799439011',
+        countryIso: 'ES',
+        name: 'Barcelona',
+        timeZone: 'Europe/Madrid',
+      },
+      coverageLocalityIds: ['507f1f77bcf86cd799439011'],
+    },
+  ],
+  {
+    value: 'madrid-community',
+    label: 'Madrid',
+    defaultLocality: { id: 'madrid', countryIso: 'ES', name: 'Madrid', timeZone: 'Europe/Madrid' },
+    coverageLocalityIds: ['madrid', 'girona'],
+  },
+  {
+    value: 'tbilisi-community',
+    label: 'Tbilisi',
+    defaultLocality: { id: 'tbilisi', countryIso: 'GE', name: 'Tbilisi', timeZone: 'Asia/Tbilisi' },
+    coverageLocalityIds: ['tbilisi'],
+  },
+];
+
+function renderForm(gigCandidate?: AdminGigCandidate, options = communityOptions.slice(0, 1)) {
   const queryClient = createTestQueryClient();
   return {
     queryClient,
     ...render(
       <AdminGigCandidateForm
-        communityOptions={[{ value: 'existing-community-id', label: 'Barcelona' }]}
-        countries={[{ iso: 'ES', name: 'Spain' }]}
+        communityOptions={options}
+        countries={[
+          { iso: 'ES', name: 'Spain' },
+          { iso: 'GE', name: 'Georgia' },
+        ]}
         gigCandidate={gigCandidate}
       />,
       { wrapper: createQueryClientWrapper(queryClient) },
@@ -97,9 +129,189 @@ async function selectOption(selectName: RegExp, optionName: string): Promise<voi
   await waitFor(() => expect(select).not.toBeDisabled());
   fireEvent.click(select);
   fireEvent.click(await screen.findByRole('option', { name: optionName }));
+  const search = screen.queryByRole('textbox', { name: /Search/ });
+  if (search !== null) fireEvent.keyDown(search, { key: 'Escape' });
 }
 
 describe('AdminGigCandidateForm', () => {
+  it('should use the only Community default Country when creating outside Spain', async () => {
+    renderForm(undefined, communityOptions.slice(2));
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Tbilisi'),
+    );
+    expect(screen.getByRole('combobox', { name: /Country/ })).toHaveTextContent('Georgia');
+  });
+
+  it('should keep automatic defaults enabled after opening or reselecting the current location', async () => {
+    renderForm(undefined, communityOptions);
+    await selectOption(/Communities/, 'Barcelona');
+    await selectOption(/Country/, 'Spain');
+    await selectOption(/Locality/, 'Barcelona');
+    await selectOption(/Communities/, 'Tbilisi');
+    await selectOption(/Communities/, 'Barcelona');
+    expect(screen.getByRole('combobox', { name: /Country/ })).toHaveTextContent('Georgia');
+  });
+
+  it('should preselect the only Community and its default location when creating', async () => {
+    renderForm();
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Barcelona'),
+    );
+    expect(screen.getByRole('combobox', { name: /Communities/ })).toHaveTextContent('Barcelona');
+    expect(screen.getByRole('combobox', { name: /Country/ })).toHaveTextContent('Spain');
+  });
+
+  it('should keep location empty when creating with several Communities', () => {
+    renderForm(undefined, communityOptions);
+    expect(screen.getByRole('combobox', { name: /Communities/ })).toHaveTextContent(
+      'Select communities',
+    );
+    expect(screen.getByRole('combobox', { name: /Country/ })).toHaveTextContent('Select country');
+  });
+
+  it('should leave an empty saved location unchanged when editing with a single Community', async () => {
+    const candidate = createReviewingGigCandidate();
+    delete candidate.locality;
+
+    renderForm(candidate);
+
+    expect(screen.getByRole('combobox', { name: /Country/ })).toHaveTextContent('Select country');
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent(
+        'Select locality',
+      ),
+    );
+    expect(screen.getByRole('combobox', { name: /Locality/ })).toBeDisabled();
+  });
+
+  it('should keep an empty saved location when Communities change during editing', async () => {
+    const candidate = createReviewingGigCandidate();
+    delete candidate.locality;
+    renderForm(candidate, communityOptions);
+
+    await selectOption(/Communities/, 'Tbilisi');
+    await selectOption(/Communities/, 'Barcelona');
+
+    expect(screen.getByRole('combobox', { name: /Country/ })).toHaveTextContent('Select country');
+    expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Select locality');
+    expect(screen.getByRole('combobox', { name: /Locality/ })).toBeDisabled();
+  });
+
+  it('should preserve saved location and Venues when Communities change during editing', async () => {
+    const candidate = createReviewingGigCandidate();
+    candidate.gigDraft.venueIds = [SALA_APOLO_VENUE_ID];
+    renderForm(candidate, communityOptions);
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: /Venues/ })).toHaveTextContent('Sala Apolo'),
+    );
+
+    await selectOption(/Communities/, 'Tbilisi');
+    await selectOption(/Communities/, 'Barcelona');
+
+    expect(screen.getByRole('combobox', { name: /Country/ })).toHaveTextContent('Spain');
+    expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Barcelona');
+    expect(screen.getByRole('combobox', { name: /Venues/ })).toHaveTextContent('Sala Apolo');
+  });
+
+  it('should update coverage priority when Communities change during editing', async () => {
+    renderForm(createReviewingGigCandidate(), communityOptions);
+
+    await selectOption(/Communities/, 'Madrid');
+    await selectOption(/Communities/, 'Barcelona');
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: /Locality/ })).not.toBeDisabled(),
+    );
+    fireEvent.click(screen.getByRole('combobox', { name: /Locality/ }));
+
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Girona',
+      'Madrid',
+      'Alicante',
+      'Barcelona',
+    ]);
+    expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Barcelona');
+  });
+
+  it('should preserve the saved location when opening an existing draft', async () => {
+    const candidate = createReviewingGigCandidate();
+    candidate.locality = { id: 'girona', countryIso: 'ES', name: 'Girona' };
+    renderForm(candidate);
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Girona'),
+    );
+  });
+
+  it('should use the first selected Community default and combine coverage when others are added', async () => {
+    renderForm(undefined, communityOptions);
+    fireEvent.change(screen.getByLabelText('Title:*'), { target: { value: 'Band' } });
+    await selectOption(/Communities/, 'Madrid');
+    await selectOption(/Communities/, 'Barcelona');
+    expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Madrid');
+    fireEvent.click(screen.getByRole('combobox', { name: /Locality/ }));
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Barcelona',
+      'Girona',
+      'Madrid',
+      'Alicante',
+    ]);
+  });
+
+  it('should follow new automatic defaults after the primary Community changes', async () => {
+    renderForm(undefined, communityOptions);
+    await selectOption(/Communities/, 'Barcelona');
+    await selectOption(/Communities/, 'Tbilisi');
+    await selectOption(/Communities/, 'Barcelona');
+    expect(screen.getByRole('combobox', { name: /Country/ })).toHaveTextContent('Georgia');
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Tbilisi'),
+    );
+    await selectOption(/Communities/, 'Madrid');
+    await selectOption(/Communities/, 'Tbilisi');
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Madrid'),
+    );
+  });
+
+  it('should preserve an edited locality when the primary Community changes', async () => {
+    renderForm(undefined, communityOptions);
+    await selectOption(/Communities/, 'Barcelona');
+    await selectOption(/Locality/, 'Girona');
+    await selectOption(/Communities/, 'Tbilisi');
+    await selectOption(/Communities/, 'Barcelona');
+    expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Girona');
+    expect(screen.getByRole('combobox', { name: /Country/ })).toHaveTextContent('Spain');
+  });
+
+  it('should resume automatic defaults when an edited locality returns to its baseline', async () => {
+    renderForm(undefined, communityOptions);
+    await selectOption(/Communities/, 'Barcelona');
+    await selectOption(/Locality/, 'Girona');
+    await selectOption(/Locality/, 'Barcelona');
+    await selectOption(/Communities/, 'Tbilisi');
+    await selectOption(/Communities/, 'Barcelona');
+    expect(screen.getByRole('combobox', { name: /Country/ })).toHaveTextContent('Georgia');
+  });
+
+  it('should preserve manually selected Venues when the primary Community changes', async () => {
+    renderForm(undefined, communityOptions);
+    await selectOption(/Communities/, 'Barcelona');
+    await selectOption(/Venues/, 'Sala Apolo');
+    await selectOption(/Communities/, 'Tbilisi');
+    await selectOption(/Communities/, 'Barcelona');
+    expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Barcelona');
+    expect(screen.getByRole('combobox', { name: /Venues/ })).toHaveTextContent('Sala Apolo');
+  });
+
+  it('should preserve an explicitly changed Country when Communities change', async () => {
+    renderForm(undefined, communityOptions);
+    await selectOption(/Communities/, 'Barcelona');
+    await selectOption(/Country/, 'Georgia');
+    await selectOption(/Communities/, 'Madrid');
+    await selectOption(/Communities/, 'Barcelona');
+    expect(screen.getByRole('combobox', { name: /Country/ })).toHaveTextContent('Georgia');
+    expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Select locality');
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     fetchLocalitiesMock.mockResolvedValue([
@@ -110,6 +322,14 @@ describe('AdminGigCandidateForm', () => {
         aliases: [],
         timeZone: 'Europe/Madrid',
       },
+      ...['Madrid', 'Girona', 'Alicante'].map((name) => ({
+        id: name.toLowerCase(),
+        countryIso: 'ES',
+        name,
+        aliases: [],
+        timeZone: 'Europe/Madrid',
+      })),
+      { id: 'tbilisi', countryIso: 'GE', name: 'Tbilisi', aliases: [], timeZone: 'Asia/Tbilisi' },
     ]);
     fetchVenuesMock.mockResolvedValue([
       {
