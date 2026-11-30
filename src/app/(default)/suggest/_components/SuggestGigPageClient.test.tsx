@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import SuggestGigPageClient from './SuggestGigPageClient';
-import type { CommunityCoverageOption } from '@/lib/community/community-display-option';
+import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import { createQueryClientWrapper, createTestQueryClient } from '@/test/react-query-client';
 import { stubResizeObserver } from '@/test/moderator-telegram-session-mock';
 
@@ -18,16 +18,26 @@ vi.mock('../_lib/gig-candidate-api', () => ({
   createGigCandidate: createGigCandidateMock,
 }));
 
-const COMMUNITY_OPTIONS: CommunityCoverageOption[] = [
-  { value: 'barcelona', label: 'Barcelona', coverageLocalityIds: ['barcelona-locality'] },
-  { value: 'madrid', label: 'Madrid', coverageLocalityIds: ['madrid-locality'] },
-];
 const LOCALITY = {
   id: 'madrid-locality',
   countryIso: 'ES',
   name: 'Madrid',
   timeZone: 'Europe/Madrid',
 };
+const COMMUNITY_OPTIONS: CommunityGeographyOption[] = [
+  {
+    value: 'barcelona',
+    label: 'Barcelona',
+    coverageLocalityIds: ['barcelona-locality'],
+    defaultLocality: { ...LOCALITY, id: 'barcelona-locality', name: 'Barcelona' },
+  },
+  {
+    value: 'madrid',
+    label: 'Madrid',
+    defaultLocality: LOCALITY,
+    coverageLocalityIds: ['madrid-locality'],
+  },
+];
 
 function renderPage(communityOptions = COMMUNITY_OPTIONS, communitySelectionHint?: string) {
   return render(
@@ -71,7 +81,9 @@ describe('SuggestGigPageClient', () => {
     createGigCandidateMock.mockReset().mockResolvedValue({ id: 'candidate-id' });
     apiPublicRequestMock.mockReset().mockImplementation((endpoint: string) => {
       if (endpoint === '/v1/localities?countryIso=ES') {
-        return Promise.resolve({ localities: [LOCALITY] });
+        return Promise.resolve({
+          localities: COMMUNITY_OPTIONS.map((option) => option.defaultLocality),
+        });
       }
       if (endpoint === '/v1/venues?localityId=madrid-locality') {
         return Promise.resolve({ locality: LOCALITY, venues: [] });
@@ -118,10 +130,8 @@ describe('SuggestGigPageClient', () => {
       'false',
     );
     expect(screen.getByLabelText('Tickets URL:')).toHaveValue('');
-    expect(screen.getByRole('combobox', { name: 'Country:' })).toHaveTextContent('Select country');
-    expect(screen.getByRole('combobox', { name: 'City / area:' })).toHaveTextContent(
-      'Select a city or area',
-    );
+    expect(screen.getByRole('combobox', { name: 'Country:' })).toHaveTextContent('Spain');
+    expect(screen.getByRole('combobox', { name: 'City / area:' })).toHaveTextContent('Madrid');
   });
 
   it('should submit retained optional values when extra details are collapsed', async () => {

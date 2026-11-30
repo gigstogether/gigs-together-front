@@ -47,6 +47,12 @@ describe('getCommunityDisplayOptions', () => {
       {
         value: 'community-id',
         label: 'Barcelona',
+        defaultLocality: {
+          id: 'locality-id',
+          countryIso: 'ES',
+          name: 'Barcelona',
+          timeZone: 'Europe/Madrid',
+        },
         coverageLocalityIds: ['locality-id'],
       },
     ]);

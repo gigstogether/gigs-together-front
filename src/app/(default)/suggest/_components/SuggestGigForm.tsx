@@ -28,22 +28,22 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/hooks/use-toast';
-import type { CommunityCoverageOption } from '@/lib/community/community-display-option';
+import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
 import type { CountryDisplayOption } from '@/lib/i18n/country-display-name';
 import { cn } from '@/lib/utils';
 
 interface SuggestGigFormProps {
   initialCommunityId: string;
-  communityOptions: CommunityCoverageOption[];
+  communityOptions: CommunityGeographyOption[];
   countries: CountryDisplayOption[];
   description?: string;
 }
 
 function getCommunityOption(
-  options: CommunityCoverageOption[],
+  options: CommunityGeographyOption[],
   id: string,
-): CommunityCoverageOption {
+): CommunityGeographyOption {
   const community = options.find((option) => option.value === id);
   if (community === undefined) {
     throw new Error('Selected community must be available in the Community catalog');
@@ -51,11 +51,13 @@ function getCommunityOption(
   return community;
 }
 
-function createDefaultSuggestGigFormValues(communityId: string): SuggestGigFormValues {
+function createDefaultSuggestGigFormValues(
+  community: CommunityGeographyOption,
+): SuggestGigFormValues {
   return {
-    communityId,
-    countryIso: '',
-    localityId: '',
+    communityId: community.value,
+    countryIso: community.defaultLocality.countryIso,
+    localityId: community.defaultLocality.id,
     venueIds: [],
     title: '',
     date: '',
@@ -67,7 +69,9 @@ function createDefaultSuggestGigFormValues(communityId: string): SuggestGigFormV
 export default function SuggestGigForm(props: SuggestGigFormProps) {
   const { initialCommunityId, communityOptions, countries, description } = props;
 
-  const defaultValues = createDefaultSuggestGigFormValues(initialCommunityId);
+  const defaultValues = createDefaultSuggestGigFormValues(
+    getCommunityOption(communityOptions, initialCommunityId),
+  );
 
   const [posterFile, setPosterFile] = useState<File | null>(null);
   const [posterUrl, setPosterUrl] = useState<string>('');
@@ -80,6 +84,7 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
     resolver: zodResolver(suggestGigFormSchema),
     defaultValues,
   });
+  const { dirtyFields } = form.formState;
 
   const countryOptions = countries.map((country) => ({
     value: country.iso,
@@ -88,7 +93,6 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
   const countryIso = useWatch({ control: form.control, name: 'countryIso' });
   const localityId = useWatch({ control: form.control, name: 'localityId' });
   const communityId = useWatch({ control: form.control, name: 'communityId' });
-  // Changing the audience only reorders options; the event location and Venues stay unchanged.
   const community = getCommunityOption(communityOptions, communityId);
   const localitiesQuery = useQuery({
     queryKey: ['public', 'localities', countryIso],
@@ -100,8 +104,12 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
     queryFn: () => fetchPublicVenues(localityId),
     enabled: isAdditionalInfoExpanded && localityId.length > 0,
   });
+  // Show the known default while the complete Country catalog is loading.
+  const localities =
+    localitiesQuery.data?.localities ??
+    (countryIso === community.defaultLocality.countryIso ? [community.defaultLocality] : []);
   const localityOptions = sortLocalitiesForCommunity({
-    localities: localitiesQuery.data?.localities ?? [],
+    localities,
     coverageLocalityIds: community.coverageLocalityIds,
   }).map((locality) => ({
     value: locality.id,
@@ -125,7 +133,11 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
       setIsSubmitted(true);
       setIsAdditionalInfoExpanded(false);
       setIsEndDateEnabled(false);
-      form.reset(createDefaultSuggestGigFormValues(form.getValues('communityId')));
+      form.reset(
+        createDefaultSuggestGigFormValues(
+          getCommunityOption(communityOptions, form.getValues('communityId')),
+        ),
+      );
       setPosterFile(null);
       setPosterUrl('');
       if (posterFileInputRef.current) {
@@ -133,6 +145,24 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
       }
     },
   });
+
+  function handleCommunityChange(id: string): void {
+    if (id === form.getValues('communityId')) return;
+    const nextCommunity = getCommunityOption(communityOptions, id);
+    // Preserve edited location fields; other gig fields do not block automatic defaults.
+    // Returning all location values to their last automatic defaults clears their dirty state.
+    // For example: Barcelona -> Girona -> Barcelona allows a switch to the Tbilisi default.
+    // resetField updates both the values and their defaults, making Tbilisi the new comparison baseline.
+    const hasLocationChanges = Boolean(
+      dirtyFields.countryIso || dirtyFields.localityId || dirtyFields.venueIds,
+    );
+    form.setValue('communityId', id, { shouldDirty: true, shouldValidate: true });
+    if (!hasLocationChanges) {
+      form.resetField('countryIso', { defaultValue: nextCommunity.defaultLocality.countryIso });
+      form.resetField('localityId', { defaultValue: nextCommunity.defaultLocality.id });
+      form.resetField('venueIds', { defaultValue: [] });
+    }
+  }
 
   function handleInvalidSubmit(errors: FieldErrors<SuggestGigFormValues>): void {
     const hasAdditionalFieldErrors =
@@ -231,7 +261,7 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                         isInvalid={fieldState.invalid}
                         triggerRef={field.ref}
                         onBlur={field.onBlur}
-                        onValueChange={field.onChange}
+                        onValueChange={handleCommunityChange}
                       />
                       <span className="shrink-0">community</span>
                     </div>
@@ -304,9 +334,10 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                       triggerRef={field.ref}
                       onBlur={field.onBlur}
                       onValueChange={(value) => {
+                        if (value === field.value) return;
                         field.onChange(value);
-                        form.setValue('localityId', '');
-                        form.setValue('venueIds', []);
+                        form.setValue('localityId', '', { shouldDirty: true });
+                        form.setValue('venueIds', [], { shouldDirty: true });
                       }}
                     />
                     <FieldError errors={[fieldState.error]} />
@@ -345,8 +376,9 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                       triggerRef={field.ref}
                       onBlur={field.onBlur}
                       onValueChange={(value) => {
+                        if (value === field.value) return;
                         field.onChange(value);
-                        form.setValue('venueIds', []);
+                        form.setValue('venueIds', [], { shouldDirty: true });
                       }}
                     />
                     <FieldError errors={[fieldState.error]} />
