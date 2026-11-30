@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { Minus, Plus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import type { FieldErrors } from 'react-hook-form';
 
@@ -11,9 +11,12 @@ import { useSuggestGigSubmit } from '@/app/(default)/suggest/_hooks/use-suggest-
 import {
   fetchPublicLocalities,
   fetchPublicVenues,
-  formatLocalityName,
 } from '@/app/(default)/suggest/_lib/location-catalog-api';
-import { suggestGigFormSchema } from '@/app/(default)/suggest/_lib/suggest-form.shared';
+import {
+  suggestGigFormSchema,
+  formatLocalityName,
+  sortLocalitiesForCommunity,
+} from '@/app/(default)/suggest/_lib/suggest-form.shared';
 import type { SuggestGigFormValues } from '@/app/(default)/suggest/_lib/suggest-form.shared';
 import DateInput from '@/components/DateInput';
 import RequiredIndicator from '@/components/RequiredIndicator';
@@ -25,22 +28,33 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/hooks/use-toast';
-import type { CommunityDisplayOption } from '@/lib/community/community-display-option';
+import type { CommunityCoverageOption } from '@/lib/community/community-display-option';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
 import type { CountryDisplayOption } from '@/lib/i18n/country-display-name';
 import { cn } from '@/lib/utils';
 
 interface SuggestGigFormProps {
   initialCommunityId: string;
-  communityOptions: CommunityDisplayOption[];
+  communityOptions: CommunityCoverageOption[];
   countries: CountryDisplayOption[];
   description?: string;
+}
+
+function getCommunityOption(
+  options: CommunityCoverageOption[],
+  id: string,
+): CommunityCoverageOption {
+  const community = options.find((option) => option.value === id);
+  if (community === undefined) {
+    throw new Error('Selected community must be available in the Community catalog');
+  }
+  return community;
 }
 
 function createDefaultSuggestGigFormValues(communityId: string): SuggestGigFormValues {
   return {
     communityId,
-    countryIso: 'ES',
+    countryIso: '',
     localityId: '',
     venueIds: [],
     title: '',
@@ -66,7 +80,6 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
     resolver: zodResolver(suggestGigFormSchema),
     defaultValues,
   });
-  const { setValue } = form;
 
   const countryOptions = countries.map((country) => ({
     value: country.iso,
@@ -74,6 +87,9 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
   }));
   const countryIso = useWatch({ control: form.control, name: 'countryIso' });
   const localityId = useWatch({ control: form.control, name: 'localityId' });
+  const communityId = useWatch({ control: form.control, name: 'communityId' });
+  // Changing the audience only reorders options; the event location and Venues stay unchanged.
+  const community = getCommunityOption(communityOptions, communityId);
   const localitiesQuery = useQuery({
     queryKey: ['public', 'localities', countryIso],
     queryFn: () => fetchPublicLocalities(countryIso),
@@ -84,11 +100,13 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
     queryFn: () => fetchPublicVenues(localityId),
     enabled: isAdditionalInfoExpanded && localityId.length > 0,
   });
-  const localityOptions =
-    localitiesQuery.data?.localities.map((locality) => ({
-      value: locality.id,
-      label: formatLocalityName(locality),
-    })) ?? [];
+  const localityOptions = sortLocalitiesForCommunity({
+    localities: localitiesQuery.data?.localities ?? [],
+    coverageLocalityIds: community.coverageLocalityIds,
+  }).map((locality) => ({
+    value: locality.id,
+    label: formatLocalityName(locality),
+  }));
   const venueOptions =
     venuesQuery.data?.venues.map((venue) => ({
       value: venue.id,
@@ -115,13 +133,6 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
       }
     },
   });
-
-  useEffect(() => {
-    const localities = localitiesQuery.data?.localities;
-    if (localityId.length === 0 && localitiesQuery.isSuccess && localities?.length === 1) {
-      setValue('localityId', localities[0].id, { shouldValidate: true });
-    }
-  }, [localitiesQuery.data, localitiesQuery.isSuccess, localityId, setValue]);
 
   function handleInvalidSubmit(errors: FieldErrors<SuggestGigFormValues>): void {
     const hasAdditionalFieldErrors =
@@ -321,7 +332,7 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                       value={field.value}
                       options={localityOptions}
                       placeholder={
-                        localitiesQuery.isPending
+                        localitiesQuery.isLoading
                           ? 'Loading cities and areas…'
                           : 'Select a city or area'
                       }

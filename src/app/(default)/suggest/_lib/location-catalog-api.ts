@@ -48,9 +48,3 @@ export async function fetchPublicVenues(localityId: string): Promise<PublicVenue
 
   return venueListResponseSchema.parse(raw);
 }
-
-export function formatLocalityName(locality: PublicLocality): string {
-  return locality.qualifier === undefined
-    ? locality.name
-    : `${locality.name} (${locality.qualifier})`;
-}

@@ -19,6 +19,13 @@ describe('getCommunityDisplayOptions', () => {
         {
           id: 'community-id',
           nameTranslationKey: 'barcelona.name',
+          defaultLocality: {
+            id: 'locality-id',
+            countryIso: 'ES',
+            name: 'Barcelona',
+            timeZone: 'Europe/Madrid',
+          },
+          coverageLocalityIds: ['locality-id'],
         },
       ],
       nameTranslationNamespace: 'community',
@@ -37,7 +44,11 @@ describe('getCommunityDisplayOptions', () => {
     });
 
     await expect(getCommunityDisplayOptions('en')).resolves.toEqual([
-      { value: 'community-id', label: 'Barcelona' },
+      {
+        value: 'community-id',
+        label: 'Barcelona',
+        coverageLocalityIds: ['locality-id'],
+      },
     ]);
     expect(getTranslationsMock).toHaveBeenCalledWith('en', ['community']);
   });

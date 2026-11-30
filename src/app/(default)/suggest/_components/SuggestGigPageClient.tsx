@@ -4,11 +4,11 @@ import { useState } from 'react';
 
 import SuggestGigCommunitySelection from './SuggestGigCommunitySelection';
 import SuggestGigForm from './SuggestGigForm';
-import type { CommunityDisplayOption } from '@/lib/community/community-display-option';
+import type { CommunityCoverageOption } from '@/lib/community/community-display-option';
 import type { CountryDisplayOption } from '@/lib/i18n/country-display-name';
 
 interface SuggestGigPageClientProps {
-  communityOptions: CommunityDisplayOption[];
+  communityOptions: CommunityCoverageOption[];
   countries: CountryDisplayOption[];
   description?: string;
   communitySelectionHint?: string;

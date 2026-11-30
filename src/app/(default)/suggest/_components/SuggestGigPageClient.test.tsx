@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import SuggestGigPageClient from './SuggestGigPageClient';
-import type { CommunityDisplayOption } from '@/lib/community/community-display-option';
+import type { CommunityCoverageOption } from '@/lib/community/community-display-option';
 import { createQueryClientWrapper, createTestQueryClient } from '@/test/react-query-client';
 import { stubResizeObserver } from '@/test/moderator-telegram-session-mock';
 
@@ -18,9 +18,9 @@ vi.mock('../_lib/gig-candidate-api', () => ({
   createGigCandidate: createGigCandidateMock,
 }));
 
-const COMMUNITY_OPTIONS: CommunityDisplayOption[] = [
-  { value: 'barcelona', label: 'Barcelona' },
-  { value: 'madrid', label: 'Madrid' },
+const COMMUNITY_OPTIONS: CommunityCoverageOption[] = [
+  { value: 'barcelona', label: 'Barcelona', coverageLocalityIds: ['barcelona-locality'] },
+  { value: 'madrid', label: 'Madrid', coverageLocalityIds: ['madrid-locality'] },
 ];
 const LOCALITY = {
   id: 'madrid-locality',
@@ -50,13 +50,17 @@ async function submitGigForMadrid(ticketsUrl?: string): Promise<void> {
     target: { value: 'Madrid' },
   });
   fireEvent.click(screen.getByRole('option', { name: 'Madrid' }));
+  fireEvent.click(screen.getByRole('combobox', { name: 'Country:' }));
+  fireEvent.click(screen.getByRole('option', { name: 'Spain' }));
+  const localitySelect = screen.getByRole('combobox', { name: 'City / area:' });
+  await waitFor(() => expect(localitySelect).toBeEnabled());
+  fireEvent.click(localitySelect);
+  fireEvent.click(screen.getByRole('option', { name: 'Madrid' }));
   if (ticketsUrl !== undefined) {
     fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
     fireEvent.change(screen.getByLabelText('Tickets URL:'), { target: { value: ticketsUrl } });
     fireEvent.click(screen.getByRole('button', { name: 'Hide details' }));
   }
-  const localitySelect = screen.getByRole('combobox', { name: 'City / area:' });
-  await waitFor(() => expect(localitySelect).toHaveTextContent('Madrid'));
   fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
   await screen.findByText('Suggestion received');
 }
@@ -114,8 +118,9 @@ describe('SuggestGigPageClient', () => {
       'false',
     );
     expect(screen.getByLabelText('Tickets URL:')).toHaveValue('');
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: 'City / area:' })).toHaveTextContent('Madrid'),
+    expect(screen.getByRole('combobox', { name: 'Country:' })).toHaveTextContent('Select country');
+    expect(screen.getByRole('combobox', { name: 'City / area:' })).toHaveTextContent(
+      'Select a city or area',
     );
   });
 
