@@ -13,7 +13,7 @@ export async function fetchCommunities(
   params: FetchCommunitiesParams = {},
 ): Promise<CommunitiesResponse> {
   const raw = await apiPublicRequest<unknown>(
-    '/v1/communities',
+    '/v2/communities',
     'GET',
     undefined,
     params.requestInit,

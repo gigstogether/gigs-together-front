@@ -5,13 +5,14 @@ vi.mock('@/lib/api-public', () => ({
 }));
 
 import { fetchCommunities } from '@/lib/community/community.api';
+import { z } from 'zod';
 
 describe('fetchCommunities', () => {
   beforeEach(() => {
     apiPublicRequestMock.mockReset();
   });
 
-  it('should fetch and parse the Community catalog', async () => {
+  it('should fetch and parse the V2 catalog when the response contains geography', async () => {
     const response = {
       nameTranslationNamespace: 'community',
       communities: [
@@ -21,6 +22,13 @@ describe('fetchCommunities', () => {
           slug: 'barcelona',
           nameTranslationKey: 'barcelona.name',
           timeZone: 'Europe/Madrid',
+          defaultLocality: {
+            id: 'barcelona',
+            countryIso: 'ES',
+            name: 'Barcelona',
+            timeZone: 'Europe/Madrid',
+          },
+          coverageLocalityIds: ['barcelona'],
         },
       ],
     };
@@ -28,16 +36,16 @@ describe('fetchCommunities', () => {
 
     await expect(fetchCommunities()).resolves.toEqual(response);
     expect(apiPublicRequestMock).toHaveBeenCalledWith(
-      '/v1/communities',
+      '/v2/communities',
       'GET',
       undefined,
       undefined,
     );
   });
 
-  it('should reject an invalid Community catalog response', async () => {
+  it('should reject the catalog when the response envelope is invalid', async () => {
     apiPublicRequestMock.mockResolvedValue({ communities: [] });
 
-    await expect(fetchCommunities()).rejects.toThrow();
+    await expect(fetchCommunities()).rejects.toBeInstanceOf(z.ZodError);
   });
 });

@@ -1,20 +1,11 @@
 import { z } from 'zod';
 
 import { apiPublicRequest } from '@/lib/api-public';
-
-const localitySchema = z
-  .object({
-    id: z.string().min(1),
-    countryIso: z.string().regex(/^[A-Z]{2}$/),
-    name: z.string().min(1),
-    qualifier: z.string().min(1).optional(),
-    timeZone: z.string().min(1),
-  })
-  .strict();
+import { publicLocalitySchema } from '@/lib/api-boundary-schemas';
 
 const localityListResponseSchema = z
   .object({
-    localities: z.array(localitySchema),
+    localities: z.array(publicLocalitySchema),
   })
   .strict();
 
@@ -27,12 +18,12 @@ const venueSchema = z
 
 const venueListResponseSchema = z
   .object({
-    locality: localitySchema,
+    locality: publicLocalitySchema,
     venues: z.array(venueSchema),
   })
   .strict();
 
-export type PublicLocality = z.infer<typeof localitySchema>;
+export type PublicLocality = z.infer<typeof publicLocalitySchema>;
 export type PublicVenue = z.infer<typeof venueSchema>;
 
 export interface PublicLocalityCatalog {
