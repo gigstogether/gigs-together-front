@@ -1,15 +1,18 @@
-const apiPublicRequestMock = vi.hoisted(() => vi.fn());
-
-vi.mock('@/lib/api-public', () => ({
-  apiPublicRequest: apiPublicRequestMock,
-}));
-
-import { fetchCommunities } from '@/lib/community/community.api';
 import { z } from 'zod';
 
 describe('fetchCommunities', () => {
+  const fetchMock = vi.fn<typeof fetch>();
+
   beforeEach(() => {
-    apiPublicRequestMock.mockReset();
+    vi.stubEnv('NEXT_PUBLIC_APP_API_BASE_URL', 'https://api.example.com');
+    vi.resetModules();
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it('should fetch and parse the V2 catalog when the response contains geography', async () => {
@@ -32,19 +35,29 @@ describe('fetchCommunities', () => {
         },
       ],
     };
-    apiPublicRequestMock.mockResolvedValue(response);
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify(response), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    const { fetchCommunities } = await import('@/lib/community/community.api');
 
     await expect(fetchCommunities()).resolves.toEqual(response);
-    expect(apiPublicRequestMock).toHaveBeenCalledWith(
-      '/v2/communities',
-      'GET',
-      undefined,
-      undefined,
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      'https://api.example.com/v2/communities',
+      expect.objectContaining({ method: 'GET', credentials: 'omit' }),
     );
   });
 
   it('should reject the catalog when the response envelope is invalid', async () => {
-    apiPublicRequestMock.mockResolvedValue({ communities: [] });
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ communities: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    const { fetchCommunities } = await import('@/lib/community/community.api');
 
     await expect(fetchCommunities()).rejects.toBeInstanceOf(z.ZodError);
   });
