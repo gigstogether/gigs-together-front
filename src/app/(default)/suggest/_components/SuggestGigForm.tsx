@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
-import { Minus, Plus } from 'lucide-react';
+import { MapPin, Minus, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import type { FieldErrors } from 'react-hook-form';
@@ -307,87 +307,112 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
               )}
             />
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Controller
-                control={form.control}
-                name="countryIso"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel
-                      id="suggest-gig-country-label"
-                      htmlFor="suggest-gig-country"
-                    >
-                      Country:
-                      <RequiredIndicator />
-                    </FieldLabel>
-                    <SearchableSelect
-                      id="suggest-gig-country"
-                      name={field.name}
-                      value={field.value}
-                      options={countryOptions}
-                      placeholder="Select country"
-                      searchPlaceholder="Search countries"
-                      emptyText="No countries found."
-                      ariaLabelledBy="suggest-gig-country-label"
-                      isRequired
-                      isInvalid={fieldState.invalid}
-                      triggerRef={field.ref}
-                      onBlur={field.onBlur}
-                      onValueChange={(value) => {
-                        if (value === field.value) return;
-                        field.onChange(value);
-                        form.setValue('localityId', '', { shouldDirty: true });
-                        form.setValue('venueIds', [], { shouldDirty: true });
-                      }}
-                    />
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
+            <div
+              role="group"
+              aria-label="Gig location"
+              className="flex min-w-0 items-start gap-2"
+            >
+              <MapPin
+                className="mt-1 h-4 w-4 shrink-0 text-muted-foreground"
+                aria-hidden
               />
-
-              <Controller
-                control={form.control}
-                name="localityId"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel
-                      id="suggest-gig-locality-label"
-                      htmlFor="suggest-gig-locality"
+              <div className="flex min-w-0 flex-1 items-baseline">
+                <Controller
+                  control={form.control}
+                  name="countryIso"
+                  render={({ field, fieldState }) => (
+                    <Field
+                      className="w-auto min-w-0 max-w-[45%] gap-1"
+                      data-invalid={fieldState.invalid}
                     >
-                      City / area:
-                      <RequiredIndicator />
-                    </FieldLabel>
-                    <SearchableSelect
-                      id="suggest-gig-locality"
-                      name={field.name}
-                      value={field.value}
-                      options={localityOptions}
-                      placeholder={
-                        localitiesQuery.isLoading
-                          ? 'Loading cities and areas…'
-                          : 'Select a city or area'
-                      }
-                      searchPlaceholder="Search cities and areas"
-                      emptyText="No cities or areas found."
-                      ariaLabelledBy="suggest-gig-locality-label"
-                      isDisabled={countryIso.length === 0 || localitiesQuery.isPending}
-                      isRequired
-                      isInvalid={fieldState.invalid || localitiesQuery.isError}
-                      triggerRef={field.ref}
-                      onBlur={field.onBlur}
-                      onValueChange={(value) => {
-                        if (value === field.value) return;
-                        field.onChange(value);
-                        form.setValue('venueIds', [], { shouldDirty: true });
-                      }}
-                    />
-                    <FieldError errors={[fieldState.error]} />
-                    {localitiesQuery.isError ? (
-                      <p className="text-sm text-destructive">Could not load cities and areas.</p>
-                    ) : null}
-                  </Field>
-                )}
-              />
+                      <FieldLabel
+                        id="suggest-gig-country-label"
+                        className="sr-only"
+                        htmlFor="suggest-gig-country"
+                      >
+                        Country:
+                      </FieldLabel>
+                      <SearchableSelect
+                        id="suggest-gig-country"
+                        variant="inline"
+                        title="Change country"
+                        name={field.name}
+                        value={field.value}
+                        options={countryOptions}
+                        placeholder="Select country"
+                        searchPlaceholder="Search countries"
+                        emptyText="No countries found."
+                        ariaLabelledBy="suggest-gig-country-label"
+                        isRequired
+                        isInvalid={fieldState.invalid}
+                        triggerRef={field.ref}
+                        onBlur={field.onBlur}
+                        onValueChange={(value) => {
+                          if (value === field.value) return;
+                          field.onChange(value);
+                          form.setValue('localityId', '', { shouldDirty: true });
+                          form.setValue('venueIds', [], { shouldDirty: true });
+                        }}
+                      />
+                      <FieldError errors={[fieldState.error]} />
+                    </Field>
+                  )}
+                />
+                <span
+                  className="mr-1 shrink-0"
+                  aria-hidden
+                >
+                  ,
+                </span>
+                <Controller
+                  control={form.control}
+                  name="localityId"
+                  render={({ field, fieldState }) => (
+                    <Field
+                      className="min-w-0 flex-1 items-start gap-1"
+                      data-invalid={fieldState.invalid}
+                    >
+                      <FieldLabel
+                        id="suggest-gig-locality-label"
+                        className="sr-only"
+                        htmlFor="suggest-gig-locality"
+                      >
+                        City / area:
+                      </FieldLabel>
+                      <SearchableSelect
+                        id="suggest-gig-locality"
+                        variant="inline"
+                        title="Change city or area"
+                        name={field.name}
+                        value={field.value}
+                        options={localityOptions}
+                        placeholder={
+                          localitiesQuery.isLoading
+                            ? 'Loading cities and areas…'
+                            : 'Select a city or area'
+                        }
+                        searchPlaceholder="Search cities and areas"
+                        emptyText="No cities or areas found."
+                        ariaLabelledBy="suggest-gig-locality-label"
+                        isDisabled={countryIso.length === 0 || localitiesQuery.isPending}
+                        isRequired
+                        isInvalid={fieldState.invalid || localitiesQuery.isError}
+                        triggerRef={field.ref}
+                        onBlur={field.onBlur}
+                        onValueChange={(value) => {
+                          if (value === field.value) return;
+                          field.onChange(value);
+                          form.setValue('venueIds', [], { shouldDirty: true });
+                        }}
+                      />
+                      <FieldError errors={[fieldState.error]} />
+                      {localitiesQuery.isError ? (
+                        <p className="text-sm text-destructive">Could not load cities and areas.</p>
+                      ) : null}
+                    </Field>
+                  )}
+                />
+              </div>
             </div>
 
             <Button

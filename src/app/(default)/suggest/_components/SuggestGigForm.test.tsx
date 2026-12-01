@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import SuggestGigForm from './SuggestGigForm';
 import { createQueryClientWrapper, createTestQueryClient } from '@/test/react-query-client';
@@ -125,6 +125,29 @@ describe('SuggestGigForm', () => {
     );
 
     expect(screen.getByRole('combobox', { name: 'Community' })).toHaveTextContent('Madrid');
+  });
+
+  it('should display Country and Locality together as editable location text', async () => {
+    renderForm();
+    const location = screen.getByRole('group', { name: 'Gig location' });
+    const country = within(location).getByRole('combobox', { name: 'Country:' });
+    const locality = within(location).getByRole('combobox', { name: 'City / area:' });
+
+    expect(country).toHaveTextContent('Spain');
+    expect(locality).toHaveTextContent('Barcelona (Catalonia)');
+    expect(within(location).getByText(',')).toBeVisible();
+    expect(country).toHaveAttribute('title', 'Change country');
+    expect(locality).toHaveAttribute('title', 'Change city or area');
+
+    await waitFor(() => expect(locality).toBeEnabled());
+    fireEvent.click(locality);
+    fireEvent.click(screen.getByRole('option', { name: 'Madrid' }));
+    expect(locality).toHaveTextContent('Madrid');
+
+    fireEvent.click(country);
+    fireEvent.click(screen.getByRole('option', { name: 'France' }));
+    expect(country).toHaveTextContent('France');
+    await waitFor(() => expect(locality).toHaveTextContent('Select a city or area'));
   });
 
   it('should show the Community default when the form is opened', () => {
@@ -431,7 +454,7 @@ describe('SuggestGigForm', () => {
     renderForm();
 
     expect(screen.getByLabelText('Title:*')).toBeRequired();
-    expect(screen.getByLabelText('Country:*')).toBeRequired();
+    expect(screen.getByRole('combobox', { name: 'Country:' })).toBeRequired();
     expect(screen.getByRole('combobox', { name: 'City / area:' })).toBeRequired();
 
     fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
