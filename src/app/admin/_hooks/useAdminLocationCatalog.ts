@@ -9,12 +9,17 @@ import {
 import type { AdminLocality, AdminVenue } from '@/app/admin/locations/_lib/admin-locations-api';
 import type { SelectOption } from '@/components/Select';
 import type { CountryDisplayOption } from '@/lib/i18n/country-display-name';
+import {
+  formatLocalityName,
+  sortLocalitiesForCommunity,
+} from '@/lib/community/community-locality-options';
 
 export interface UseAdminLocationCatalogParams {
   countries: CountryDisplayOption[];
   countryIso: string;
   localityId: string;
   selectedVenueIds: string[];
+  coverageLocalityIds: string[];
 }
 
 export interface UseAdminLocationCatalogResult {
@@ -30,7 +35,7 @@ export interface UseAdminLocationCatalogResult {
 export function useAdminLocationCatalog(
   params: UseAdminLocationCatalogParams,
 ): UseAdminLocationCatalogResult {
-  const { countries, countryIso, localityId, selectedVenueIds } = params;
+  const { countries, countryIso, localityId, selectedVenueIds, coverageLocalityIds } = params;
 
   const localitiesQuery = useQuery({
     queryKey: adminKeys.localities(),
@@ -46,15 +51,10 @@ export function useAdminLocationCatalog(
     value: country.iso,
     label: country.name,
   }));
-  const localityOptions = localities
-    .filter((locality) => locality.countryIso === countryIso)
-    .map((locality) => ({
-      value: locality.id,
-      label:
-        locality.qualifier === undefined
-          ? locality.name
-          : `${locality.name} (${locality.qualifier})`,
-    }));
+  const localityOptions = sortLocalitiesForCommunity({
+    localities: localities.filter((locality) => locality.countryIso === countryIso),
+    coverageLocalityIds,
+  }).map((locality) => ({ value: locality.id, label: formatLocalityName(locality) }));
   const venueOptions = venues
     .filter(
       (venue) =>

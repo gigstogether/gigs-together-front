@@ -13,7 +13,7 @@ export interface FetchApiJsonOptions extends Omit<RequestInit, 'credentials'> {
   credentials: RequestCredentials;
 }
 
-const API_ENDPOINT_PREFIX = 'v1/';
+const API_VERSION_PREFIX_PATTERN = /^v[1-9]\d*\//;
 
 function assertRelativeApiEndpoint(endpoint: string): string {
   const trimmed = endpoint.trim();
@@ -21,15 +21,15 @@ function assertRelativeApiEndpoint(endpoint: string): string {
     throw new Error('API endpoint must be a non-empty relative path.');
   }
   if (trimmed.includes('://') || trimmed.startsWith('//')) {
-    throw new Error(`API endpoint must be a relative path under v1/, got: ${endpoint}`);
+    throw new Error(`API endpoint must be a relative versioned path, got: ${endpoint}`);
   }
   if (trimmed.includes('..')) {
     throw new Error(`API endpoint must not contain "..", got: ${endpoint}`);
   }
 
   const normalized = trimmed.replace(/^\/+/, '');
-  if (!normalized.startsWith(API_ENDPOINT_PREFIX)) {
-    throw new Error(`API endpoint must start with "v1/", got: ${endpoint}`);
+  if (!API_VERSION_PREFIX_PATTERN.test(normalized)) {
+    throw new Error(`API endpoint must start with "v<number>/", got: ${endpoint}`);
   }
 
   return normalized;

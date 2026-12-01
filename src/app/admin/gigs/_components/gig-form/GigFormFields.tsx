@@ -11,13 +11,13 @@ import { SearchableSelect } from '@/components/SearchableSelect';
 import type { GigFormValues } from '@/app/admin/gigs/_lib/gig-form.shared';
 import type { CountryDisplayOption } from '@/lib/i18n/country-display-name';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
-import type { CommunityDisplayOption } from '@/lib/community/community-display-option';
+import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import { useAdminLocationCatalog } from '@/app/admin/_hooks/useAdminLocationCatalog';
 
 interface GigFormFieldsProps {
   form: UseFormReturn<GigFormValues>;
   countries: CountryDisplayOption[];
-  communityOptions: CommunityDisplayOption[];
+  communityOptions: CommunityGeographyOption[];
   isSubmitting: boolean;
   isLoading?: boolean;
 }
@@ -25,6 +25,11 @@ interface GigFormFieldsProps {
 export default function GigFormFields(props: GigFormFieldsProps) {
   const { form, countries, communityOptions, isSubmitting, isLoading } = props;
 
+  // Community changes only reorder Localities; the saved gig location stays unchanged.
+  const communityIds = useWatch({ control: form.control, name: 'communityIds' });
+  const coverageLocalityIds = communityOptions
+    .filter((community) => communityIds.includes(community.value))
+    .flatMap((community) => community.coverageLocalityIds);
   const countryIso = useWatch({ control: form.control, name: 'countryIso' });
   const localityId = useWatch({ control: form.control, name: 'localityId' });
   const selectedVenueIds = useWatch({ control: form.control, name: 'venueIds' });
@@ -34,6 +39,7 @@ export default function GigFormFields(props: GigFormFieldsProps) {
       countryIso,
       localityId,
       selectedVenueIds,
+      coverageLocalityIds,
     });
 
   return (
@@ -123,9 +129,10 @@ export default function GigFormFields(props: GigFormFieldsProps) {
                 triggerRef={field.ref}
                 onBlur={field.onBlur}
                 onValueChange={(value) => {
+                  if (value === field.value) return;
                   field.onChange(value);
-                  form.setValue('localityId', '');
-                  form.setValue('venueIds', []);
+                  form.setValue('localityId', '', { shouldDirty: true });
+                  form.setValue('venueIds', [], { shouldDirty: true });
                 }}
               />
               <FieldError errors={[fieldState.error]} />
@@ -165,8 +172,9 @@ export default function GigFormFields(props: GigFormFieldsProps) {
                 triggerRef={field.ref}
                 onBlur={field.onBlur}
                 onValueChange={(value) => {
+                  if (value === field.value) return;
                   field.onChange(value);
-                  form.setValue('venueIds', []);
+                  form.setValue('venueIds', [], { shouldDirty: true });
                 }}
               />
               <FieldError errors={[fieldState.error]} />

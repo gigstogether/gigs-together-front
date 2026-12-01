@@ -8,11 +8,7 @@ vi.mock('@/lib/api-public', () => ({
   apiPublicRequest: apiPublicRequestMock,
 }));
 
-import {
-  fetchPublicLocalities,
-  fetchPublicVenues,
-  formatLocalityName,
-} from './location-catalog-api';
+import { fetchPublicLocalities, fetchPublicVenues } from './location-catalog-api';
 
 const LOCALITY = {
   id: 'locality-id',
@@ -53,9 +49,5 @@ describe('locationCatalogApi', () => {
       venues: [{ id: 'venue-id', name: 'Razzmatazz' }],
     });
     expect(apiPublicRequestMock).toHaveBeenCalledWith('/v1/venues?localityId=locality-id', 'GET');
-  });
-
-  it('should include the qualifier in a Locality display name', () => {
-    expect(formatLocalityName(LOCALITY)).toBe('Barcelona (Catalonia)');
   });
 });

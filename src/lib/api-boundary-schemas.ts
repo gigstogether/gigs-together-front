@@ -40,15 +40,33 @@ export type Country = z.infer<typeof countrySchema>;
 
 const countriesSchema = z.array(countrySchema);
 
-const communitySchema = z
+export const publicLocalitySchema = z
   .object({
     id: z.string().min(1),
-    countryIso: z.string().min(1),
-    slug: z.string().min(1),
-    nameTranslationKey: z.string().min(1),
+    countryIso: z.string().regex(/^[A-Z]{2}$/),
+    name: z.string().min(1),
+    qualifier: z.string().min(1).optional(),
     timeZone: z.string().min(1),
   })
   .strict();
+
+const communitySchema = z
+  .object({
+    id: z.string().min(1),
+    countryIso: z.string().regex(/^[A-Z]{2}$/),
+    slug: z.string().min(1),
+    nameTranslationKey: z.string().min(1),
+    timeZone: z.string().min(1),
+    defaultLocality: publicLocalitySchema,
+    coverageLocalityIds: z.array(z.string().min(1)).min(1),
+  })
+  .strict()
+  .refine(
+    (community) =>
+      community.coverageLocalityIds.includes(community.defaultLocality.id) &&
+      new Set(community.coverageLocalityIds).size === community.coverageLocalityIds.length,
+    'Community coverage must be unique and include its default Locality',
+  );
 
 const communitiesResponseSchema = z
   .object({

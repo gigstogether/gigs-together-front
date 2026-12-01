@@ -7,6 +7,19 @@ import {
 } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate-form';
 import { GigCandidateStatusAPI } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate';
 
+const communityOption = {
+  value: 'community-id',
+  label: 'Barcelona',
+  defaultLocality: {
+    id: '507f1f77bcf86cd799439011',
+    countryIso: 'ES',
+    name: 'Barcelona',
+    timeZone: 'Europe/Madrid',
+  },
+  coverageLocalityIds: ['507f1f77bcf86cd799439011'],
+};
+const communityOptions = [communityOption];
+
 const emptyDraft = {
   communityIds: ['community-id'],
   countryIso: '',
@@ -46,11 +59,17 @@ describe('admin-gig-candidate-form', () => {
   });
 
   it('should select the only Community in new draft defaults', () => {
-    expect(createDefaultGigCandidateFormValues(['community-id'])).toEqual({
+    expect(createDefaultGigCandidateFormValues(communityOptions)).toEqual({
       ...emptyDraft,
       countryIso: 'ES',
+      localityId: '507f1f77bcf86cd799439011',
     });
-    expect(createDefaultGigCandidateFormValues(['one', 'two']).communityIds).toEqual([]);
+    expect(
+      createDefaultGigCandidateFormValues([
+        communityOption,
+        { ...communityOption, value: 'second' },
+      ]),
+    ).toEqual({ ...emptyDraft, communityIds: [] });
   });
 
   it('should map the candidate location and Venue assignments to form values', () => {

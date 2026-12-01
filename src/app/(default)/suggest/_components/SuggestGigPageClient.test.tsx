@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import SuggestGigPageClient from './SuggestGigPageClient';
-import type { CommunityDisplayOption } from '@/lib/community/community-display-option';
+import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import { createQueryClientWrapper, createTestQueryClient } from '@/test/react-query-client';
 import { stubResizeObserver } from '@/test/moderator-telegram-session-mock';
 
@@ -18,16 +18,26 @@ vi.mock('../_lib/gig-candidate-api', () => ({
   createGigCandidate: createGigCandidateMock,
 }));
 
-const COMMUNITY_OPTIONS: CommunityDisplayOption[] = [
-  { value: 'barcelona', label: 'Barcelona' },
-  { value: 'madrid', label: 'Madrid' },
-];
 const LOCALITY = {
   id: 'madrid-locality',
   countryIso: 'ES',
   name: 'Madrid',
   timeZone: 'Europe/Madrid',
 };
+const COMMUNITY_OPTIONS: CommunityGeographyOption[] = [
+  {
+    value: 'barcelona',
+    label: 'Barcelona',
+    coverageLocalityIds: ['barcelona-locality'],
+    defaultLocality: { ...LOCALITY, id: 'barcelona-locality', name: 'Barcelona' },
+  },
+  {
+    value: 'madrid',
+    label: 'Madrid',
+    defaultLocality: LOCALITY,
+    coverageLocalityIds: ['madrid-locality'],
+  },
+];
 
 function renderPage(communityOptions = COMMUNITY_OPTIONS, communitySelectionHint?: string) {
   return render(
@@ -49,14 +59,18 @@ async function submitGigForMadrid(ticketsUrl?: string): Promise<void> {
   fireEvent.change(screen.getByRole('textbox', { name: 'Search communities' }), {
     target: { value: 'Madrid' },
   });
+  fireEvent.click(screen.getByRole('option', { name: 'Madrid community' }));
+  fireEvent.click(screen.getByRole('combobox', { name: 'Country:' }));
+  fireEvent.click(screen.getByRole('option', { name: 'Spain' }));
+  const localitySelect = screen.getByRole('combobox', { name: 'City / area:' });
+  await waitFor(() => expect(localitySelect).toBeEnabled());
+  fireEvent.click(localitySelect);
   fireEvent.click(screen.getByRole('option', { name: 'Madrid' }));
   if (ticketsUrl !== undefined) {
     fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
     fireEvent.change(screen.getByLabelText('Tickets URL:'), { target: { value: ticketsUrl } });
     fireEvent.click(screen.getByRole('button', { name: 'Hide details' }));
   }
-  const localitySelect = screen.getByRole('combobox', { name: 'City / area:' });
-  await waitFor(() => expect(localitySelect).toHaveTextContent('Madrid'));
   fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
   await screen.findByText('Suggestion received');
 }
@@ -67,7 +81,9 @@ describe('SuggestGigPageClient', () => {
     createGigCandidateMock.mockReset().mockResolvedValue({ id: 'candidate-id' });
     apiPublicRequestMock.mockReset().mockImplementation((endpoint: string) => {
       if (endpoint === '/v1/localities?countryIso=ES') {
-        return Promise.resolve({ localities: [LOCALITY] });
+        return Promise.resolve({
+          localities: COMMUNITY_OPTIONS.map((option) => option.defaultLocality),
+        });
       }
       if (endpoint === '/v1/venues?localityId=madrid-locality') {
         return Promise.resolve({ locality: LOCALITY, venues: [] });
@@ -114,9 +130,8 @@ describe('SuggestGigPageClient', () => {
       'false',
     );
     expect(screen.getByLabelText('Tickets URL:')).toHaveValue('');
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: 'City / area:' })).toHaveTextContent('Madrid'),
-    );
+    expect(screen.getByRole('combobox', { name: 'Country:' })).toHaveTextContent('Spain');
+    expect(screen.getByRole('combobox', { name: 'City / area:' })).toHaveTextContent('Madrid');
   });
 
   it('should submit retained optional values when extra details are collapsed', async () => {
@@ -150,9 +165,59 @@ describe('SuggestGigPageClient', () => {
     expect(screen.getByText('No communities found.')).toBeInTheDocument();
   });
 
-  it('should omit selection information when the full gig form is displayed', () => {
-    renderPage([COMMUNITY_OPTIONS[0]], 'Choose a community to share your gig with.');
+  it('should show community information beside the full form heading when a hint is available', async () => {
+    const hint = 'Choose a community to share your gig with.';
+    renderPage([COMMUNITY_OPTIONS[0]], hint);
+    const information = screen.getByRole('button', { name: 'Community information' });
+    expect(screen.getByRole('heading', { name: 'Suggest a gig' }).parentElement).toContainElement(
+      information,
+    );
 
-    expect(screen.queryByRole('button', { name: 'Community information' })).not.toBeInTheDocument();
+    fireEvent.click(information);
+    expect(screen.getByRole('dialog', { name: 'Community information' })).toHaveTextContent(hint);
+    expect(createGigCandidateMock).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Community information' }), {
+      key: 'Escape',
+    });
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Community information' }),
+      ).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(information).toHaveFocus());
   });
+
+  it('should retain the same information after choosing a Community', async () => {
+    const hint = 'Choose a community to share your gig with.';
+    renderPage(COMMUNITY_OPTIONS, hint);
+    fireEvent.click(screen.getByRole('button', { name: 'Community information' }));
+    expect(screen.getByRole('dialog', { name: 'Community information' })).toHaveTextContent(hint);
+    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Community information' }), {
+      key: 'Escape',
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Community information' }),
+      ).not.toBeInTheDocument(),
+    );
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Choose a community' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Barcelona' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Community information' }));
+
+    expect(screen.getByRole('dialog', { name: 'Community information' })).toHaveTextContent(hint);
+    expect(screen.getByLabelText('Title:*')).toBeInTheDocument();
+  });
+
+  it.each([1, 2])(
+    'should omit information when no hint is available with %i Communities',
+    (count) => {
+      renderPage(COMMUNITY_OPTIONS.slice(0, count));
+
+      expect(
+        screen.queryByRole('button', { name: 'Community information' }),
+      ).not.toBeInTheDocument();
+    },
+  );
 });

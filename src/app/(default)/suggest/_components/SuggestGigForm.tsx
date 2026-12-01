@@ -1,19 +1,23 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
-import { Minus, Plus } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { MapPin, Minus, Plus } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import type { FieldErrors } from 'react-hook-form';
 
 import SuggestGigVenuesField from './SuggestGigVenuesField';
+import SuggestGigCommunityInformation from './SuggestGigCommunityInformation';
 
 import { useSuggestGigSubmit } from '@/app/(default)/suggest/_hooks/use-suggest-gig-submit';
 import {
   fetchPublicLocalities,
   fetchPublicVenues,
-  formatLocalityName,
 } from '@/app/(default)/suggest/_lib/location-catalog-api';
 import { suggestGigFormSchema } from '@/app/(default)/suggest/_lib/suggest-form.shared';
+import {
+  formatLocalityName,
+  sortLocalitiesForCommunity,
+} from '@/lib/community/community-locality-options';
 import type { SuggestGigFormValues } from '@/app/(default)/suggest/_lib/suggest-form.shared';
 import DateInput from '@/components/DateInput';
 import RequiredIndicator from '@/components/RequiredIndicator';
@@ -25,23 +29,37 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/hooks/use-toast';
-import type { CommunityDisplayOption } from '@/lib/community/community-display-option';
+import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
 import type { CountryDisplayOption } from '@/lib/i18n/country-display-name';
 import { cn } from '@/lib/utils';
 
 interface SuggestGigFormProps {
   initialCommunityId: string;
-  communityOptions: CommunityDisplayOption[];
+  communityOptions: CommunityGeographyOption[];
   countries: CountryDisplayOption[];
   description?: string;
+  communitySelectionHint?: string;
 }
 
-function createDefaultSuggestGigFormValues(communityId: string): SuggestGigFormValues {
+function getCommunityOption(
+  options: CommunityGeographyOption[],
+  id: string,
+): CommunityGeographyOption {
+  const community = options.find((option) => option.value === id);
+  if (community === undefined) {
+    throw new Error('Selected community must be available in the Community catalog');
+  }
+  return community;
+}
+
+function createDefaultSuggestGigFormValues(
+  community: CommunityGeographyOption,
+): SuggestGigFormValues {
   return {
-    communityId,
-    countryIso: 'ES',
-    localityId: '',
+    communityId: community.value,
+    countryIso: community.defaultLocality.countryIso,
+    localityId: community.defaultLocality.id,
     venueIds: [],
     title: '',
     date: '',
@@ -51,9 +69,12 @@ function createDefaultSuggestGigFormValues(communityId: string): SuggestGigFormV
 }
 
 export default function SuggestGigForm(props: SuggestGigFormProps) {
-  const { initialCommunityId, communityOptions, countries, description } = props;
+  const { initialCommunityId, communityOptions, countries, description, communitySelectionHint } =
+    props;
 
-  const defaultValues = createDefaultSuggestGigFormValues(initialCommunityId);
+  const defaultValues = createDefaultSuggestGigFormValues(
+    getCommunityOption(communityOptions, initialCommunityId),
+  );
 
   const [posterFile, setPosterFile] = useState<File | null>(null);
   const [posterUrl, setPosterUrl] = useState<string>('');
@@ -66,7 +87,12 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
     resolver: zodResolver(suggestGigFormSchema),
     defaultValues,
   });
-  const { setValue } = form;
+  const { dirtyFields } = form.formState;
+
+  const communitySelectOptions = communityOptions.map((option) => ({
+    value: option.value,
+    label: `${option.label} community`,
+  }));
 
   const countryOptions = countries.map((country) => ({
     value: country.iso,
@@ -74,6 +100,8 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
   }));
   const countryIso = useWatch({ control: form.control, name: 'countryIso' });
   const localityId = useWatch({ control: form.control, name: 'localityId' });
+  const communityId = useWatch({ control: form.control, name: 'communityId' });
+  const community = getCommunityOption(communityOptions, communityId);
   const localitiesQuery = useQuery({
     queryKey: ['public', 'localities', countryIso],
     queryFn: () => fetchPublicLocalities(countryIso),
@@ -84,11 +112,17 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
     queryFn: () => fetchPublicVenues(localityId),
     enabled: isAdditionalInfoExpanded && localityId.length > 0,
   });
-  const localityOptions =
-    localitiesQuery.data?.localities.map((locality) => ({
-      value: locality.id,
-      label: formatLocalityName(locality),
-    })) ?? [];
+  // Show the known default while the complete Country catalog is loading.
+  const localities =
+    localitiesQuery.data?.localities ??
+    (countryIso === community.defaultLocality.countryIso ? [community.defaultLocality] : []);
+  const localityOptions = sortLocalitiesForCommunity({
+    localities,
+    coverageLocalityIds: community.coverageLocalityIds,
+  }).map((locality) => ({
+    value: locality.id,
+    label: formatLocalityName(locality),
+  }));
   const venueOptions =
     venuesQuery.data?.venues.map((venue) => ({
       value: venue.id,
@@ -107,7 +141,11 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
       setIsSubmitted(true);
       setIsAdditionalInfoExpanded(false);
       setIsEndDateEnabled(false);
-      form.reset(createDefaultSuggestGigFormValues(form.getValues('communityId')));
+      form.reset(
+        createDefaultSuggestGigFormValues(
+          getCommunityOption(communityOptions, form.getValues('communityId')),
+        ),
+      );
       setPosterFile(null);
       setPosterUrl('');
       if (posterFileInputRef.current) {
@@ -116,12 +154,23 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
     },
   });
 
-  useEffect(() => {
-    const localities = localitiesQuery.data?.localities;
-    if (localityId.length === 0 && localitiesQuery.isSuccess && localities?.length === 1) {
-      setValue('localityId', localities[0].id, { shouldValidate: true });
+  function handleCommunityChange(id: string): void {
+    if (id === form.getValues('communityId')) return;
+    const nextCommunity = getCommunityOption(communityOptions, id);
+    // Preserve edited location fields; other gig fields do not block automatic defaults.
+    // Returning all location values to their last automatic defaults clears their dirty state.
+    // For example: Barcelona -> Girona -> Barcelona allows a switch to the Tbilisi default.
+    // resetField updates both the values and their defaults, making Tbilisi the new comparison baseline.
+    const hasLocationChanges = Boolean(
+      dirtyFields.countryIso || dirtyFields.localityId || dirtyFields.venueIds,
+    );
+    form.setValue('communityId', id, { shouldDirty: true, shouldValidate: true });
+    if (!hasLocationChanges) {
+      form.resetField('countryIso', { defaultValue: nextCommunity.defaultLocality.countryIso });
+      form.resetField('localityId', { defaultValue: nextCommunity.defaultLocality.id });
+      form.resetField('venueIds', { defaultValue: [] });
     }
-  }, [localitiesQuery.data, localitiesQuery.isSuccess, localityId, setValue]);
+  }
 
   function handleInvalidSubmit(errors: FieldErrors<SuggestGigFormValues>): void {
     const hasAdditionalFieldErrors =
@@ -189,7 +238,7 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
               name="communityId"
               render={({ field, fieldState }) => (
                 <div>
-                  <CardTitle className="flex flex-wrap items-baseline gap-x-1 text-base font-semibold leading-normal text-foreground">
+                  <CardTitle className="flex flex-wrap items-center gap-x-1 text-base font-semibold leading-normal text-foreground">
                     <h1
                       id="suggest-gig-heading"
                       className="text-base font-semibold text-foreground"
@@ -208,7 +257,7 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                         id="suggest-gig-community"
                         name={field.name}
                         value={field.value}
-                        options={communityOptions}
+                        options={communitySelectOptions}
                         variant="inline"
                         className="font-semibold"
                         title="Change community"
@@ -220,10 +269,10 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                         isInvalid={fieldState.invalid}
                         triggerRef={field.ref}
                         onBlur={field.onBlur}
-                        onValueChange={field.onChange}
+                        onValueChange={handleCommunityChange}
                       />
-                      <span className="shrink-0">community</span>
                     </div>
+                    <SuggestGigCommunityInformation text={communitySelectionHint} />
                   </CardTitle>
                   <FieldError errors={[fieldState.error]} />
                 </div>
@@ -266,85 +315,112 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
               )}
             />
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Controller
-                control={form.control}
-                name="countryIso"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel
-                      id="suggest-gig-country-label"
-                      htmlFor="suggest-gig-country"
-                    >
-                      Country:
-                      <RequiredIndicator />
-                    </FieldLabel>
-                    <SearchableSelect
-                      id="suggest-gig-country"
-                      name={field.name}
-                      value={field.value}
-                      options={countryOptions}
-                      placeholder="Select country"
-                      searchPlaceholder="Search countries"
-                      emptyText="No countries found."
-                      ariaLabelledBy="suggest-gig-country-label"
-                      isRequired
-                      isInvalid={fieldState.invalid}
-                      triggerRef={field.ref}
-                      onBlur={field.onBlur}
-                      onValueChange={(value) => {
-                        field.onChange(value);
-                        form.setValue('localityId', '');
-                        form.setValue('venueIds', []);
-                      }}
-                    />
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
+            <div
+              role="group"
+              aria-label="Gig location"
+              className="flex min-w-0 items-start gap-2"
+            >
+              <MapPin
+                className="mt-1 h-4 w-4 shrink-0 text-muted-foreground"
+                aria-hidden
               />
-
-              <Controller
-                control={form.control}
-                name="localityId"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel
-                      id="suggest-gig-locality-label"
-                      htmlFor="suggest-gig-locality"
+              <div className="flex min-w-0 flex-1 items-baseline">
+                <Controller
+                  control={form.control}
+                  name="countryIso"
+                  render={({ field, fieldState }) => (
+                    <Field
+                      className="w-auto min-w-0 max-w-[45%] gap-1"
+                      data-invalid={fieldState.invalid}
                     >
-                      City / area:
-                      <RequiredIndicator />
-                    </FieldLabel>
-                    <SearchableSelect
-                      id="suggest-gig-locality"
-                      name={field.name}
-                      value={field.value}
-                      options={localityOptions}
-                      placeholder={
-                        localitiesQuery.isPending
-                          ? 'Loading cities and areas…'
-                          : 'Select a city or area'
-                      }
-                      searchPlaceholder="Search cities and areas"
-                      emptyText="No cities or areas found."
-                      ariaLabelledBy="suggest-gig-locality-label"
-                      isDisabled={countryIso.length === 0 || localitiesQuery.isPending}
-                      isRequired
-                      isInvalid={fieldState.invalid || localitiesQuery.isError}
-                      triggerRef={field.ref}
-                      onBlur={field.onBlur}
-                      onValueChange={(value) => {
-                        field.onChange(value);
-                        form.setValue('venueIds', []);
-                      }}
-                    />
-                    <FieldError errors={[fieldState.error]} />
-                    {localitiesQuery.isError ? (
-                      <p className="text-sm text-destructive">Could not load cities and areas.</p>
-                    ) : null}
-                  </Field>
-                )}
-              />
+                      <FieldLabel
+                        id="suggest-gig-country-label"
+                        className="sr-only"
+                        htmlFor="suggest-gig-country"
+                      >
+                        Country:
+                      </FieldLabel>
+                      <SearchableSelect
+                        id="suggest-gig-country"
+                        variant="inline"
+                        title="Change country"
+                        name={field.name}
+                        value={field.value}
+                        options={countryOptions}
+                        placeholder="Select country"
+                        searchPlaceholder="Search countries"
+                        emptyText="No countries found."
+                        ariaLabelledBy="suggest-gig-country-label"
+                        isRequired
+                        isInvalid={fieldState.invalid}
+                        triggerRef={field.ref}
+                        onBlur={field.onBlur}
+                        onValueChange={(value) => {
+                          if (value === field.value) return;
+                          field.onChange(value);
+                          form.setValue('localityId', '', { shouldDirty: true });
+                          form.setValue('venueIds', [], { shouldDirty: true });
+                        }}
+                      />
+                      <FieldError errors={[fieldState.error]} />
+                    </Field>
+                  )}
+                />
+                <span
+                  className="mr-1 shrink-0"
+                  aria-hidden
+                >
+                  ,
+                </span>
+                <Controller
+                  control={form.control}
+                  name="localityId"
+                  render={({ field, fieldState }) => (
+                    <Field
+                      className="min-w-0 flex-1 items-start gap-1"
+                      data-invalid={fieldState.invalid}
+                    >
+                      <FieldLabel
+                        id="suggest-gig-locality-label"
+                        className="sr-only"
+                        htmlFor="suggest-gig-locality"
+                      >
+                        City / area:
+                      </FieldLabel>
+                      <SearchableSelect
+                        id="suggest-gig-locality"
+                        variant="inline"
+                        title="Change city or area"
+                        name={field.name}
+                        value={field.value}
+                        options={localityOptions}
+                        placeholder={
+                          localitiesQuery.isLoading
+                            ? 'Loading cities and areas…'
+                            : 'Select a city or area'
+                        }
+                        searchPlaceholder="Search cities and areas"
+                        emptyText="No cities or areas found."
+                        ariaLabelledBy="suggest-gig-locality-label"
+                        isDisabled={countryIso.length === 0 || localitiesQuery.isPending}
+                        isRequired
+                        isInvalid={fieldState.invalid || localitiesQuery.isError}
+                        triggerRef={field.ref}
+                        onBlur={field.onBlur}
+                        onValueChange={(value) => {
+                          if (value === field.value) return;
+                          field.onChange(value);
+                          form.setValue('venueIds', [], { shouldDirty: true });
+                        }}
+                      />
+                      <FieldError errors={[fieldState.error]} />
+                      {localitiesQuery.isError ? (
+                        <p className="text-sm text-destructive">Could not load cities and areas.</p>
+                      ) : null}
+                    </Field>
+                  )}
+                />
+              </div>
             </div>
 
             <Button
