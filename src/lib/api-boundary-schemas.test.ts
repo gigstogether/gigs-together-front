@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import {
   parseCommunitiesResponse,
   parseCountries,
@@ -9,18 +11,26 @@ import {
 } from '@/lib/api-boundary-schemas';
 
 describe('parseCommunitiesResponse', () => {
+  const community = {
+    id: 'community-id',
+    countryIso: 'ES',
+    slug: 'barcelona',
+    nameTranslationKey: 'barcelona.name',
+    timeZone: 'Europe/Madrid',
+    defaultLocality: {
+      id: 'barcelona',
+      countryIso: 'ES',
+      name: 'Barcelona',
+      qualifier: 'Catalonia',
+      timeZone: 'Europe/Madrid',
+    },
+    coverageLocalityIds: ['barcelona'],
+  };
+
   it('should return the Community catalog when payload is valid', () => {
     const payload = {
       nameTranslationNamespace: 'community',
-      communities: [
-        {
-          id: 'community-id',
-          countryIso: 'ES',
-          slug: 'barcelona',
-          nameTranslationKey: 'barcelona.name',
-          timeZone: 'Europe/Madrid',
-        },
-      ],
+      communities: [community],
     };
 
     expect(parseCommunitiesResponse(payload)).toEqual(payload);
@@ -32,7 +42,63 @@ describe('parseCommunitiesResponse', () => {
       communities: [{ id: 'community-id', countryIso: 'ES', slug: 'barcelona' }],
     };
 
-    expect(() => parseCommunitiesResponse(payload)).toThrow();
+    expect(() => parseCommunitiesResponse(payload)).toThrow(z.ZodError);
+  });
+
+  it('should retain geography when the default locality belongs to another country', () => {
+    const payload = {
+      nameTranslationNamespace: 'community',
+      communities: [
+        {
+          ...community,
+          defaultLocality: {
+            id: 'paris',
+            countryIso: 'FR',
+            name: 'Paris',
+            timeZone: 'Europe/Paris',
+          },
+          coverageLocalityIds: ['lyon', 'paris'],
+        },
+      ],
+    };
+
+    expect(parseCommunitiesResponse(payload)).toEqual(payload);
+  });
+
+  it.each([
+    { condition: 'the default locality is missing', geography: { defaultLocality: undefined } },
+    { condition: 'coverage is missing', geography: { coverageLocalityIds: undefined } },
+    { condition: 'coverage is empty', geography: { coverageLocalityIds: [] } },
+    {
+      condition: 'coverage excludes the default locality',
+      geography: { coverageLocalityIds: ['other-locality'] },
+    },
+    {
+      condition: 'coverage contains duplicate localities',
+      geography: { coverageLocalityIds: ['barcelona', 'barcelona'] },
+    },
+    {
+      condition: 'the default locality is incomplete',
+      geography: { defaultLocality: { id: 'barcelona', countryIso: 'ES', name: 'Barcelona' } },
+    },
+  ])('should reject the catalog when $condition', ({ geography }) => {
+    const payload = {
+      nameTranslationNamespace: 'community',
+      communities: [{ ...community, ...geography }],
+    };
+
+    expect(() => parseCommunitiesResponse(payload)).toThrow(z.ZodError);
+    expect(() => parseCommunitiesResponse(payload)).toThrow(/coverage|defaultLocality/i);
+  });
+
+  it('should reject the catalog when a community contains unknown fields', () => {
+    const payload = {
+      nameTranslationNamespace: 'community',
+      communities: [{ ...community, unexpected: true }],
+    };
+
+    expect(() => parseCommunitiesResponse(payload)).toThrow(z.ZodError);
+    expect(() => parseCommunitiesResponse(payload)).toThrow(/unexpected/);
   });
 });
 
