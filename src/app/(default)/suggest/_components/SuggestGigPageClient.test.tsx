@@ -59,7 +59,7 @@ async function submitGigForMadrid(ticketsUrl?: string): Promise<void> {
   fireEvent.change(screen.getByRole('textbox', { name: 'Search communities' }), {
     target: { value: 'Madrid' },
   });
-  fireEvent.click(screen.getByRole('option', { name: 'Madrid' }));
+  fireEvent.click(screen.getByRole('option', { name: 'Madrid community' }));
   fireEvent.click(screen.getByRole('combobox', { name: 'Country:' }));
   fireEvent.click(screen.getByRole('option', { name: 'Spain' }));
   const localitySelect = screen.getByRole('combobox', { name: 'City / area:' });

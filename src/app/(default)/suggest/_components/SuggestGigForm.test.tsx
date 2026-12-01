@@ -114,6 +114,25 @@ describe('SuggestGigForm', () => {
     vi.unstubAllGlobals();
   });
 
+  it('should include the community suffix in the clickable label while retaining the selected ID', async () => {
+    renderForm();
+    const community = screen.getByRole('combobox', { name: 'Community' });
+    expect(community).toHaveTextContent('Barcelona community');
+
+    fireEvent.click(within(community).getByText('Barcelona community'));
+    fireEvent.click(screen.getByRole('option', { name: 'Madrid community' }));
+    expect(community).toHaveTextContent('Madrid community');
+    fireEvent.change(screen.getByLabelText('Title:*'), { target: { value: 'Muse' } });
+    fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
+
+    await waitFor(() =>
+      expect(createGigCandidateMock).toHaveBeenCalledWith({
+        gig: { communityId: 'madrid', localityId: 'madrid-locality', title: 'Muse' },
+        poster: { mode: 'url', file: null, url: '' },
+      }),
+    );
+  });
+
   it('should initialize the community when an initial ID is provided', () => {
     render(
       <SuggestGigForm
@@ -171,7 +190,7 @@ describe('SuggestGigForm', () => {
     await selectFirstVenue();
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Community' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Madrid' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Madrid community' }));
 
     expect(screen.getByRole('combobox', { name: 'Country:' })).toHaveTextContent('Spain');
     expect(screen.getByRole('combobox', { name: 'City / area:' })).toHaveTextContent(
@@ -193,10 +212,10 @@ describe('SuggestGigForm', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Spain' }));
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Community' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Madrid' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Madrid community' }));
     expect(localitySelect).toHaveTextContent('Madrid');
     fireEvent.click(screen.getByRole('combobox', { name: 'Community' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Barcelona' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Barcelona community' }));
 
     expect(localitySelect).toHaveTextContent('Barcelona (Catalonia)');
     expect(screen.getByLabelText('Title:*')).toHaveValue('Muse');
@@ -212,7 +231,7 @@ describe('SuggestGigForm', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Girona' }));
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Community' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Madrid' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Madrid community' }));
 
     expect(localitySelect).toHaveTextContent('Girona');
   });
@@ -225,7 +244,7 @@ describe('SuggestGigForm', () => {
     await waitFor(() => expect(localitySelect).toBeEnabled());
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Community' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Madrid' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Madrid community' }));
 
     expect(screen.getByRole('combobox', { name: 'Country:' })).toHaveTextContent('France');
     expect(localitySelect).toHaveTextContent('Select a city or area');
@@ -248,14 +267,14 @@ describe('SuggestGigForm', () => {
     const localitySelect = screen.getByRole('combobox', { name: 'City / area:' });
     await waitFor(() => expect(localitySelect).toBeEnabled());
     fireEvent.click(screen.getByRole('combobox', { name: 'Community' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Madrid' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Madrid community' }));
     fireEvent.click(localitySelect);
     fireEvent.click(screen.getByRole('option', { name: 'Barcelona (Catalonia)' }));
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Community' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Barcelona' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Barcelona community' }));
     fireEvent.click(screen.getByRole('combobox', { name: 'Community' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Madrid' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Madrid community' }));
 
     expect(localitySelect).toHaveTextContent('Barcelona (Catalonia)');
   });
@@ -270,7 +289,7 @@ describe('SuggestGigForm', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Barcelona (Catalonia)' }));
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Community' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Madrid' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Madrid community' }));
 
     expect(localitySelect).toHaveTextContent('Madrid');
   });
@@ -292,7 +311,7 @@ describe('SuggestGigForm', () => {
     ]);
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Community' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Madrid' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Madrid community' }));
 
     expect(screen.getByRole('combobox', { name: 'Country:' })).toHaveTextContent('France');
     await waitFor(() =>
@@ -332,7 +351,7 @@ describe('SuggestGigForm', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Badalona' }));
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Community' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Madrid' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Madrid community' }));
 
     expect(localitySelect).toHaveTextContent('Badalona');
     fireEvent.click(localitySelect);
@@ -359,7 +378,7 @@ describe('SuggestGigForm', () => {
     fireEvent.change(screen.getByLabelText('Title:*'), { target: { value: 'Muse' } });
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Community' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Madrid' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Madrid community' }));
 
     expect(screen.getByRole('combobox', { name: 'Community' })).toHaveTextContent('Madrid');
     expect(screen.getByLabelText('Title:*')).toHaveValue('Muse');

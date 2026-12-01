@@ -86,6 +86,11 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
   });
   const { dirtyFields } = form.formState;
 
+  const communitySelectOptions = communityOptions.map((option) => ({
+    value: option.value,
+    label: `${option.label} community`,
+  }));
+
   const countryOptions = countries.map((country) => ({
     value: country.iso,
     label: country.name,
@@ -249,7 +254,7 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                         id="suggest-gig-community"
                         name={field.name}
                         value={field.value}
-                        options={communityOptions}
+                        options={communitySelectOptions}
                         variant="inline"
                         className="font-semibold"
                         title="Change community"
@@ -263,7 +268,6 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                         onBlur={field.onBlur}
                         onValueChange={handleCommunityChange}
                       />
-                      <span className="shrink-0">community</span>
                     </div>
                   </CardTitle>
                   <FieldError errors={[fieldState.error]} />
