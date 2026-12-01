@@ -1,11 +1,9 @@
-import { Info } from 'lucide-react';
+import SuggestGigCommunityInformation from './SuggestGigCommunityInformation';
 
 import type { CommunityDisplayOption } from '@/lib/community/community-display-option';
 import { SearchableSelect } from '@/components/SearchableSelect';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 interface SuggestGigCommunitySelectionProps {
   communityOptions: CommunityDisplayOption[];
@@ -51,32 +49,7 @@ export default function SuggestGigCommunitySelection(props: SuggestGigCommunityS
               >
                 Choose a community
               </FieldLabel>
-              {communitySelectionHint ? (
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6 shrink-0 text-muted-foreground"
-                      aria-label="Community information"
-                    >
-                      <Info
-                        className="size-4"
-                        aria-hidden
-                      />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    align="start"
-                    collisionPadding={16}
-                    className="max-w-[calc(100vw-2rem)] text-sm leading-relaxed"
-                    aria-label="Community information"
-                  >
-                    {communitySelectionHint}
-                  </PopoverContent>
-                </Popover>
-              ) : null}
+              <SuggestGigCommunityInformation text={communitySelectionHint} />
             </div>
             <SearchableSelect
               id="suggest-gig-community"

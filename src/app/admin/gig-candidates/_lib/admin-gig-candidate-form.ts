@@ -5,6 +5,7 @@ import type {
   AdminGigCandidateGigDraft,
 } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
+import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, {
   message: 'Date must be in YYYY-MM-DD format.',
@@ -103,12 +104,13 @@ export const createGigCandidateFormSchema = z
 export type AdminGigCandidateFormValues = z.infer<typeof gigCandidateFormSchema>;
 
 export function createDefaultGigCandidateFormValues(
-  communityIds: string[],
+  communityOptions: CommunityGeographyOption[],
 ): AdminGigCandidateFormValues {
+  const community = communityOptions.length === 1 ? communityOptions[0] : undefined;
   return {
-    communityIds: communityIds.length === 1 ? [...communityIds] : [],
-    countryIso: 'ES',
-    localityId: '',
+    communityIds: community === undefined ? [] : [community.value],
+    countryIso: community?.defaultLocality.countryIso ?? '',
+    localityId: community?.defaultLocality.id ?? '',
     venueIds: [],
     title: '',
     date: '',

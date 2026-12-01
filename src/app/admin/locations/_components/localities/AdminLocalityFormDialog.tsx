@@ -15,6 +15,7 @@ import { SearchableSelect } from '@/components/SearchableSelect';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import type { Country } from '@/lib/api-boundary-schemas';
+import { getCountryTimeZones } from '@/lib/country-time-zones';
 
 export interface AdminLocalityFormSubmission {
   id: string | null;
@@ -31,32 +32,6 @@ interface AdminLocalityFormDialogProps {
   isSaving: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (submission: AdminLocalityFormSubmission) => Promise<void>;
-}
-
-interface LocaleWithTimeZones extends Intl.Locale {
-  getTimeZones(): string[] | undefined;
-}
-
-function hasTimeZoneLookup(locale: Intl.Locale): locale is LocaleWithTimeZones {
-  return 'getTimeZones' in locale && typeof locale.getTimeZones === 'function';
-}
-
-function getAllTimeZones(): string[] {
-  const timeZones = Intl.supportedValuesOf('timeZone');
-  if (timeZones.includes('UTC')) {
-    return timeZones;
-  }
-
-  return ['UTC', ...timeZones];
-}
-
-function getCountryTimeZones(countryIso: string): string[] {
-  const locale = new Intl.Locale('und', { region: countryIso });
-  if (!hasTimeZoneLookup(locale)) {
-    return getAllTimeZones();
-  }
-
-  return locale.getTimeZones() ?? getAllTimeZones();
 }
 
 function getTimeZoneOptions(countryIso: string | undefined) {

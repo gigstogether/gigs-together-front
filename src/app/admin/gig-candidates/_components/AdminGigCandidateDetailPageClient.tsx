@@ -10,7 +10,7 @@ import AdminGigCandidateCard from '@/app/admin/gig-candidates/_components/AdminG
 import AdminGigCandidateForm from '@/app/admin/gig-candidates/_components/AdminGigCandidateForm';
 import { GigCandidateStatusAPI } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate';
 import type { CountryDisplayOption } from '@/lib/i18n/country-display-name';
-import type { CommunityDisplayOption } from '@/lib/community/community-display-option';
+import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 
 interface AdminGigCandidateViewPageClientProps {
   mode: 'view';
@@ -20,7 +20,7 @@ interface AdminGigCandidateViewPageClientProps {
 interface AdminGigCandidateEditPageClientProps {
   mode: 'edit';
   countries: CountryDisplayOption[];
-  communityOptions: CommunityDisplayOption[];
+  communityOptions: CommunityGeographyOption[];
   gigCandidateId: string;
 }
 

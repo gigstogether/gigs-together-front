@@ -44,7 +44,19 @@ function renderClient() {
   return render(
     <EditGigFormClient
       countries={[{ iso: 'ES', name: 'Spain' }]}
-      communityOptions={[{ value: 'community-id', label: 'Barcelona' }]}
+      communityOptions={[
+        {
+          value: 'community-id',
+          label: 'Barcelona',
+          defaultLocality: {
+            id: '507f1f77bcf86cd799439011',
+            countryIso: 'ES',
+            name: 'Barcelona',
+            timeZone: 'Europe/Madrid',
+          },
+          coverageLocalityIds: ['507f1f77bcf86cd799439011'],
+        },
+      ]}
       gigPublicId="radiohead-barcelona"
     />,
   );

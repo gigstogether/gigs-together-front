@@ -28,11 +28,20 @@ describe('buildUrl', () => {
     expect(buildUrl('/v1/countries')).toBe('https://api.example.com/v1/countries');
   });
 
+  it.each(['v2/communities', '/v2/communities', '/v12/communities'])(
+    'should preserve the API version when the endpoint is %s',
+    async (endpoint) => {
+      const { buildUrl } = await import('@/lib/api-core');
+
+      expect(buildUrl(endpoint)).toBe(`https://api.example.com/${endpoint.replace(/^\//, '')}`);
+    },
+  );
+
   it('should throw when endpoint is an absolute URL', async () => {
     const { buildUrl } = await import('@/lib/api-core');
 
     expect(() => buildUrl('https://evil.com/v1/gig')).toThrow(
-      'API endpoint must be a relative path under v1/, got: https://evil.com/v1/gig',
+      'API endpoint must be a relative versioned path, got: https://evil.com/v1/gig',
     );
   });
 
@@ -40,23 +49,33 @@ describe('buildUrl', () => {
     const { buildUrl } = await import('@/lib/api-core');
 
     expect(() => buildUrl('//evil.com/v1/gig')).toThrow(
-      'API endpoint must be a relative path under v1/, got: //evil.com/v1/gig',
+      'API endpoint must be a relative versioned path, got: //evil.com/v1/gig',
     );
   });
 
-  it('should throw when endpoint contains path traversal', async () => {
+  it.each(['v1/../admin/dashboard', 'v2/../admin/dashboard'])(
+    'should throw when endpoint %s contains path traversal',
+    async (endpoint) => {
+      const { buildUrl } = await import('@/lib/api-core');
+
+      expect(() => buildUrl(endpoint)).toThrow(
+        `API endpoint must not contain "..", got: ${endpoint}`,
+      );
+    },
+  );
+
+  it.each([
+    'admin/dashboard',
+    'v2',
+    'v0/communities',
+    'v01/communities',
+    'V2/communities',
+    'v2x/communities',
+  ])('should throw when endpoint %s has no valid version prefix', async (endpoint) => {
     const { buildUrl } = await import('@/lib/api-core');
 
-    expect(() => buildUrl('v1/../admin/dashboard')).toThrow(
-      'API endpoint must not contain "..", got: v1/../admin/dashboard',
-    );
-  });
-
-  it('should throw when endpoint is not under v1', async () => {
-    const { buildUrl } = await import('@/lib/api-core');
-
-    expect(() => buildUrl('admin/dashboard')).toThrow(
-      'API endpoint must start with "v1/", got: admin/dashboard',
+    expect(() => buildUrl(endpoint)).toThrow(
+      `API endpoint must start with "v<number>/", got: ${endpoint}`,
     );
   });
 

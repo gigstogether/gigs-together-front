@@ -44,14 +44,14 @@ import { Field, FieldError, FieldLabel, FieldSeparator } from '@/components/ui/f
 import { Input } from '@/components/ui/input';
 import { toast } from '@/hooks/use-toast';
 import type { CountryDisplayOption } from '@/lib/i18n/country-display-name';
-import type { CommunityDisplayOption } from '@/lib/community/community-display-option';
+import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import { ApiError } from '@/lib/api-errors';
 import { buildAdminGigCandidateRoute } from '@/lib/admin-gig-candidate-paths';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
 import { toSearchKey } from '@/lib/search-text';
 
 interface AdminGigCandidateFormProps {
-  communityOptions: CommunityDisplayOption[];
+  communityOptions: CommunityGeographyOption[];
   countries: CountryDisplayOption[];
   gigCandidate?: AdminGigCandidate;
 }
@@ -196,8 +196,13 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
     resolver: zodResolver(gigCandidate ? gigCandidateFormSchema : createGigCandidateFormSchema),
     defaultValues: gigCandidate
       ? mapGigCandidateToFormValues(gigCandidate)
-      : createDefaultGigCandidateFormValues(communityOptions.map((community) => community.value)),
+      : createDefaultGigCandidateFormValues(communityOptions),
   });
+  const { dirtyFields } = form.formState;
+  const communityIds = useWatch({ control: form.control, name: 'communityIds' });
+  const coverageLocalityIds = communityOptions
+    .filter((community) => communityIds.includes(community.value))
+    .flatMap((community) => community.coverageLocalityIds);
   const countryIso = useWatch({ control: form.control, name: 'countryIso' });
   const localityId = useWatch({ control: form.control, name: 'localityId' });
   const selectedVenueIds = useWatch({
@@ -217,7 +222,26 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
     countryIso,
     localityId,
     selectedVenueIds,
+    coverageLocalityIds,
   });
+  function handleCreateCommunitiesChange(nextIds: string[]): void {
+    const previousPrimaryId = form.getValues('communityIds')[0];
+    const community = communityOptions.find((option) => option.value === nextIds[0]);
+    const hasLocationChanges = Boolean(
+      dirtyFields.countryIso || dirtyFields.localityId || dirtyFields.venueIds,
+    );
+    form.setValue('communityIds', nextIds, { shouldDirty: true, shouldValidate: true });
+    if (community === undefined || community.value === previousPrimaryId || hasLocationChanges) {
+      return;
+    }
+
+    // When creating, only the first selected Community supplies the default. Others only change coverage.
+    // Returning to the last automatic location clears dirty state; each new default becomes the baseline.
+    form.resetField('countryIso', { defaultValue: community.defaultLocality.countryIso });
+    form.resetField('localityId', { defaultValue: community.defaultLocality.id });
+    form.resetField('venueIds', { defaultValue: [] });
+  }
+
   const { isLookingUp, lookupGigDetails } = useGigCandidateLookup({
     form,
     countries,
@@ -359,7 +383,9 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                   isInvalid={fieldState.invalid}
                   triggerRef={field.ref}
                   onBlur={field.onBlur}
-                  onValueChange={field.onChange}
+                  onValueChange={
+                    gigCandidate === undefined ? handleCreateCommunitiesChange : field.onChange
+                  }
                 />
                 <FieldError errors={[fieldState.error]} />
               </Field>
@@ -392,9 +418,10 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                     triggerRef={field.ref}
                     onBlur={field.onBlur}
                     onValueChange={(value) => {
+                      if (value === field.value) return;
                       field.onChange(value);
-                      form.setValue('localityId', '');
-                      form.setValue('venueIds', []);
+                      form.setValue('localityId', '', { shouldDirty: true });
+                      form.setValue('venueIds', [], { shouldDirty: true });
                     }}
                   />
                   <FieldError errors={[fieldState.error]} />
@@ -430,8 +457,9 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                     triggerRef={field.ref}
                     onBlur={field.onBlur}
                     onValueChange={(value) => {
+                      if (value === field.value) return;
                       field.onChange(value);
-                      form.setValue('venueIds', []);
+                      form.setValue('venueIds', [], { shouldDirty: true });
                     }}
                   />
                   <FieldError errors={[fieldState.error]} />
