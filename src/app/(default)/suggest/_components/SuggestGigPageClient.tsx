@@ -38,6 +38,7 @@ export default function SuggestGigPageClient(props: SuggestGigPageClientProps) {
       communityOptions={communityOptions}
       countries={countries}
       description={description}
+      communitySelectionHint={communitySelectionHint}
     />
   );
 }

@@ -6,6 +6,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import type { FieldErrors } from 'react-hook-form';
 
 import SuggestGigVenuesField from './SuggestGigVenuesField';
+import SuggestGigCommunityInformation from './SuggestGigCommunityInformation';
 
 import { useSuggestGigSubmit } from '@/app/(default)/suggest/_hooks/use-suggest-gig-submit';
 import {
@@ -38,6 +39,7 @@ interface SuggestGigFormProps {
   communityOptions: CommunityGeographyOption[];
   countries: CountryDisplayOption[];
   description?: string;
+  communitySelectionHint?: string;
 }
 
 function getCommunityOption(
@@ -67,7 +69,8 @@ function createDefaultSuggestGigFormValues(
 }
 
 export default function SuggestGigForm(props: SuggestGigFormProps) {
-  const { initialCommunityId, communityOptions, countries, description } = props;
+  const { initialCommunityId, communityOptions, countries, description, communitySelectionHint } =
+    props;
 
   const defaultValues = createDefaultSuggestGigFormValues(
     getCommunityOption(communityOptions, initialCommunityId),
@@ -235,7 +238,7 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
               name="communityId"
               render={({ field, fieldState }) => (
                 <div>
-                  <CardTitle className="flex flex-wrap items-baseline gap-x-1 text-base font-semibold leading-normal text-foreground">
+                  <CardTitle className="flex flex-wrap items-center gap-x-1 text-base font-semibold leading-normal text-foreground">
                     <h1
                       id="suggest-gig-heading"
                       className="text-base font-semibold text-foreground"
@@ -269,6 +272,7 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                         onValueChange={handleCommunityChange}
                       />
                     </div>
+                    <SuggestGigCommunityInformation text={communitySelectionHint} />
                   </CardTitle>
                   <FieldError errors={[fieldState.error]} />
                 </div>
