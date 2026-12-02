@@ -51,7 +51,7 @@ describe('community.server', () => {
 
   it('should resolve a Community route case-insensitively', async () => {
     await expect(
-      getCommunityByRoute({ country: 'es', communitySlug: 'Barcelona' }),
+      getCommunityByRoute({ countryIso: 'es', communitySlug: 'Barcelona' }),
     ).resolves.toEqual({
       community: COMMUNITY_CATALOG.communities[0],
       nameTranslationNamespace: 'community',
@@ -60,13 +60,13 @@ describe('community.server', () => {
 
   it('should return undefined when a Community route does not exist', async () => {
     await expect(
-      getCommunityByRoute({ country: 'ES', communitySlug: 'madrid' }),
+      getCommunityByRoute({ countryIso: 'ES', communitySlug: 'madrid' }),
     ).resolves.toBeUndefined();
   });
 
   it('should return a required Community route', async () => {
     await expect(
-      getRequiredCommunityByRoute({ country: 'es', communitySlug: 'barcelona' }),
+      getRequiredCommunityByRoute({ countryIso: 'es', communitySlug: 'barcelona' }),
     ).resolves.toEqual({
       community: COMMUNITY_CATALOG.communities[0],
       nameTranslationNamespace: 'community',
@@ -80,7 +80,7 @@ describe('community.server', () => {
     });
 
     await expect(
-      getRequiredCommunityByRoute({ country: 'es', communitySlug: 'barcelona' }),
+      getRequiredCommunityByRoute({ countryIso: 'es', communitySlug: 'barcelona' }),
     ).rejects.toThrow('Community es/barcelona is missing from the Community catalog');
   });
 });

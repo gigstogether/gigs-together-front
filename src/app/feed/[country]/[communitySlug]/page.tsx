@@ -43,14 +43,15 @@ function getFeedPageTitle(communityName: string): string {
 }
 
 export async function generateMetadata(props: FeedCommunityPageProps): Promise<Metadata> {
-  const { country, communitySlug } = await props.params;
-  const resolved = await getCommunityByRoute({ country, communitySlug });
+  const { country: countryIso, communitySlug } = await props.params;
+
+  const resolved = await getCommunityByRoute({ countryIso, communitySlug });
 
   if (!resolved) {
     handleMissingFeedCommunity();
   }
 
-  const feedPath = buildFeedPath({ country, communitySlug });
+  const feedPath = buildFeedPath({ countryIso, communitySlug });
   const i18n = await getTranslations(DEFAULT_LOCALE_ISO, [resolved.nameTranslationNamespace]);
   const communityName = resolveTranslationValue({
     entry:
@@ -75,11 +76,11 @@ export async function generateMetadata(props: FeedCommunityPageProps): Promise<M
 }
 
 export default async function Page(props: FeedCommunityPageProps) {
-  const { country, communitySlug } = await props.params;
-  const normalizedCountry = normalizeSegment(country);
+  const { country: countryIso, communitySlug } = await props.params;
+  const normalizedCountryIso = normalizeSegment(countryIso);
   const normalizedCommunitySlug = normalizeSegment(communitySlug);
   const resolved = await getCommunityByRoute({
-    country: normalizedCountry,
+    countryIso: normalizedCountryIso,
     communitySlug: normalizedCommunitySlug,
   });
 
@@ -91,7 +92,7 @@ export default async function Page(props: FeedCommunityPageProps) {
     getTranslations(DEFAULT_LOCALE_ISO, [resolved.nameTranslationNamespace]),
     getFeed({
       limit: PAGE_SIZE,
-      country: normalizedCountry,
+      countryIso: normalizedCountryIso,
       communitySlug: normalizedCommunitySlug,
     }),
   ]);
@@ -119,7 +120,7 @@ export default async function Page(props: FeedCommunityPageProps) {
     >
       <h1 className="sr-only">{pageTitle}</h1>
       <FeedClient
-        country={normalizedCountry}
+        countryIso={normalizedCountryIso}
         communitySlug={normalizedCommunitySlug}
         initialEvents={initialEvents}
         initialPrevCursor={feed.prevCursor}

@@ -26,7 +26,7 @@ const feedMainClassName =
   'mx-auto flex w-full flex-col gap-2.5 overflow-auto pb-5 max-[600px]:items-center';
 
 interface FeedClientProps {
-  readonly country: string; // ISO like "es"
+  countryIso: string; // ISO like "es"
   readonly communitySlug: string; // slug like "barcelona"
   readonly initialEvents?: Event[];
   readonly initialPrevCursor?: string;
@@ -37,7 +37,7 @@ interface FeedClientProps {
 
 export default function FeedClient(props: FeedClientProps) {
   const {
-    country,
+    countryIso,
     communitySlug,
     initialEvents,
     initialPrevCursor,
@@ -52,7 +52,7 @@ export default function FeedClient(props: FeedClientProps) {
   const queryClient = useQueryClient();
 
   const feedQuery = useFeedInfiniteQuery({
-    country,
+    countryIso,
     communitySlug,
     initialEvents,
     initialPrevCursor,
@@ -97,7 +97,7 @@ export default function FeedClient(props: FeedClientProps) {
           anchorYmd,
           beforeLimit: clientEnv.feedPageSize,
           afterLimit: clientEnv.feedPageSize,
-          country,
+          countryIso,
           communitySlug,
         }),
       );
@@ -112,7 +112,7 @@ export default function FeedClient(props: FeedClientProps) {
       });
       return windowEvents;
     },
-    [communitySlug, country, queryClient, replaceWithWindow],
+    [communitySlug, countryIso, queryClient, replaceWithWindow],
   );
 
   const fetchHashTargetAnchorYmd = useCallback(

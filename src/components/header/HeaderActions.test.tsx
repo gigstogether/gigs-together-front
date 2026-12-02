@@ -69,7 +69,7 @@ describe('HeaderActions', () => {
 
     render(
       <HeaderActions
-        country="es"
+        countryIso="es"
         communityName="Barcelona"
       />,
     );
@@ -98,7 +98,7 @@ describe('HeaderActions', () => {
 
     render(
       <HeaderActions
-        country="es"
+        countryIso="es"
         communityName="Barcelona"
       />,
     );
@@ -123,7 +123,7 @@ describe('HeaderActions', () => {
 
     render(
       <HeaderActions
-        country="es"
+        countryIso="es"
         communityName="Barcelona"
       />,
     );
@@ -148,7 +148,7 @@ describe('HeaderActions', () => {
 
     render(
       <HeaderActions
-        country="es"
+        countryIso="es"
         communityName="Barcelona"
       />,
     );
@@ -162,7 +162,7 @@ describe('HeaderActions', () => {
   it('should hide suggest gig for guests when public suggest gig is disabled', () => {
     render(
       <HeaderActions
-        country="es"
+        countryIso="es"
         communityName="Barcelona"
       />,
     );
@@ -175,7 +175,7 @@ describe('HeaderActions', () => {
 
     render(
       <HeaderActions
-        country="es"
+        countryIso="es"
         communityName="Barcelona"
       />,
     );

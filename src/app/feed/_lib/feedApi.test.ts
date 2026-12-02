@@ -29,7 +29,7 @@ describe('fetchFeedPage', () => {
       limit: 10,
       cursor: 'abc',
       direction: 'prev',
-      country: 'es',
+      countryIso: 'es',
       communitySlug: 'barcelona',
     });
 
@@ -107,7 +107,7 @@ describe('fetchFeedAvailableDates', () => {
     });
 
     const result = await fetchFeedAvailableDates({
-      country: 'es',
+      countryIso: 'es',
       communitySlug: 'barcelona',
     });
 
@@ -140,7 +140,7 @@ describe('fetchFeedAround', () => {
       anchorYmd: '2026-04-21',
       beforeLimit: 10,
       afterLimit: 10,
-      country: 'es',
+      countryIso: 'es',
       communitySlug: 'barcelona',
     });
 

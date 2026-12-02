@@ -15,13 +15,13 @@ const FEED_ISR_REQUEST_INIT = {
 
 interface GetFeedParams {
   limit: number;
-  country?: string;
+  countryIso?: string;
   communitySlug?: string;
   cursor?: string;
 }
 
 interface GetAvailableGigDatesParams {
-  country: string;
+  countryIso: string;
   communitySlug: string;
 }
 
@@ -30,11 +30,11 @@ interface GetAvailableGigDatesParams {
  * Use this for the initial page so the feed is pre-rendered.
  */
 export async function getFeed(params: GetFeedParams): Promise<V1GigGetResponseBody> {
-  const { limit, country, communitySlug, cursor } = params;
+  const { limit, countryIso, communitySlug, cursor } = params;
 
   return fetchFeedPage({
     limit,
-    country,
+    countryIso,
     communitySlug,
     cursor,
     requestInit: FEED_ISR_REQUEST_INIT,
@@ -46,10 +46,10 @@ export async function getFeed(params: GetFeedParams): Promise<V1GigGetResponseBo
  * Use in the feed layout so the calendar opens without a client fetch.
  */
 export async function getAvailableGigDates(params: GetAvailableGigDatesParams): Promise<string[]> {
-  const { country, communitySlug } = params;
+  const { countryIso, communitySlug } = params;
 
   const response = await fetchFeedAvailableDates({
-    country,
+    countryIso,
     communitySlug,
     requestInit: FEED_ISR_REQUEST_INIT,
   });

@@ -14,7 +14,7 @@ import type {
 } from '@/lib/types';
 
 interface FeedLocationParams {
-  country?: string;
+  countryIso?: string;
   communitySlug?: string;
   readonly signal?: AbortSignal;
   readonly requestInit?: ApiPublicRequestInit;
@@ -33,7 +33,7 @@ export interface FetchFeedAroundParams extends FeedLocationParams {
 }
 
 export interface FetchFeedAvailableDatesParams extends FeedLocationParams {
-  country: string;
+  countryIso: string;
   communitySlug: string;
 }
 
@@ -49,7 +49,7 @@ interface BuildApiPublicRequestInitParams {
 }
 
 function appendFeedLocationQuery(qs: URLSearchParams, params: FeedLocationParams): void {
-  if (params.country) qs.set('country', params.country);
+  if (params.countryIso) qs.set('country', params.countryIso);
   if (params.communitySlug) qs.set('communitySlug', params.communitySlug);
 }
 
@@ -93,7 +93,7 @@ export async function fetchFeedAvailableDates(
   params: FetchFeedAvailableDatesParams,
 ): Promise<V1GigDatesGetResponseBody> {
   const qs = new URLSearchParams();
-  qs.set('country', params.country);
+  qs.set('country', params.countryIso);
   qs.set('communitySlug', params.communitySlug);
 
   const raw = await apiPublicRequest<unknown>(

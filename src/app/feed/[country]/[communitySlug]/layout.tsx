@@ -22,11 +22,12 @@ interface FeedLayoutProps {
 
 export default async function FeedLayout(props: FeedLayoutProps) {
   const { children, params } = props;
-  const { country, communitySlug } = await params;
-  const normalizedCountry = normalizeSegment(country);
+  const { country: countryIso, communitySlug } = await params;
+
+  const normalizedCountryIso = normalizeSegment(countryIso);
   const normalizedCommunitySlug = normalizeSegment(communitySlug);
   const resolved = await getCommunityByRoute({
-    country: normalizedCountry,
+    countryIso: normalizedCountryIso,
     communitySlug: normalizedCommunitySlug,
   });
 
@@ -45,12 +46,12 @@ export default async function FeedLayout(props: FeedLayoutProps) {
   return (
     <HeaderConfigProvider>
       <Header
-        country={normalizedCountry}
+        countryIso={normalizedCountryIso}
         communitySlug={normalizedCommunitySlug}
         communityName={communityName}
       >
         <HeaderCalendar
-          country={normalizedCountry}
+          countryIso={normalizedCountryIso}
           communitySlug={normalizedCommunitySlug}
         />
       </Header>

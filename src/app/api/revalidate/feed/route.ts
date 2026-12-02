@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
     const catalog = await getCommunitiesFresh();
     paths = catalog.communities.map((community) =>
       buildFeedPath({
-        country: community.countryIso,
+        countryIso: community.countryIso,
         communitySlug: community.slug,
       }),
     );

@@ -12,7 +12,7 @@ interface HeaderBadge {
 }
 
 export interface HeaderProps {
-  country?: string;
+  countryIso?: string;
   communitySlug?: string;
   communityName?: string;
   children?: ReactNode;
@@ -37,10 +37,10 @@ function getHeaderBadge(): HeaderBadge | null {
 }
 
 export default function Header(props: HeaderProps) {
-  const { country, communitySlug, communityName, children } = props;
+  const { countryIso, communitySlug, communityName, children } = props;
 
   const badge = getHeaderBadge();
-  const homeHref = buildFeedHeaderHomeRoute(country ? { country, communitySlug } : undefined);
+  const homeHref = buildFeedHeaderHomeRoute(countryIso ? { countryIso, communitySlug } : undefined);
 
   return (
     <header
@@ -76,7 +76,7 @@ export default function Header(props: HeaderProps) {
           <div className="min-w-0 justify-self-center">{children}</div>
 
           <HeaderActions
-            country={country}
+            countryIso={countryIso}
             communityName={communityName}
           />
         </div>
