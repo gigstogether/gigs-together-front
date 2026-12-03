@@ -48,6 +48,29 @@ describe('AdminGigCandidateFormPage', () => {
     );
   });
 
+  it.each(['create', 'edit'])(
+    'should constrain the form to the available viewport when using %s mode',
+    async (mode) => {
+      const element =
+        mode === 'create'
+          ? await AdminGigCandidateFormPage({ mode })
+          : await AdminGigCandidateFormPage({ mode: 'edit', gigCandidateId: 'gigCandidate-42' });
+      const { container } = render(element);
+
+      expect(container.firstElementChild).toHaveClass(
+        'flex',
+        'min-h-0',
+        'flex-col',
+        '-mb-4',
+        'sm:mb-0',
+        'gap-4',
+        'h-[calc(100dvh-var(--header-h)-1rem)]',
+        'sm:h-[calc(100dvh-var(--header-h)-2rem)]',
+        'lg:h-[calc(100dvh-var(--header-h)-3rem)]',
+      );
+    },
+  );
+
   it('should render the shared edit flow for the requested Gig Candidate', async () => {
     render(
       await AdminGigCandidateFormPage({

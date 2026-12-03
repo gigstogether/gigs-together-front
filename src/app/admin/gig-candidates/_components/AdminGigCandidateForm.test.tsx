@@ -136,6 +136,39 @@ async function selectOption(selectName: RegExp, optionName: string): Promise<voi
 }
 
 describe('AdminGigCandidateForm', () => {
+  it.each([undefined, createReviewingGigCandidate()])(
+    'should keep the submit button outside the scroll area when rendering %s',
+    (gigCandidate) => {
+      renderForm(gigCandidate);
+      const heading = gigCandidate === undefined ? 'Create Gig Candidate' : 'Edit Gig Candidate';
+      const form = screen.getByRole('form', { name: heading });
+      const button = screen.getByRole('button', {
+        name: gigCandidate === undefined ? 'Create Gig Candidate' : 'Save changes',
+      });
+      const scrollArea = screen.getByLabelText(/Title:/).closest('[data-slot="gig-form-scroll"]');
+
+      expect(form).toContainElement(button);
+      expect(scrollArea).toHaveClass('min-h-0', 'overflow-y-auto', 'overscroll-contain');
+      expect(scrollArea?.parentElement).toBe(form);
+      expect(scrollArea).not.toContainElement(button);
+      expect(button.parentElement).toHaveClass('shrink-0', 'border-t');
+      expect(button.parentElement?.parentElement).toBe(form);
+      expect(form.parentElement).toHaveClass(
+        '-mx-4',
+        'w-[calc(100%+2rem)]',
+        'sm:mx-auto',
+        'sm:w-full',
+        'min-h-0',
+        'max-h-full',
+        'border-0',
+        'shadow-[0_-4px_6px_-4px_rgb(0_0_0_/_0.15)]',
+        'rounded-none',
+        'sm:rounded-xl',
+        'sm:shadow',
+      );
+    },
+  );
+
   it('should use the only Community default Country when creating outside Spain', async () => {
     renderForm(undefined, communityOptions.slice(2));
     await waitFor(() =>

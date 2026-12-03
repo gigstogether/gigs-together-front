@@ -231,7 +231,10 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
         aria-describedby={description ? 'suggest-gig-description' : undefined}
         className="flex min-h-0 flex-col overflow-clip rounded-[inherit]"
       >
-        <div className="min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable_both-edges]">
+        <div
+          data-slot="gig-form-scroll"
+          className="min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable_both-edges]"
+        >
           <CardHeader className="px-6 sm:px-2">
             <Controller
               control={form.control}
@@ -554,7 +557,10 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
             </fieldset>
           </CardContent>
         </div>
-        <div className="shrink-0 overflow-hidden border-t bg-card px-6 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] [scrollbar-gutter:stable_both-edges] sm:px-2">
+        <div
+          data-slot="gig-form-footer"
+          className="shrink-0 overflow-hidden border-t bg-card px-6 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] [scrollbar-gutter:stable_both-edges] sm:px-2"
+        >
           <Button
             type="submit"
             disabled={isSubmitting}

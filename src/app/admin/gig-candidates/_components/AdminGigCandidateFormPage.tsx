@@ -30,7 +30,7 @@ export default async function AdminGigCandidateFormPage(props: AdminGigCandidate
   );
 
   return (
-    <div className="mx-auto w-full max-w-md space-y-4">
+    <div className="mx-auto -mb-4 flex h-[calc(100dvh-var(--header-h)-1rem)] min-h-0 w-full flex-col gap-4 sm:mb-0 sm:h-[calc(100dvh-var(--header-h)-2rem)] sm:max-w-md lg:h-[calc(100dvh-var(--header-h)-3rem)]">
       {props.mode === 'create' ? (
         <>
           <AdminGigCandidateBackLink />
