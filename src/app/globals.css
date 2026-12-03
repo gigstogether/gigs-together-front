@@ -137,6 +137,12 @@ a {
   body {
     @apply bg-background text-foreground;
   }
+
+  input,
+  textarea {
+    /* Use the text color instead of an embedded WebView's native caret tint. */
+    caret-color: currentColor;
+  }
 }
 
 /* Shimmer skeleton (for image placeholders) */
