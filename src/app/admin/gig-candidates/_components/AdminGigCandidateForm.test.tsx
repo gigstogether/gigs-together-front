@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import type {
   createAdminGigCandidate,
@@ -426,6 +426,21 @@ describe('AdminGigCandidateForm', () => {
     const endDateField = screen.getByLabelText('End Date:').closest('[data-slot="field"]');
     expect(dateField?.parentElement).toBe(endDateField?.parentElement);
     expect(dateField?.parentElement).toHaveClass('grid-cols-2');
+  });
+
+  it('should leave an untouched date without errors when multiple days are toggled repeatedly', async () => {
+    renderForm();
+    const toggle = screen.getByRole('switch', { name: 'Multi-day event' });
+
+    for (const isEnabled of [true, false, true, false]) {
+      await act(() => {
+        fireEvent.click(toggle);
+      });
+
+      expect(toggle).toHaveAttribute('aria-checked', String(isEnabled));
+      expect(screen.queryByText('Date must be in YYYY-MM-DD format.')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Date:*')).toHaveAttribute('aria-invalid', 'false');
+    }
   });
 
   it('should enable multiple days when an existing draft has an end date', () => {

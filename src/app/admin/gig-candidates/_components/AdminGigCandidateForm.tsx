@@ -531,8 +531,12 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
             onEndDateToggle={async (isEnabled) => {
               setIsEndDateEnabled(isEnabled);
               if (!isEnabled) {
+                const hasDateErrors =
+                  form.getFieldState('date').invalid || form.getFieldState('endDate').invalid;
                 form.setValue('endDate', '', { shouldDirty: true });
-                await form.trigger(['date', 'endDate']);
+                if (hasDateErrors) {
+                  await form.trigger(['date', 'endDate']);
+                }
               }
             }}
           />
