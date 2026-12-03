@@ -125,7 +125,10 @@ export default function HeaderCalendarClient(props: HeaderCalendarClientProps) {
         >
           <span className="inline-flex items-center justify-center gap-2 px-2 text-base font-normal text-gray-800">
             <CalendarIcon className="text-gray-600 h-4 w-4" />
-            {formatDisplayMonth(displayEventDate, visibleEventDateRange)}
+            {/* Compensate for the font's descender space to align the text optically with the icon. */}
+            <span className="relative top-[0.5px]">
+              {formatDisplayMonth(displayEventDate, visibleEventDateRange)}
+            </span>
           </span>
         </PopoverTrigger>
         <PopoverContent

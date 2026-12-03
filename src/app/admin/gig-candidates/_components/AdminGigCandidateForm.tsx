@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Controller, useController, useForm, useWatch } from 'react-hook-form';
 import type { UseFormReturn } from 'react-hook-form';
 
 import {
@@ -35,7 +35,8 @@ import {
 } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate-form';
 import type { AdminGigCandidateFormValues } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate-form';
 import PosterField from '@/components/PosterField';
-import DateInput from '@/components/DateInput';
+import GigDateFields from '@/components/GigDateFields';
+import GigVenuesField from '@/components/GigVenuesField';
 import RequiredIndicator from '@/components/RequiredIndicator';
 import { SearchableSelect } from '@/components/SearchableSelect';
 import { Button } from '@/components/ui/button';
@@ -69,13 +70,22 @@ interface UseGigCandidateLookupParams {
   setPosterFile: (file: File | null) => void;
   setPosterUrl: (url: string) => void;
   setLocationHintText: (value: string) => void;
+  setIsEndDateEnabled: (isEnabled: boolean) => void;
 }
 
 const GIG_CANDIDATE_LOOKUP_OPTIONAL_FORM_FIELDS = ['title', 'endDate', 'ticketsUrl'] as const;
 
 function useGigCandidateLookup(params: UseGigCandidateLookupParams): UseGigCandidateLookupResult {
-  const { form, countries, localities, venues, setPosterFile, setPosterUrl, setLocationHintText } =
-    params;
+  const {
+    form,
+    countries,
+    localities,
+    venues,
+    setPosterFile,
+    setPosterUrl,
+    setLocationHintText,
+    setIsEndDateEnabled,
+  } = params;
 
   const lookupMutation = useMutation({
     mutationFn: (params: LookupAdminGigDetailsParams) => lookupAdminGigDetails(params),
@@ -90,6 +100,9 @@ function useGigCandidateLookup(params: UseGigCandidateLookupParams): UseGigCandi
       if (fieldValue) {
         form.setValue(fieldName, fieldValue, { shouldDirty: true });
       }
+    }
+    if (gigDraft.endDate) {
+      setIsEndDateEnabled(true);
     }
     const locationHintParts = [
       locationHint.venue,
@@ -191,6 +204,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
   const [posterFile, setPosterFile] = useState<File | null>(null);
   const [posterUrl, setPosterUrl] = useState('');
   const [locationHintText, setLocationHintText] = useState('');
+  const [isEndDateEnabled, setIsEndDateEnabled] = useState(Boolean(gigCandidate?.gigDraft.endDate));
   const posterFileInputRef = useRef<HTMLInputElement | null>(null);
   const form = useForm<AdminGigCandidateFormValues>({
     resolver: zodResolver(gigCandidate ? gigCandidateFormSchema : createGigCandidateFormSchema),
@@ -198,6 +212,8 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
       ? mapGigCandidateToFormValues(gigCandidate)
       : createDefaultGigCandidateFormValues(communityOptions),
   });
+  const dateField = useController({ control: form.control, name: 'date' });
+  const endDateField = useController({ control: form.control, name: 'endDate' });
   const { dirtyFields } = form.formState;
   const communityIds = useWatch({ control: form.control, name: 'communityIds' });
   const coverageLocalityIds = communityOptions
@@ -250,6 +266,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
     setPosterFile,
     setPosterUrl,
     setLocationHintText,
+    setIsEndDateEnabled,
   });
   let existingPosterUrl = gigCandidate?.gigDraft.posterUrl;
   if (existingPosterUrl !== undefined && gigCandidate !== undefined) {
@@ -322,107 +339,42 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{gigCandidate ? 'Edit Gig Candidate' : 'Create Gig Candidate'}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {gigCandidate?.originalMessage !== undefined ? (
-          <div className="border-b border-border pb-2">
-            <AdminGigCandidateOriginalMessage originalMessage={gigCandidate.originalMessage} />
-          </div>
-        ) : null}
-        <form
-          className="space-y-6"
-          onSubmit={form.handleSubmit((values) => saveMutation.mutate(values))}
+    <Card className="-mx-4 flex min-h-0 max-h-full w-[calc(100%+2rem)] flex-col rounded-none border-0 shadow-[0_-4px_6px_-4px_rgb(0_0_0_/_0.15)] sm:mx-auto sm:w-full sm:max-w-md sm:rounded-xl sm:shadow">
+      <form
+        onSubmit={form.handleSubmit((values) => saveMutation.mutate(values))}
+        aria-labelledby="gig-candidate-heading"
+        className="flex min-h-0 flex-col overflow-clip rounded-[inherit]"
+      >
+        <div
+          data-slot="gig-form-scroll"
+          className="min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable_both-edges]"
         >
-          <Controller
-            control={form.control}
-            name="title"
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="gig-candidate-title">
-                  Title:{gigCandidate ? null : <RequiredIndicator />}
-                </FieldLabel>
-                <Input
-                  {...field}
-                  id="gig-candidate-title"
-                  required={!gigCandidate}
-                  maxLength={GIG_TITLE_MAX_LENGTH}
-                  aria-invalid={fieldState.invalid}
-                  placeholder="e.g. Arctic Monkeys"
-                />
-                <FieldError errors={[fieldState.error]} />
-              </Field>
-            )}
-          />
-
-          <Controller
-            control={form.control}
-            name="communityIds"
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel
-                  id="gig-candidate-communities-label"
-                  htmlFor="gig-candidate-communities"
-                >
-                  Communities:
-                  <RequiredIndicator />
-                </FieldLabel>
-                <SearchableSelect
-                  id="gig-candidate-communities"
-                  name={field.name}
-                  selectionMode="multiple"
-                  value={field.value}
-                  options={communityOptions}
-                  placeholder="Select communities"
-                  searchPlaceholder="Search communities"
-                  emptyText="No communities found."
-                  ariaLabelledBy="gig-candidate-communities-label"
-                  isRequired
-                  isInvalid={fieldState.invalid}
-                  triggerRef={field.ref}
-                  onBlur={field.onBlur}
-                  onValueChange={
-                    gigCandidate === undefined ? handleCreateCommunitiesChange : field.onChange
-                  }
-                />
-                <FieldError errors={[fieldState.error]} />
-              </Field>
-            )}
-          />
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <CardHeader className="px-6 sm:px-2">
+            <CardTitle id="gig-candidate-heading">
+              {gigCandidate ? 'Edit Gig Candidate' : 'Create Gig Candidate'}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6 px-6 sm:px-2">
+            {gigCandidate?.originalMessage !== undefined ? (
+              <div className="border-b border-border pb-2">
+                <AdminGigCandidateOriginalMessage originalMessage={gigCandidate.originalMessage} />
+              </div>
+            ) : null}
             <Controller
               control={form.control}
-              name="countryIso"
+              name="title"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel
-                    id="gig-candidate-country-label"
-                    htmlFor="gig-candidate-country"
-                  >
-                    Country:{gigCandidate ? null : <RequiredIndicator />}
+                  <FieldLabel htmlFor="gig-candidate-title">
+                    Title:{gigCandidate ? null : <RequiredIndicator />}
                   </FieldLabel>
-                  <SearchableSelect
-                    id="gig-candidate-country"
-                    name={field.name}
-                    value={field.value}
-                    options={countryOptions}
-                    placeholder="Select country"
-                    searchPlaceholder="Search countries"
-                    emptyText="No countries found."
-                    ariaLabelledBy="gig-candidate-country-label"
-                    isRequired={!gigCandidate}
-                    isInvalid={fieldState.invalid}
-                    triggerRef={field.ref}
-                    onBlur={field.onBlur}
-                    onValueChange={(value) => {
-                      if (value === field.value) return;
-                      field.onChange(value);
-                      form.setValue('localityId', '', { shouldDirty: true });
-                      form.setValue('venueIds', [], { shouldDirty: true });
-                    }}
+                  <Input
+                    {...field}
+                    id="gig-candidate-title"
+                    required={!gigCandidate}
+                    maxLength={GIG_TITLE_MAX_LENGTH}
+                    aria-invalid={fieldState.invalid}
+                    placeholder="e.g. Arctic Monkeys"
                   />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
@@ -431,182 +383,236 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
 
             <Controller
               control={form.control}
-              name="localityId"
+              name="communityIds"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel
-                    id="gig-candidate-locality-label"
-                    htmlFor="gig-candidate-locality"
+                    id="gig-candidate-communities-label"
+                    htmlFor="gig-candidate-communities"
                   >
-                    Locality:{gigCandidate ? null : <RequiredIndicator />}
+                    Communities:
+                    <RequiredIndicator />
                   </FieldLabel>
                   <SearchableSelect
-                    id="gig-candidate-locality"
+                    id="gig-candidate-communities"
                     name={field.name}
+                    selectionMode="multiple"
                     value={field.value}
-                    options={localityOptions}
-                    placeholder={
-                      localitiesQuery.isPending ? 'Loading localities…' : 'Select locality'
-                    }
-                    searchPlaceholder="Search localities"
-                    emptyText="No localities found."
-                    ariaLabelledBy="gig-candidate-locality-label"
-                    isDisabled={countryIso.length === 0 || localitiesQuery.isPending}
-                    isRequired={!gigCandidate}
-                    isInvalid={fieldState.invalid || localitiesQuery.isError}
+                    options={communityOptions}
+                    placeholder="Select communities"
+                    searchPlaceholder="Search communities"
+                    emptyText="No communities found."
+                    ariaLabelledBy="gig-candidate-communities-label"
+                    isRequired
+                    isInvalid={fieldState.invalid}
                     triggerRef={field.ref}
                     onBlur={field.onBlur}
-                    onValueChange={(value) => {
-                      if (value === field.value) return;
-                      field.onChange(value);
-                      form.setValue('venueIds', [], { shouldDirty: true });
-                    }}
+                    onValueChange={
+                      gigCandidate === undefined ? handleCreateCommunitiesChange : field.onChange
+                    }
                   />
                   <FieldError errors={[fieldState.error]} />
-                  {localitiesQuery.isError ? (
-                    <p className="text-sm text-destructive">Could not load localities.</p>
+                </Field>
+              )}
+            />
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Controller
+                control={form.control}
+                name="countryIso"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel
+                      id="gig-candidate-country-label"
+                      htmlFor="gig-candidate-country"
+                    >
+                      Country:{gigCandidate ? null : <RequiredIndicator />}
+                    </FieldLabel>
+                    <SearchableSelect
+                      id="gig-candidate-country"
+                      name={field.name}
+                      value={field.value}
+                      options={countryOptions}
+                      placeholder="Select country"
+                      searchPlaceholder="Search countries"
+                      emptyText="No countries found."
+                      ariaLabelledBy="gig-candidate-country-label"
+                      isRequired={!gigCandidate}
+                      isInvalid={fieldState.invalid}
+                      triggerRef={field.ref}
+                      onBlur={field.onBlur}
+                      onValueChange={(value) => {
+                        if (value === field.value) return;
+                        field.onChange(value);
+                        form.setValue('localityId', '', { shouldDirty: true });
+                        form.setValue('venueIds', [], { shouldDirty: true });
+                      }}
+                    />
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
+
+              <Controller
+                control={form.control}
+                name="localityId"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel
+                      id="gig-candidate-locality-label"
+                      htmlFor="gig-candidate-locality"
+                    >
+                      Locality:{gigCandidate ? null : <RequiredIndicator />}
+                    </FieldLabel>
+                    <SearchableSelect
+                      id="gig-candidate-locality"
+                      name={field.name}
+                      value={field.value}
+                      options={localityOptions}
+                      placeholder={
+                        localitiesQuery.isPending ? 'Loading localities…' : 'Select locality'
+                      }
+                      searchPlaceholder="Search localities"
+                      emptyText="No localities found."
+                      ariaLabelledBy="gig-candidate-locality-label"
+                      isDisabled={countryIso.length === 0 || localitiesQuery.isPending}
+                      isRequired={!gigCandidate}
+                      isInvalid={fieldState.invalid || localitiesQuery.isError}
+                      triggerRef={field.ref}
+                      onBlur={field.onBlur}
+                      onValueChange={(value) => {
+                        if (value === field.value) return;
+                        field.onChange(value);
+                        form.setValue('venueIds', [], { shouldDirty: true });
+                      }}
+                    />
+                    <FieldError errors={[fieldState.error]} />
+                    {localitiesQuery.isError ? (
+                      <p className="text-sm text-destructive">Could not load localities.</p>
+                    ) : null}
+                  </Field>
+                )}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center gap-3">
+                <FieldSeparator className="flex-1" />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={isLookingUp || saveMutation.isPending || localityId.length === 0}
+                  onClick={() => {
+                    void lookupGigDetails();
+                  }}
+                >
+                  {isLookingUp ? 'Looking up…' : 'Find info with AI'}
+                </Button>
+                <FieldSeparator className="flex-1" />
+              </div>
+              {locationHintText.length > 0 ? (
+                <p className="text-center text-sm text-muted-foreground">
+                  AI suggested location: {locationHintText}
+                </p>
+              ) : null}
+            </div>
+
+            <GigDateFields
+              date={{
+                ...dateField.field,
+                id: 'gig-candidate-date',
+                required: !gigCandidate,
+                clearLabel: 'Clear Date',
+                onClear: () => dateField.field.onChange(''),
+              }}
+              endDate={{
+                ...endDateField.field,
+                id: 'gig-candidate-end-date',
+                clearLabel: 'Clear End Date',
+                onClear: () => endDateField.field.onChange(''),
+              }}
+              dateError={dateField.fieldState.error}
+              endDateError={endDateField.fieldState.error}
+              multipleDaysId="gig-candidate-multiple-days"
+              isEndDateEnabled={isEndDateEnabled}
+              onEndDateToggle={async (isEnabled) => {
+                setIsEndDateEnabled(isEnabled);
+                if (!isEnabled) {
+                  const hasDateErrors =
+                    form.getFieldState('date').invalid || form.getFieldState('endDate').invalid;
+                  form.setValue('endDate', '', { shouldDirty: true });
+                  if (hasDateErrors) {
+                    await form.trigger(['date', 'endDate']);
+                  }
+                }
+              }}
+            />
+
+            <Controller
+              control={form.control}
+              name="venueIds"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  {/* Reset the unfinished venue row when the locality changes. */}
+                  <GigVenuesField
+                    key={localityId}
+                    id="gig-candidate-venues"
+                    name={field.name}
+                    value={field.value}
+                    options={venueOptions}
+                    placeholder={
+                      localityId.length === 0
+                        ? 'Select a city or area first'
+                        : venuesQuery.isPending
+                          ? 'Loading venues…'
+                          : 'Select a venue'
+                    }
+                    isDisabled={localityId.length === 0 || venuesQuery.isPending}
+                    isInvalid={fieldState.invalid || venuesQuery.isError}
+                    triggerRef={field.ref}
+                    onBlur={field.onBlur}
+                    onValueChange={field.onChange}
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                  {venuesQuery.isError ? (
+                    <p className="text-sm text-destructive">Could not load venues.</p>
                   ) : null}
                 </Field>
               )}
             />
-          </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center gap-3">
-              <FieldSeparator className="flex-1" />
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={isLookingUp || saveMutation.isPending || localityId.length === 0}
-                onClick={() => {
-                  void lookupGigDetails();
-                }}
-              >
-                {isLookingUp ? 'Looking up…' : 'Find info with AI'}
-              </Button>
-              <FieldSeparator className="flex-1" />
-            </div>
-            {locationHintText.length > 0 ? (
-              <p className="text-center text-sm text-muted-foreground">
-                AI suggested location: {locationHintText}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
             <Controller
               control={form.control}
-              name="date"
+              name="ticketsUrl"
               render={({ field, fieldState }) => (
-                <Field
-                  className="min-w-0"
-                  data-invalid={fieldState.invalid}
-                >
-                  <FieldLabel htmlFor="gig-candidate-date">
-                    Date:{gigCandidate ? null : <RequiredIndicator />}
-                  </FieldLabel>
-                  <DateInput
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="gig-candidate-tickets-url">Tickets URL:</FieldLabel>
+                  <Input
                     {...field}
-                    id="gig-candidate-date"
-                    required={!gigCandidate}
-                    clearLabel="Clear Date"
-                    onClear={() => field.onChange('')}
+                    id="gig-candidate-tickets-url"
                     aria-invalid={fieldState.invalid}
+                    placeholder="e.g. https://www.ticketmaster.es/event/..."
                   />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}
             />
-
-            <Controller
-              control={form.control}
-              name="endDate"
-              render={({ field, fieldState }) => (
-                <Field
-                  className="min-w-0"
-                  data-invalid={fieldState.invalid}
-                >
-                  <FieldLabel htmlFor="gig-candidate-end-date">End Date:</FieldLabel>
-                  <DateInput
-                    {...field}
-                    id="gig-candidate-end-date"
-                    clearLabel="Clear End Date"
-                    onClear={() => field.onChange('')}
-                    aria-invalid={fieldState.invalid}
-                  />
-                  <FieldError errors={[fieldState.error]} />
-                </Field>
-              )}
+            <PosterField
+              variant={gigCandidate ? 'edit' : 'create'}
+              posterFile={posterFile}
+              onPosterFileChange={setPosterFile}
+              posterUrl={posterUrl}
+              onPosterUrlChange={setPosterUrl}
+              onClearPoster={clearPoster}
+              posterFileInputRef={posterFileInputRef}
+              existingPosterUrl={existingPosterUrl}
             />
-          </div>
-
-          <Controller
-            control={form.control}
-            name="venueIds"
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel
-                  id="gig-candidate-venues-label"
-                  htmlFor="gig-candidate-venues"
-                >
-                  Venues:
-                </FieldLabel>
-                <SearchableSelect
-                  id="gig-candidate-venues"
-                  name={field.name}
-                  selectionMode="multiple"
-                  value={field.value}
-                  options={venueOptions}
-                  placeholder={
-                    localityId.length === 0
-                      ? 'Select a locality first'
-                      : venuesQuery.isPending
-                        ? 'Loading venues…'
-                        : 'Select venues'
-                  }
-                  searchPlaceholder="Search venues"
-                  emptyText="No venues found."
-                  ariaLabelledBy="gig-candidate-venues-label"
-                  isDisabled={localityId.length === 0 || venuesQuery.isPending}
-                  isInvalid={fieldState.invalid || venuesQuery.isError}
-                  triggerRef={field.ref}
-                  onBlur={field.onBlur}
-                  onValueChange={field.onChange}
-                />
-                <FieldError errors={[fieldState.error]} />
-                {venuesQuery.isError ? (
-                  <p className="text-sm text-destructive">Could not load venues.</p>
-                ) : null}
-              </Field>
-            )}
-          />
-
-          <Controller
-            control={form.control}
-            name="ticketsUrl"
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="gig-candidate-tickets-url">Tickets URL:</FieldLabel>
-                <Input
-                  {...field}
-                  id="gig-candidate-tickets-url"
-                  aria-invalid={fieldState.invalid}
-                  placeholder="e.g. https://www.ticketmaster.es/event/..."
-                />
-                <FieldError errors={[fieldState.error]} />
-              </Field>
-            )}
-          />
-          <PosterField
-            variant={gigCandidate ? 'edit' : 'create'}
-            posterFile={posterFile}
-            onPosterFileChange={setPosterFile}
-            posterUrl={posterUrl}
-            onPosterUrlChange={setPosterUrl}
-            onClearPoster={clearPoster}
-            posterFileInputRef={posterFileInputRef}
-            existingPosterUrl={existingPosterUrl}
-          />
+          </CardContent>
+        </div>
+        <div
+          data-slot="gig-form-footer"
+          className="shrink-0 overflow-hidden border-t bg-card px-6 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] [scrollbar-gutter:stable_both-edges] sm:px-2"
+        >
           <Button
             type="submit"
             className="w-full"
@@ -618,8 +624,8 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                 ? 'Save changes'
                 : 'Create Gig Candidate'}
           </Button>
-        </form>
-      </CardContent>
+        </div>
+      </form>
     </Card>
   );
 }

@@ -9,6 +9,8 @@ import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/hooks/use-toast';
 
+const POSTER_FILE_MAX_SIZE_MB = 10;
+const POSTER_FILE_MAX_SIZE_BYTES = POSTER_FILE_MAX_SIZE_MB * 1024 * 1024;
 const SUPPORTED_POSTER_MIME_TYPES = [
   'image/jpeg',
   'image/png',
@@ -86,16 +88,23 @@ export default function PosterField(props: PosterFieldProps) {
 
   const isPosterSelected = !!posterFile || !!posterUrl?.trim();
 
-  function rejectUnsupportedPosterFile(file: File): boolean {
-    if (isSupportedPosterFile(file)) {
+  function rejectInvalidPosterFile(file: File): boolean {
+    if (!isSupportedPosterFile(file)) {
+      toast({
+        title: 'Unsupported poster format',
+        description: 'Please use JPEG, PNG, WebP, AVIF, or HEIC/HEIF.',
+        variant: 'destructive',
+      });
+    } else if (file.size > POSTER_FILE_MAX_SIZE_BYTES) {
+      toast({
+        title: 'Poster file is too large',
+        description: `Please choose an image up to ${POSTER_FILE_MAX_SIZE_MB} MB.`,
+        variant: 'destructive',
+      });
+    } else {
       return false;
     }
 
-    toast({
-      title: 'Unsupported poster format',
-      description: 'Please use JPEG, PNG, WebP, AVIF, or HEIC/HEIF.',
-      variant: 'destructive',
-    });
     if (posterFileInputRef.current) {
       posterFileInputRef.current.value = '';
     }
@@ -118,7 +127,7 @@ export default function PosterField(props: PosterFieldProps) {
         }
 
         event.preventDefault();
-        if (rejectUnsupportedPosterFile(file)) {
+        if (rejectInvalidPosterFile(file)) {
           break;
         }
 
@@ -134,7 +143,7 @@ export default function PosterField(props: PosterFieldProps) {
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] ?? null;
-    if (file && rejectUnsupportedPosterFile(file)) {
+    if (file && rejectInvalidPosterFile(file)) {
       return;
     }
 
@@ -146,9 +155,9 @@ export default function PosterField(props: PosterFieldProps) {
 
   const description = isUrlInputEnabled
     ? isEdit
-      ? 'Upload a new JPEG, PNG, WebP, AVIF, or HEIC/HEIF file, paste URL, or paste image from clipboard (optional).'
-      : 'Upload a JPEG, PNG, WebP, AVIF, or HEIC/HEIF file (max 10MB), paste URL, or paste image from clipboard.'
-    : 'Upload a JPEG, PNG, WebP, AVIF, or HEIC/HEIF file (max 10MB).';
+      ? `Upload a new JPEG, PNG, WebP, AVIF, or HEIC/HEIF file (max ${POSTER_FILE_MAX_SIZE_MB} MB), paste URL, or paste image from clipboard (optional).`
+      : `Upload a JPEG, PNG, WebP, AVIF, or HEIC/HEIF file (max ${POSTER_FILE_MAX_SIZE_MB} MB), paste URL, or paste image from clipboard.`
+    : `Upload a JPEG, PNG, WebP, AVIF, or HEIC/HEIF file (max ${POSTER_FILE_MAX_SIZE_MB} MB).`;
 
   return (
     <Field>

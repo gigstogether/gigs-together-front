@@ -6,7 +6,7 @@ interface FetchFeedAroundCallParams {
   readonly anchorYmd: string;
   readonly beforeLimit: number;
   readonly afterLimit: number;
-  readonly country?: string;
+  countryIso?: string;
   readonly communitySlug?: string;
   readonly signal?: AbortSignal;
 }
@@ -35,7 +35,7 @@ describe('feedAroundQueryOptions', () => {
     fetchFeedAroundMock.mockResolvedValueOnce(emptyAroundBody());
 
     const options = feedAroundQueryOptions({
-      country: 'es',
+      countryIso: 'es',
       communitySlug: 'barcelona',
       anchorYmd: '2026-05-01',
       beforeLimit: 10,
@@ -58,7 +58,7 @@ describe('feedAroundQueryOptions', () => {
 
     const a = await queryClient.fetchQuery(
       feedAroundQueryOptions({
-        country: 'es',
+        countryIso: 'es',
         communitySlug: 'barcelona',
         anchorYmd: '2026-01-01',
         beforeLimit: 10,
@@ -67,7 +67,7 @@ describe('feedAroundQueryOptions', () => {
     );
     const b = await queryClient.fetchQuery(
       feedAroundQueryOptions({
-        country: 'es',
+        countryIso: 'es',
         communitySlug: 'barcelona',
         anchorYmd: '2026-06-01',
         beforeLimit: 10,

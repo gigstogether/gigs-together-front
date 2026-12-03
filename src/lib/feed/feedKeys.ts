@@ -1,5 +1,5 @@
 export interface FeedLocationKeyParams {
-  country: string;
+  countryIso: string;
   communitySlug: string;
 }
 
@@ -15,7 +15,7 @@ type FeedAroundKeyValue = FeedAroundKeyParams;
 
 function buildFeedLocationKeyValue(params: FeedLocationKeyParams): FeedLocationKeyValue {
   return {
-    country: params.country,
+    countryIso: params.countryIso,
     communitySlug: params.communitySlug,
   };
 }

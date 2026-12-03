@@ -6,7 +6,7 @@ import type { CommunitiesResponse, Community } from '@/lib/api-boundary-schemas'
 const COMMUNITY_CATALOG_REVALIDATE_SECONDS = 60; // 60 seconds (1 minute)
 
 export interface CommunityRouteParams {
-  country: string;
+  countryIso: string;
   communitySlug: string;
 }
 
@@ -38,12 +38,12 @@ export async function getCommunityByRoute(
   params: CommunityRouteParams,
 ): Promise<ResolvedCommunityRoute | undefined> {
   const catalog = await getCommunities();
-  const normalizedCountry = params.country.trim().toUpperCase();
+  const normalizedCountryIso = params.countryIso.trim().toUpperCase();
   const normalizedSlug = params.communitySlug.trim().toLowerCase();
 
   const community = catalog.communities.find(
     (community) =>
-      community.countryIso.toUpperCase() === normalizedCountry &&
+      community.countryIso.toUpperCase() === normalizedCountryIso &&
       community.slug.toLowerCase() === normalizedSlug,
   );
 
@@ -64,7 +64,7 @@ export async function getRequiredCommunityByRoute(
 
   if (!resolved) {
     throw new Error(
-      `Community ${params.country}/${params.communitySlug} is missing from the Community catalog`,
+      `Community ${params.countryIso}/${params.communitySlug} is missing from the Community catalog`,
     );
   }
 

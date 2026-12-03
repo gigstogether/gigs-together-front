@@ -12,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const catalog = await getCommunities();
   const feedUrls = catalog.communities.map((community) => ({
     url: `${baseUrl}${buildFeedPath({
-      country: community.countryIso,
+      countryIso: community.countryIso,
       communitySlug: community.slug,
     })}`,
     lastModified: new Date(),

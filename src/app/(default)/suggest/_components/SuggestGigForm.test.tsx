@@ -80,6 +80,28 @@ async function selectFirstVenue(): Promise<void> {
 }
 
 describe('SuggestGigForm', () => {
+  it('should keep the submit action visible outside the scrolling content when the form is rendered', () => {
+    renderForm();
+    const form = screen.getByRole('form', { name: 'Suggest a gig' });
+    const button = screen.getByRole('button', { name: 'Submit suggestion' });
+    const scrollArea = screen.getByLabelText('Title:*').closest('[data-slot="gig-form-scroll"]');
+
+    expect(scrollArea).toHaveClass('min-h-0', 'overflow-y-auto', 'overscroll-contain');
+    expect(scrollArea?.parentElement).toBe(form);
+    expect(scrollArea).not.toContainElement(button);
+    expect(button.parentElement).toHaveClass('shrink-0', 'border-t');
+    expect(button.parentElement?.parentElement).toBe(form);
+    expect(form.parentElement).toHaveClass(
+      'min-h-0',
+      'max-h-full',
+      'border-0',
+      'shadow-none',
+      'rounded-none',
+      'sm:rounded-xl',
+      'sm:shadow',
+    );
+  });
+
   beforeEach(() => {
     stubResizeObserver();
     createGigCandidateMock.mockReset().mockResolvedValue({ id: 'candidate-id' });

@@ -7,7 +7,8 @@ import { SearchableSelect } from '@/components/SearchableSelect';
 import { Button } from '@/components/ui/button';
 import { FieldLabel } from '@/components/ui/field';
 
-interface SuggestGigVenuesFieldProps {
+interface GigVenuesFieldProps {
+  id: string;
   value: string[];
   options: SelectOption[];
   placeholder: string;
@@ -19,8 +20,9 @@ interface SuggestGigVenuesFieldProps {
   onValueChange: (value: string[]) => void;
 }
 
-export default function SuggestGigVenuesField(props: SuggestGigVenuesFieldProps) {
+export default function GigVenuesField(props: GigVenuesFieldProps) {
   const {
+    id,
     value,
     options,
     placeholder,
@@ -43,14 +45,14 @@ export default function SuggestGigVenuesField(props: SuggestGigVenuesFieldProps)
   return (
     <>
       <FieldLabel
-        id="suggest-gig-venue-label"
-        htmlFor="suggest-gig-venue"
+        id={`${id}-label`}
+        htmlFor={id}
       >
         Venue:
       </FieldLabel>
       <div className="space-y-3">
         {venueIds.map((venueId, index) => {
-          const inputId = index === 0 ? 'suggest-gig-venue' : `suggest-gig-venue-${index + 1}`;
+          const inputId = index === 0 ? id : `${id}-${index + 1}`;
           const labelId = `${inputId}-label`;
           const availableOptions = options.filter(
             (option) => option.value === venueId || !value.includes(option.value),

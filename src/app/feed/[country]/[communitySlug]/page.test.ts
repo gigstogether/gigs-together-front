@@ -123,6 +123,10 @@ describe('feed community page', () => {
       params: Promise.resolve({ country: 'ES', communitySlug: 'Barcelona' }),
     });
 
+    expect(getCommunityByRouteMock).toHaveBeenCalledWith({
+      countryIso: 'ES',
+      communitySlug: 'Barcelona',
+    });
     expect(metadata).toEqual({
       title: {
         absolute: 'Barcelona | Gigs Together!',
@@ -146,6 +150,28 @@ describe('feed community page', () => {
         ],
       },
     });
+  });
+
+  it('should pass the normalized country ISO from route params to the feed and client', async () => {
+    const page = await Page({
+      params: Promise.resolve({ country: 'ES', communitySlug: 'Barcelona' }),
+    });
+
+    renderToStaticMarkup(page);
+
+    expect(getCommunityByRouteMock).toHaveBeenCalledWith({
+      countryIso: 'es',
+      communitySlug: 'barcelona',
+    });
+    expect(getFeedMock).toHaveBeenCalledWith({
+      limit: 10,
+      countryIso: 'es',
+      communitySlug: 'barcelona',
+    });
+    expect(feedClientMock).toHaveBeenCalledWith(
+      expect.objectContaining({ countryIso: 'es', communitySlug: 'barcelona' }),
+      undefined,
+    );
   });
 
   it('should expose the metadata title as the accessible page heading', async () => {

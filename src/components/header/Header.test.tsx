@@ -26,7 +26,7 @@ describe('Header', () => {
   it('should render center slot children', () => {
     render(
       <Header
-        country="es"
+        countryIso="es"
         communitySlug="barcelona"
         communityName="Barcelona"
       >
@@ -41,7 +41,7 @@ describe('Header', () => {
   it('should link home to feed location when country and community are provided', () => {
     render(
       <Header
-        country="es"
+        countryIso="es"
         communitySlug="barcelona"
         communityName="Barcelona"
       />,

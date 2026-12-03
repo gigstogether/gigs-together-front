@@ -11,7 +11,7 @@ interface FetchFeedPageParams {
   readonly limit: number;
   readonly cursor?: string;
   readonly direction?: 'prev';
-  readonly country?: string;
+  countryIso?: string;
   readonly communitySlug?: string;
   readonly signal?: AbortSignal;
 }
@@ -71,7 +71,7 @@ describe('useFeedInfiniteQuery', () => {
     const { result } = renderHook(
       () =>
         useFeedInfiniteQuery({
-          country: 'es',
+          countryIso: 'es',
           communitySlug: 'barcelona',
           initialEvents: [createEvent()],
           initialPrevCursor: 'prev-1',
@@ -112,7 +112,7 @@ describe('useFeedInfiniteQuery', () => {
     const { result } = renderHook(
       () =>
         useFeedInfiniteQuery({
-          country: 'es',
+          countryIso: 'es',
           communitySlug: 'barcelona',
         }),
       {
@@ -126,7 +126,7 @@ describe('useFeedInfiniteQuery', () => {
 
     expect(fetchFeedPageMock).toHaveBeenCalledWith({
       limit: expect.any(Number),
-      country: 'es',
+      countryIso: 'es',
       communitySlug: 'barcelona',
       cursor: undefined,
       direction: undefined,
@@ -161,7 +161,7 @@ describe('useFeedInfiniteQuery', () => {
     const { result } = renderHook(
       () =>
         useFeedInfiniteQuery({
-          country: 'es',
+          countryIso: 'es',
           communitySlug: 'barcelona',
           initialEvents: [createEvent()],
           initialNextCursor: 'next-1',
@@ -179,7 +179,7 @@ describe('useFeedInfiniteQuery', () => {
       limit: expect.any(Number),
       cursor: 'next-1',
       direction: undefined,
-      country: 'es',
+      countryIso: 'es',
       communitySlug: 'barcelona',
       signal: expect.any(AbortSignal),
     });
@@ -213,7 +213,7 @@ describe('useFeedInfiniteQuery', () => {
     const { result } = renderHook(
       () =>
         useFeedInfiniteQuery({
-          country: 'es',
+          countryIso: 'es',
           communitySlug: 'barcelona',
           initialEvents: [createEvent()],
           initialPrevCursor: 'prev-1',
@@ -231,7 +231,7 @@ describe('useFeedInfiniteQuery', () => {
       limit: expect.any(Number),
       cursor: 'prev-1',
       direction: 'prev',
-      country: 'es',
+      countryIso: 'es',
       communitySlug: 'barcelona',
       signal: expect.any(AbortSignal),
     });
@@ -249,7 +249,7 @@ describe('useFeedInfiniteQuery', () => {
     const { result } = renderHook(
       () =>
         useFeedInfiniteQuery({
-          country: 'es',
+          countryIso: 'es',
           communitySlug: 'barcelona',
           initialEvents: [createEvent()],
           initialPrevCursor: 'prev-1',
