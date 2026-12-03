@@ -11,7 +11,7 @@ import { fetchFeedPage } from '@/app/feed/_lib/feedApi';
 import { feedKeys } from '@/lib/feed/feedKeys';
 
 export interface UseFeedInfiniteQueryParams {
-  readonly country: string;
+  countryIso: string;
   readonly communitySlug: string;
   readonly initialEvents?: readonly Event[];
   readonly initialPrevCursor?: string;
@@ -87,10 +87,10 @@ export function useFeedInfiniteQuery(
   const queryKey = useMemo(
     () =>
       feedKeys.events({
-        country: params.country,
+        countryIso: params.countryIso,
         communitySlug: params.communitySlug,
       }),
-    [params.communitySlug, params.country],
+    [params.communitySlug, params.countryIso],
   );
 
   const query = useInfiniteQuery({
@@ -109,7 +109,7 @@ export function useFeedInfiniteQuery(
         limit: clientEnv.feedPageSize,
         cursor: pageParam.cursor,
         direction: pageParam.direction === 'prev' ? 'prev' : undefined,
-        country: params.country,
+        countryIso: params.countryIso,
         communitySlug: params.communitySlug,
         signal,
       });
@@ -152,7 +152,7 @@ export function useFeedInfiniteQuery(
     const firstId = params.initialEvents[0]?.id ?? '';
     const lastId = params.initialEvents[params.initialEvents.length - 1]?.id ?? '';
     const snapshot = [
-      params.country,
+      params.countryIso,
       params.communitySlug,
       params.initialPrevCursor ?? '',
       params.initialNextCursor ?? '',
@@ -176,7 +176,7 @@ export function useFeedInfiniteQuery(
     );
   }, [
     params.communitySlug,
-    params.country,
+    params.countryIso,
     params.initialEvents,
     params.initialNextCursor,
     params.initialPrevCursor,

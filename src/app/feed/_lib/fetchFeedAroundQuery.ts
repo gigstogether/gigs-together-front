@@ -27,7 +27,7 @@ export function feedAroundQueryOptions(params: FeedAroundKeyParams): FeedAroundQ
         anchorYmd: params.anchorYmd,
         beforeLimit: params.beforeLimit,
         afterLimit: params.afterLimit,
-        country: params.country,
+        countryIso: params.countryIso,
         communitySlug: params.communitySlug,
         signal: ctx.signal,
       });

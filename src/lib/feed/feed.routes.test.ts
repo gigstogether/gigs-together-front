@@ -7,11 +7,11 @@ describe('buildFeedHeaderHomeRoute', () => {
   });
 
   it('should return feed country path when only country is provided', () => {
-    expect(buildFeedHeaderHomeRoute({ country: 'ES' })).toBe('/feed/es');
+    expect(buildFeedHeaderHomeRoute({ countryIso: 'ES' })).toBe('/feed/es');
   });
 
   it('should return feed location path when country and community are provided', () => {
-    expect(buildFeedHeaderHomeRoute({ country: 'es', communitySlug: 'Barcelona' })).toBe(
+    expect(buildFeedHeaderHomeRoute({ countryIso: 'es', communitySlug: 'Barcelona' })).toBe(
       '/feed/es/barcelona',
     );
   });

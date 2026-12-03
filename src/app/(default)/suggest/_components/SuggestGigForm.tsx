@@ -2,10 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { MapPin, Minus, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Controller, useController, useForm, useWatch } from 'react-hook-form';
 import type { FieldErrors } from 'react-hook-form';
 
-import SuggestGigVenuesField from './SuggestGigVenuesField';
 import SuggestGigCommunityInformation from './SuggestGigCommunityInformation';
 
 import { useSuggestGigSubmit } from '@/app/(default)/suggest/_hooks/use-suggest-gig-submit';
@@ -19,7 +18,8 @@ import {
   sortLocalitiesForCommunity,
 } from '@/lib/community/community-locality-options';
 import type { SuggestGigFormValues } from '@/app/(default)/suggest/_lib/suggest-form.shared';
-import DateInput from '@/components/DateInput';
+import GigDateFields from '@/components/GigDateFields';
+import GigVenuesField from '@/components/GigVenuesField';
 import RequiredIndicator from '@/components/RequiredIndicator';
 import PosterField from '@/components/PosterField';
 import { SearchableSelect } from '@/components/SearchableSelect';
@@ -27,12 +27,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
 import { toast } from '@/hooks/use-toast';
 import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
 import type { CountryDisplayOption } from '@/lib/i18n/country-display-name';
-import { cn } from '@/lib/utils';
 
 interface SuggestGigFormProps {
   initialCommunityId: string;
@@ -87,6 +85,8 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
     resolver: zodResolver(suggestGigFormSchema),
     defaultValues,
   });
+  const dateField = useController({ control: form.control, name: 'date' });
+  const endDateField = useController({ control: form.control, name: 'endDate' });
   const { dirtyFields } = form.formState;
 
   const communitySelectOptions = communityOptions.map((option) => ({
@@ -231,7 +231,10 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
         aria-describedby={description ? 'suggest-gig-description' : undefined}
         className="flex min-h-0 flex-col overflow-clip rounded-[inherit]"
       >
-        <div className="min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable_both-edges]">
+        <div
+          data-slot="gig-form-scroll"
+          className="min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable_both-edges]"
+        >
           <CardHeader className="px-6 sm:px-2">
             <Controller
               control={form.control}
@@ -464,85 +467,27 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
               disabled={!isAdditionalInfoExpanded}
               className="min-w-0 space-y-6"
             >
-              <div className="space-y-3">
-                <div
-                  className={cn(
-                    'grid min-w-0 grid-cols-1 gap-4',
-                    isEndDateEnabled && 'grid-cols-2',
-                  )}
-                >
-                  <Controller
-                    control={form.control}
-                    name="date"
-                    render={({ field, fieldState }) => (
-                      <Field
-                        className="min-w-0"
-                        data-invalid={fieldState.invalid}
-                      >
-                        <FieldLabel
-                          id="suggest-gig-date-label"
-                          htmlFor="suggest-gig-date"
-                        >
-                          Date:
-                        </FieldLabel>
-                        <DateInput
-                          {...field}
-                          id="suggest-gig-date"
-                          clearLabel="Clear Date"
-                          onClear={() => field.onChange('')}
-                          aria-labelledby="suggest-gig-date-label"
-                          aria-invalid={fieldState.invalid}
-                          value={field.value ?? ''}
-                        />
-                        <FieldError errors={[fieldState.error]} />
-                      </Field>
-                    )}
-                  />
-
-                  {isEndDateEnabled ? (
-                    <Controller
-                      control={form.control}
-                      name="endDate"
-                      render={({ field, fieldState }) => (
-                        <Field
-                          className="min-w-0"
-                          data-invalid={fieldState.invalid}
-                        >
-                          <FieldLabel
-                            id="suggest-gig-end-date-label"
-                            htmlFor="suggest-gig-end-date"
-                          >
-                            End Date:
-                          </FieldLabel>
-                          <DateInput
-                            {...field}
-                            id="suggest-gig-end-date"
-                            clearLabel="Clear End Date"
-                            onClear={() => field.onChange('')}
-                            aria-labelledby="suggest-gig-end-date-label"
-                            aria-invalid={fieldState.invalid}
-                            value={field.value ?? ''}
-                          />
-                          <FieldError errors={[fieldState.error]} />
-                        </Field>
-                      )}
-                    />
-                  ) : null}
-                </div>
-                <div className="flex items-center gap-3">
-                  <FieldLabel
-                    htmlFor="suggest-gig-multiple-days"
-                    className="font-normal text-muted-foreground"
-                  >
-                    Multi-day event
-                  </FieldLabel>
-                  <Switch
-                    id="suggest-gig-multiple-days"
-                    checked={isEndDateEnabled}
-                    onCheckedChange={handleEndDateToggle}
-                  />
-                </div>
-              </div>
+              <GigDateFields
+                date={{
+                  ...dateField.field,
+                  value: dateField.field.value ?? '',
+                  id: 'suggest-gig-date',
+                  clearLabel: 'Clear Date',
+                  onClear: () => dateField.field.onChange(''),
+                }}
+                endDate={{
+                  ...endDateField.field,
+                  value: endDateField.field.value ?? '',
+                  id: 'suggest-gig-end-date',
+                  clearLabel: 'Clear End Date',
+                  onClear: () => endDateField.field.onChange(''),
+                }}
+                dateError={dateField.fieldState.error}
+                endDateError={endDateField.fieldState.error}
+                multipleDaysId="suggest-gig-multiple-days"
+                isEndDateEnabled={isEndDateEnabled}
+                onEndDateToggle={handleEndDateToggle}
+              />
 
               <Controller
                 control={form.control}
@@ -550,7 +495,8 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
                     {/* Reset the unfinished venue row when the locality changes. */}
-                    <SuggestGigVenuesField
+                    <GigVenuesField
+                      id="suggest-gig-venue"
                       key={localityId}
                       name={field.name}
                       value={field.value}
@@ -611,7 +557,10 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
             </fieldset>
           </CardContent>
         </div>
-        <div className="shrink-0 overflow-hidden border-t bg-card px-6 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] [scrollbar-gutter:stable_both-edges] sm:px-2">
+        <div
+          data-slot="gig-form-footer"
+          className="shrink-0 overflow-hidden border-t bg-card px-6 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] [scrollbar-gutter:stable_both-edges] sm:px-2"
+        >
           <Button
             type="submit"
             disabled={isSubmitting}

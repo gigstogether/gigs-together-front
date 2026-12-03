@@ -23,7 +23,7 @@ describe('getFeed', () => {
 
     await getFeed({
       limit: 10,
-      country: 'es',
+      countryIso: 'es',
       communitySlug: 'barcelona',
     });
 
@@ -48,7 +48,7 @@ describe('getAvailableGigDates', () => {
     const { getAvailableGigDates } = await import('@/app/feed/_lib/feed.server');
 
     const result = await getAvailableGigDates({
-      country: 'es',
+      countryIso: 'es',
       communitySlug: 'barcelona',
     });
 

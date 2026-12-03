@@ -41,7 +41,7 @@ async function getRevalidatePathsForTranslationNamespace(
     const catalog = await getCommunitiesFresh();
     return catalog.communities.map((community) =>
       buildFeedPath({
-        country: community.countryIso,
+        countryIso: community.countryIso,
         communitySlug: community.slug,
       }),
     );

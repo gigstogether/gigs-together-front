@@ -1,4 +1,13 @@
-import { MapPin, BookA, Users } from 'lucide-react';
+import {
+  MapPin,
+  BookA,
+  UserRoundGroup,
+  UserRoundShield,
+  Languages,
+  ListCheck,
+  ListClock,
+  Gauge,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Route } from 'next';
 
@@ -26,18 +35,21 @@ export const adminNavItems: readonly AdminNavItem[] = [
     label: 'Dashboard',
     description: 'Overview and quick links',
     isEnabled: true,
+    icon: Gauge,
   },
   {
     href: ADMIN_GIGS_ROUTE,
     label: 'Gigs',
     description: 'Review, edit, and manage gig visibility',
     isEnabled: true,
+    icon: ListCheck,
   },
   {
     href: ADMIN_GIG_CANDIDATES_ROUTE,
     label: 'Gig candidates',
     description: 'Review user-submitted gig candidates',
     isEnabled: true,
+    icon: ListClock,
   },
   {
     href: ADMIN_LOCATIONS_ROUTE,
@@ -51,7 +63,7 @@ export const adminNavItems: readonly AdminNavItem[] = [
     label: 'Communities',
     description: 'Manage communities',
     isEnabled: true,
-    icon: Users,
+    icon: UserRoundGroup,
   },
   {
     href: ADMIN_TRANSLATIONS_ROUTE,
@@ -65,12 +77,13 @@ export const adminNavItems: readonly AdminNavItem[] = [
     label: 'Locales',
     description: 'Active locales and ordering',
     isEnabled: true,
+    icon: Languages,
   },
   {
     href: ADMIN_ADMINS_ROUTE,
     label: 'Admins',
     description: 'Moderator access',
     isEnabled: true,
-    // icon: UserRoundShield, // in v1.63.0 lucide-react
+    icon: UserRoundShield,
   },
 ];

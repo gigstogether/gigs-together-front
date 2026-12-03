@@ -11,7 +11,7 @@ import { SUGGEST_ROUTE } from '@/lib/suggest-paths';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { clientEnv } from '@/env/client-env';
 import { useTelegramAuth } from '@/hooks/use-telegram-auth';
-import LocationPopover from '@/components/header/LocationPopover';
+import CommunityPopover from '@/components/header/CommunityPopover';
 
 function HeaderMenuDivider() {
   return (
@@ -26,7 +26,7 @@ const headerMenuNavItemClass =
   'flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted';
 
 export interface HeaderActionsProps {
-  country?: string;
+  countryIso?: string;
   communityName?: string;
 }
 
@@ -34,9 +34,8 @@ const adminHref: Route = '/admin';
 const aboutHref: Route = '/about';
 
 export default function HeaderActions(props: HeaderActionsProps) {
-  const { country, communityName } = props;
+  const { countryIso, communityName } = props;
 
-  const location = communityName ?? country?.toUpperCase();
   const telegramUrl = clientEnv.telegramUrl;
   const githubUrl = clientEnv.githubUrl;
 
@@ -70,7 +69,10 @@ export default function HeaderActions(props: HeaderActionsProps) {
   return (
     <div className="min-w-0 justify-self-end flex items-center space-x-4">
       <div className="hidden sm:block">
-        <LocationPopover location={location} />
+        <CommunityPopover
+          communityName={communityName}
+          countryIso={countryIso}
+        />
       </div>
 
       {!!suggestGigHref && (
@@ -178,8 +180,9 @@ export default function HeaderActions(props: HeaderActionsProps) {
               <HeaderAuthActions />
               {showDividerAfterAuthMobile ? <HeaderMenuDivider /> : null}
 
-              <LocationPopover
-                location={location}
+              <CommunityPopover
+                communityName={communityName}
+                countryIso={countryIso}
                 cn="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-muted"
               />
 

@@ -8,14 +8,14 @@ describe('feedKeys', () => {
   it('should build a stable events key for a location', () => {
     expect(
       feedKeys.events({
-        country: 'es',
+        countryIso: 'es',
         communitySlug: 'barcelona',
       }),
     ).toEqual([
       'feed',
       'events',
       {
-        country: 'es',
+        countryIso: 'es',
         communitySlug: 'barcelona',
       },
     ]);
@@ -32,7 +32,7 @@ describe('feedKeys', () => {
   it('should build a stable around key for location and anchor', () => {
     expect(
       feedKeys.around({
-        country: 'es',
+        countryIso: 'es',
         communitySlug: 'barcelona',
         anchorYmd: '2026-05-01',
         beforeLimit: 10,
@@ -42,7 +42,7 @@ describe('feedKeys', () => {
       'feed',
       'around',
       {
-        country: 'es',
+        countryIso: 'es',
         communitySlug: 'barcelona',
         anchorYmd: '2026-05-01',
         beforeLimit: 10,

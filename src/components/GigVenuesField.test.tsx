@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
-import SuggestGigVenuesField from './SuggestGigVenuesField';
+import GigVenuesField from './GigVenuesField';
 
 const FIELD_PROPS = {
+  id: 'gig-venue',
   options: [
     { value: 'venue-1', label: 'Razzmatazz' },
     { value: 'venue-2', label: 'Sala Apolo' },
@@ -12,11 +13,11 @@ const FIELD_PROPS = {
   isInvalid: false,
 };
 
-describe('SuggestGigVenuesField', () => {
+describe('GigVenuesField', () => {
   it('should offer a removed venue again when the controlled selection is updated', () => {
     const onValueChange = vi.fn();
     const { rerender } = render(
-      <SuggestGigVenuesField
+      <GigVenuesField
         {...FIELD_PROPS}
         value={['venue-1', 'venue-2']}
         onValueChange={onValueChange}
@@ -26,7 +27,7 @@ describe('SuggestGigVenuesField', () => {
     expect(onValueChange).toHaveBeenCalledWith(['venue-2']);
 
     rerender(
-      <SuggestGigVenuesField
+      <GigVenuesField
         {...FIELD_PROPS}
         value={['venue-2']}
         onValueChange={onValueChange}
@@ -40,7 +41,7 @@ describe('SuggestGigVenuesField', () => {
   it('should display one empty selector when the controlled selection is cleared while adding a venue', () => {
     const onValueChange = vi.fn();
     const { rerender } = render(
-      <SuggestGigVenuesField
+      <GigVenuesField
         {...FIELD_PROPS}
         value={['venue-1']}
         onValueChange={onValueChange}
@@ -49,7 +50,7 @@ describe('SuggestGigVenuesField', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
 
     rerender(
-      <SuggestGigVenuesField
+      <GigVenuesField
         {...FIELD_PROPS}
         value={[]}
         onValueChange={onValueChange}
