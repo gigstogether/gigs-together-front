@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Controller, useController, useForm, useWatch } from 'react-hook-form';
 import type { UseFormReturn } from 'react-hook-form';
 
 import {
@@ -35,7 +35,8 @@ import {
 } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate-form';
 import type { AdminGigCandidateFormValues } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate-form';
 import PosterField from '@/components/PosterField';
-import DateInput from '@/components/DateInput';
+import GigDateFields from '@/components/GigDateFields';
+import GigVenuesField from '@/components/GigVenuesField';
 import RequiredIndicator from '@/components/RequiredIndicator';
 import { SearchableSelect } from '@/components/SearchableSelect';
 import { Button } from '@/components/ui/button';
@@ -69,13 +70,22 @@ interface UseGigCandidateLookupParams {
   setPosterFile: (file: File | null) => void;
   setPosterUrl: (url: string) => void;
   setLocationHintText: (value: string) => void;
+  setIsEndDateEnabled: (isEnabled: boolean) => void;
 }
 
 const GIG_CANDIDATE_LOOKUP_OPTIONAL_FORM_FIELDS = ['title', 'endDate', 'ticketsUrl'] as const;
 
 function useGigCandidateLookup(params: UseGigCandidateLookupParams): UseGigCandidateLookupResult {
-  const { form, countries, localities, venues, setPosterFile, setPosterUrl, setLocationHintText } =
-    params;
+  const {
+    form,
+    countries,
+    localities,
+    venues,
+    setPosterFile,
+    setPosterUrl,
+    setLocationHintText,
+    setIsEndDateEnabled,
+  } = params;
 
   const lookupMutation = useMutation({
     mutationFn: (params: LookupAdminGigDetailsParams) => lookupAdminGigDetails(params),
@@ -90,6 +100,9 @@ function useGigCandidateLookup(params: UseGigCandidateLookupParams): UseGigCandi
       if (fieldValue) {
         form.setValue(fieldName, fieldValue, { shouldDirty: true });
       }
+    }
+    if (gigDraft.endDate) {
+      setIsEndDateEnabled(true);
     }
     const locationHintParts = [
       locationHint.venue,
@@ -191,6 +204,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
   const [posterFile, setPosterFile] = useState<File | null>(null);
   const [posterUrl, setPosterUrl] = useState('');
   const [locationHintText, setLocationHintText] = useState('');
+  const [isEndDateEnabled, setIsEndDateEnabled] = useState(Boolean(gigCandidate?.gigDraft.endDate));
   const posterFileInputRef = useRef<HTMLInputElement | null>(null);
   const form = useForm<AdminGigCandidateFormValues>({
     resolver: zodResolver(gigCandidate ? gigCandidateFormSchema : createGigCandidateFormSchema),
@@ -198,6 +212,8 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
       ? mapGigCandidateToFormValues(gigCandidate)
       : createDefaultGigCandidateFormValues(communityOptions),
   });
+  const dateField = useController({ control: form.control, name: 'date' });
+  const endDateField = useController({ control: form.control, name: 'endDate' });
   const { dirtyFields } = form.formState;
   const communityIds = useWatch({ control: form.control, name: 'communityIds' });
   const coverageLocalityIds = communityOptions
@@ -250,6 +266,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
     setPosterFile,
     setPosterUrl,
     setLocationHintText,
+    setIsEndDateEnabled,
   });
   let existingPosterUrl = gigCandidate?.gigDraft.posterUrl;
   if (existingPosterUrl !== undefined && gigCandidate !== undefined) {
@@ -493,80 +510,52 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
             ) : null}
           </div>
 
-          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
-            <Controller
-              control={form.control}
-              name="date"
-              render={({ field, fieldState }) => (
-                <Field
-                  className="min-w-0"
-                  data-invalid={fieldState.invalid}
-                >
-                  <FieldLabel htmlFor="gig-candidate-date">
-                    Date:{gigCandidate ? null : <RequiredIndicator />}
-                  </FieldLabel>
-                  <DateInput
-                    {...field}
-                    id="gig-candidate-date"
-                    required={!gigCandidate}
-                    clearLabel="Clear Date"
-                    onClear={() => field.onChange('')}
-                    aria-invalid={fieldState.invalid}
-                  />
-                  <FieldError errors={[fieldState.error]} />
-                </Field>
-              )}
-            />
-
-            <Controller
-              control={form.control}
-              name="endDate"
-              render={({ field, fieldState }) => (
-                <Field
-                  className="min-w-0"
-                  data-invalid={fieldState.invalid}
-                >
-                  <FieldLabel htmlFor="gig-candidate-end-date">End Date:</FieldLabel>
-                  <DateInput
-                    {...field}
-                    id="gig-candidate-end-date"
-                    clearLabel="Clear End Date"
-                    onClear={() => field.onChange('')}
-                    aria-invalid={fieldState.invalid}
-                  />
-                  <FieldError errors={[fieldState.error]} />
-                </Field>
-              )}
-            />
-          </div>
+          <GigDateFields
+            date={{
+              ...dateField.field,
+              id: 'gig-candidate-date',
+              required: !gigCandidate,
+              clearLabel: 'Clear Date',
+              onClear: () => dateField.field.onChange(''),
+            }}
+            endDate={{
+              ...endDateField.field,
+              id: 'gig-candidate-end-date',
+              clearLabel: 'Clear End Date',
+              onClear: () => endDateField.field.onChange(''),
+            }}
+            dateError={dateField.fieldState.error}
+            endDateError={endDateField.fieldState.error}
+            multipleDaysId="gig-candidate-multiple-days"
+            isEndDateEnabled={isEndDateEnabled}
+            onEndDateToggle={async (isEnabled) => {
+              setIsEndDateEnabled(isEnabled);
+              if (!isEnabled) {
+                form.setValue('endDate', '', { shouldDirty: true });
+                await form.trigger(['date', 'endDate']);
+              }
+            }}
+          />
 
           <Controller
             control={form.control}
             name="venueIds"
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
-                <FieldLabel
-                  id="gig-candidate-venues-label"
-                  htmlFor="gig-candidate-venues"
-                >
-                  Venues:
-                </FieldLabel>
-                <SearchableSelect
+                {/* Reset the unfinished venue row when the locality changes. */}
+                <GigVenuesField
+                  key={localityId}
                   id="gig-candidate-venues"
                   name={field.name}
-                  selectionMode="multiple"
                   value={field.value}
                   options={venueOptions}
                   placeholder={
                     localityId.length === 0
-                      ? 'Select a locality first'
+                      ? 'Select a city or area first'
                       : venuesQuery.isPending
                         ? 'Loading venues…'
-                        : 'Select venues'
+                        : 'Select a venue'
                   }
-                  searchPlaceholder="Search venues"
-                  emptyText="No venues found."
-                  ariaLabelledBy="gig-candidate-venues-label"
                   isDisabled={localityId.length === 0 || venuesQuery.isPending}
                   isInvalid={fieldState.invalid || venuesQuery.isError}
                   triggerRef={field.ref}

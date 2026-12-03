@@ -17,6 +17,7 @@ import { GigCandidateStatusAPI } from '@/app/admin/gig-candidates/_lib/admin-gig
 import { ApiError } from '@/lib/api-errors';
 import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import { createQueryClientWrapper, createTestQueryClient } from '@/test/react-query-client';
+import { stubResizeObserver } from '@/test/moderator-telegram-session-mock';
 
 const {
   createGigCandidateMock,
@@ -52,6 +53,7 @@ vi.mock('@/app/admin/locations/_lib/admin-locations-api', () => ({
 
 const BARCELONA_LOCALITY_ID = '507f1f77bcf86cd799439011';
 const SALA_APOLO_VENUE_ID = '507f1f77bcf86cd799439012';
+const RAZZMATAZZ_VENUE_ID = '507f1f77bcf86cd799439013';
 
 function createReviewingGigCandidate(): AdminGigCandidate {
   return {
@@ -202,7 +204,7 @@ describe('AdminGigCandidateForm', () => {
     candidate.gigDraft.venueIds = [SALA_APOLO_VENUE_ID];
     renderForm(candidate, communityOptions);
     await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: /Venues/ })).toHaveTextContent('Sala Apolo'),
+      expect(screen.getByRole('combobox', { name: /Venue:/ })).toHaveTextContent('Sala Apolo'),
     );
 
     await selectOption(/Communities/, 'Tbilisi');
@@ -210,7 +212,7 @@ describe('AdminGigCandidateForm', () => {
 
     expect(screen.getByRole('combobox', { name: /Country/ })).toHaveTextContent('Spain');
     expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Barcelona');
-    expect(screen.getByRole('combobox', { name: /Venues/ })).toHaveTextContent('Sala Apolo');
+    expect(screen.getByRole('combobox', { name: /Venue:/ })).toHaveTextContent('Sala Apolo');
   });
 
   it('should update coverage priority when Communities change during editing', async () => {
@@ -295,11 +297,11 @@ describe('AdminGigCandidateForm', () => {
   it('should preserve manually selected Venues when the primary Community changes', async () => {
     renderForm(undefined, communityOptions);
     await selectOption(/Communities/, 'Barcelona');
-    await selectOption(/Venues/, 'Sala Apolo');
+    await selectOption(/Venue:/, 'Sala Apolo');
     await selectOption(/Communities/, 'Tbilisi');
     await selectOption(/Communities/, 'Barcelona');
     expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Barcelona');
-    expect(screen.getByRole('combobox', { name: /Venues/ })).toHaveTextContent('Sala Apolo');
+    expect(screen.getByRole('combobox', { name: /Venue:/ })).toHaveTextContent('Sala Apolo');
   });
 
   it('should preserve an explicitly changed Country when Communities change', async () => {
@@ -313,6 +315,7 @@ describe('AdminGigCandidateForm', () => {
   });
 
   beforeEach(() => {
+    stubResizeObserver();
     vi.clearAllMocks();
     fetchLocalitiesMock.mockResolvedValue([
       {
@@ -339,7 +342,18 @@ describe('AdminGigCandidateForm', () => {
         aliases: [],
         isActive: true,
       },
+      {
+        id: RAZZMATAZZ_VENUE_ID,
+        localityId: BARCELONA_LOCALITY_ID,
+        name: 'Razzmatazz',
+        aliases: [],
+        isActive: true,
+      },
     ]);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('should create a GigCandidate with its Community and Locality', async () => {
@@ -371,7 +385,9 @@ describe('AdminGigCandidateForm', () => {
     renderForm(gigCandidate);
 
     expect(screen.getByText('Edit Gig Candidate')).toBeInTheDocument();
-    await selectOption(/Venues/, 'Sala Apolo');
+    await selectOption(/Venue:/, 'Sala Apolo');
+    fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
+    await selectOption(/Venue 2/, 'Razzmatazz');
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() => {
@@ -381,13 +397,196 @@ describe('AdminGigCandidateForm', () => {
         localityId: BARCELONA_LOCALITY_ID,
         gigDraft: {
           communityIds: ['existing-community-id'],
-          venueIds: [SALA_APOLO_VENUE_ID],
+          venueIds: [SALA_APOLO_VENUE_ID, RAZZMATAZZ_VENUE_ID],
           title: 'Existing Band',
         },
         poster: { file: null, url: '' },
       });
     });
     expect(pushMock).toHaveBeenCalledWith('/admin/gig-candidates/gigCandidate-42');
+  });
+
+  it('should show a single full-width date when multiple days are disabled', () => {
+    renderForm();
+
+    const dateField = screen.getByLabelText('Date:*').closest('[data-slot="field"]');
+
+    expect(dateField?.parentElement).toHaveClass('grid-cols-1');
+    expect(dateField?.parentElement).not.toHaveClass('grid-cols-2');
+    expect(screen.queryByLabelText('End Date:')).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Multi-day event' })).not.toBeChecked();
+  });
+
+  it('should align both dates horizontally when multiple days are enabled', () => {
+    renderForm();
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+
+    const dateField = screen.getByLabelText('Date:*').closest('[data-slot="field"]');
+    const endDateField = screen.getByLabelText('End Date:').closest('[data-slot="field"]');
+    expect(dateField?.parentElement).toBe(endDateField?.parentElement);
+    expect(dateField?.parentElement).toHaveClass('grid-cols-2');
+  });
+
+  it('should enable multiple days when an existing draft has an end date', () => {
+    const candidate = createReviewingGigCandidate();
+    candidate.gigDraft.date = '2026-09-20';
+    candidate.gigDraft.endDate = '2026-09-22';
+
+    renderForm(candidate);
+
+    expect(screen.getByRole('switch', { name: 'Multi-day event' })).toBeChecked();
+    expect(screen.getByLabelText('Date:')).toHaveValue('2026-09-20');
+    expect(screen.getByLabelText('End Date:')).toHaveValue('2026-09-22');
+  });
+
+  it('should keep multiple days enabled when a saved end date is cleared', () => {
+    const candidate = createReviewingGigCandidate();
+    candidate.gigDraft.date = '2026-09-20';
+    candidate.gigDraft.endDate = '2026-09-22';
+    renderForm(candidate);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear End Date' }));
+
+    expect(screen.getByLabelText('End Date:')).toHaveValue('');
+    expect(screen.getByRole('switch', { name: 'Multi-day event' })).toBeChecked();
+  });
+
+  it.each([false, true])(
+    'should save the expected date range when multiple days are %s',
+    async (isEndDateEnabled) => {
+      const candidate = createReviewingGigCandidate();
+      candidate.gigDraft.date = '2026-09-20';
+      candidate.gigDraft.endDate = '2026-09-22';
+      updateGigCandidateGigDraftMock.mockResolvedValueOnce({ ...candidate, version: 5 });
+      renderForm(candidate);
+
+      if (!isEndDateEnabled) {
+        fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+        expect(screen.queryByLabelText('End Date:')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+        expect(screen.getByLabelText('End Date:')).toHaveValue('');
+        fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+      const expectedDraft = { ...candidate.gigDraft };
+      if (!isEndDateEnabled) delete expectedDraft.endDate;
+      await waitFor(() =>
+        expect(updateGigCandidateGigDraftMock).toHaveBeenCalledWith(
+          expect.objectContaining({ gigDraft: expectedDraft }),
+        ),
+      );
+    },
+  );
+
+  it('should clear range validation errors when multiple days are disabled', async () => {
+    const candidate = createReviewingGigCandidate();
+    candidate.gigDraft.date = '2026-09-20';
+    renderForm(candidate);
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+    fireEvent.change(screen.getByLabelText('End Date:'), { target: { value: '2026-09-19' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('End Date must be on or after Date.')).toBeVisible();
+    expect(updateGigCandidateGigDraftMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+
+    await waitFor(() =>
+      expect(screen.queryByText('End Date must be on or after Date.')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('should exclude already selected venues when adding another venue', async () => {
+    renderForm(createReviewingGigCandidate());
+
+    await selectOption(/Venue:/, 'Sala Apolo');
+    fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Venue 2' }));
+
+    expect(screen.queryByRole('option', { name: 'Sala Apolo' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: 'Razzmatazz' }));
+    expect(screen.queryByRole('button', { name: 'Add another venue' })).not.toBeInTheDocument();
+  });
+
+  it('should save only the remaining venue when the first row is removed', async () => {
+    const candidate = createReviewingGigCandidate();
+    candidate.gigDraft.venueIds = [SALA_APOLO_VENUE_ID, RAZZMATAZZ_VENUE_ID];
+    updateGigCandidateGigDraftMock.mockResolvedValueOnce({ ...candidate, version: 5 });
+    renderForm(candidate);
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Venue 2' })).toHaveTextContent('Razzmatazz'),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove venue 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(updateGigCandidateGigDraftMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          gigDraft: { ...candidate.gigDraft, venueIds: [RAZZMATAZZ_VENUE_ID] },
+        }),
+      ),
+    );
+  });
+
+  it('should save only selected venues when an additional row is left empty', async () => {
+    const candidate = createReviewingGigCandidate();
+    updateGigCandidateGigDraftMock.mockResolvedValueOnce({ ...candidate, version: 5 });
+    renderForm(candidate);
+
+    await selectOption(/Venue:/, 'Sala Apolo');
+    fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(updateGigCandidateGigDraftMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          gigDraft: { ...candidate.gigDraft, venueIds: [SALA_APOLO_VENUE_ID] },
+        }),
+      ),
+    );
+  });
+
+  it('should dismiss an empty additional venue row when its remove button is clicked', async () => {
+    renderForm(createReviewingGigCandidate());
+    await selectOption(/Venue:/, 'Sala Apolo');
+    fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove venue 2' }));
+
+    expect(screen.queryByRole('combobox', { name: 'Venue 2' })).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Sala Apolo');
+  });
+
+  it.each(['Country', 'Locality'])(
+    'should clear selected venues and unfinished rows when the %s changes',
+    async (fieldName) => {
+      renderForm(createReviewingGigCandidate());
+      await selectOption(/Venue:/, 'Sala Apolo');
+      fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
+
+      await selectOption(new RegExp(fieldName), fieldName === 'Country' ? 'Georgia' : 'Girona');
+
+      expect(screen.queryByRole('combobox', { name: 'Venue 2' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Remove venue 1' })).not.toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent(
+        fieldName === 'Country' ? 'Select a city or area first' : 'Select a venue',
+      );
+    },
+  );
+
+  it('should show a loading failure when venues cannot be loaded', async () => {
+    fetchVenuesMock.mockRejectedValueOnce(new Error('Venue catalog unavailable'));
+
+    renderForm(createReviewingGigCandidate());
+
+    expect(await screen.findByText('Could not load venues.')).toBeVisible();
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
   });
 
   it('should show the original message in edit mode when it is available', () => {
@@ -443,6 +642,7 @@ describe('AdminGigCandidateForm', () => {
       gigDraft: {
         title: 'Looked-up Band',
         date: '2026-09-20',
+        endDate: '2026-09-22',
         ticketsUrl: 'https://tickets.example/looked-up-band',
       },
       locationHint: {
@@ -458,7 +658,9 @@ describe('AdminGigCandidateForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Find info with AI' }));
 
     expect(await screen.findByDisplayValue('Looked-up Band')).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: /Venues/ })).toHaveTextContent('Sala Apolo');
+    expect(screen.getByRole('switch', { name: 'Multi-day event' })).toBeChecked();
+    expect(screen.getByLabelText('End Date:')).toHaveValue('2026-09-22');
+    expect(screen.getByRole('combobox', { name: /Venue:/ })).toHaveTextContent('Sala Apolo');
     expect(
       screen.getByText('AI suggested location: Sala Apolo · Barcelona · es'),
     ).toBeInTheDocument();
