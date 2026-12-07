@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronDown, ChevronUp, Search } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Plus, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { FocusEventHandler, Ref } from 'react';
 
@@ -10,6 +10,12 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { toSearchKey } from '@/lib/search-text';
 import { cn } from '@/lib/utils';
+
+interface SearchableSelectAction {
+  getLabel: (search: string) => string;
+  onSelect: (search: string) => void;
+  isDisabled?: boolean;
+}
 
 interface SearchableSelectBaseProps {
   id: string;
@@ -28,6 +34,7 @@ interface SearchableSelectBaseProps {
   triggerRef?: Ref<HTMLButtonElement>;
   onBlur?: FocusEventHandler<HTMLButtonElement>;
   onOpen?: () => void;
+  action?: SearchableSelectAction;
 }
 
 interface SearchableSingleSelectProps extends SearchableSelectBaseProps {
@@ -62,6 +69,7 @@ function SearchableSelect(props: SearchableSelectProps) {
     triggerRef,
     onBlur,
     onOpen,
+    action,
   } = props;
 
   const [isOpen, setIsOpen] = useState(false);
@@ -164,6 +172,26 @@ function SearchableSelect(props: SearchableSelectProps) {
           }}
         />
       </div>
+      {action ? (
+        <div className={cn('shrink-0 p-1', filteredOptions.length > 0 && 'border-b')}>
+          <button
+            type="button"
+            disabled={action.isDisabled}
+            className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={() => {
+              setIsOpen(false);
+              setSearch('');
+              action.onSelect(search);
+            }}
+          >
+            <Plus
+              className="size-3.5 shrink-0"
+              aria-hidden
+            />
+            <span>{action.getLabel(search)}</span>
+          </button>
+        </div>
+      ) : null}
       <ul
         id={listboxId}
         role="listbox"
@@ -203,7 +231,7 @@ function SearchableSelect(props: SearchableSelectProps) {
             </li>
           );
         })}
-        {filteredOptions.length === 0 ? (
+        {filteredOptions.length === 0 && !action ? (
           <li className="px-2 py-1.5 text-sm text-muted-foreground">{emptyText}</li>
         ) : null}
       </ul>
