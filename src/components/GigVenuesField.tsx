@@ -5,6 +5,7 @@ import type { FocusEventHandler, Ref } from 'react';
 import type { SelectOption } from '@/components/Select';
 import { SearchableSelect } from '@/components/SearchableSelect';
 import type { SearchableSelectAction } from '@/components/SearchableSelect';
+import RequiredIndicator from '@/components/RequiredIndicator';
 import { Button } from '@/components/ui/button';
 import { FieldLabel } from '@/components/ui/field';
 
@@ -15,6 +16,7 @@ interface GigVenuesFieldProps {
   placeholder: string;
   isDisabled: boolean;
   isInvalid: boolean;
+  isRequired?: boolean;
   action?: SearchableSelectAction;
   name?: string;
   triggerRef?: Ref<HTMLButtonElement>;
@@ -30,6 +32,7 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
     placeholder,
     isDisabled,
     isInvalid,
+    isRequired = false,
     action,
     name,
     triggerRef,
@@ -52,6 +55,7 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
         htmlFor={id}
       >
         Venue:
+        {isRequired ? <RequiredIndicator /> : null}
       </FieldLabel>
       <div className="space-y-3">
         {venueIds.map((venueId, index) => {
@@ -85,6 +89,7 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
                 action={action}
                 ariaLabelledBy={labelId}
                 isDisabled={isDisabled}
+                isRequired={isRequired && index === 0}
                 isInvalid={isInvalid}
                 triggerRef={index === 0 ? triggerRef : undefined}
                 onBlur={onBlur}
@@ -104,6 +109,7 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
                   size="icon"
                   className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"
                   aria-label={`Remove venue ${index + 1}`}
+                  disabled={isDisabled}
                   onClick={() => {
                     if (venueId.length > 0) {
                       onValueChange(value.filter((_, venueIndex) => venueIndex !== index));
@@ -127,6 +133,7 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
             type="button"
             variant="ghost"
             className="h-auto justify-start gap-2 px-0 py-1 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
+            disabled={isDisabled}
             onClick={() => setIsAddingVenue(true)}
           >
             <Plus

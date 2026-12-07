@@ -1,9 +1,11 @@
 'use client';
 
-import { Controller, useWatch } from 'react-hook-form';
+import { useState } from 'react';
+import { Controller, useController, useWatch } from 'react-hook-form';
 import type { UseFormReturn } from 'react-hook-form';
 
-import DateInput from '@/components/DateInput';
+import GigDateFields from '@/components/GigDateFields';
+import GigVenuesField from '@/components/GigVenuesField';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import RequiredIndicator from '@/components/RequiredIndicator';
@@ -24,6 +26,13 @@ interface GigFormFieldsProps {
 
 export default function GigFormFields(props: GigFormFieldsProps) {
   const { form, countries, communityOptions, isSubmitting, isLoading } = props;
+
+  // These fields mount after the loaded gig has been applied to the form.
+  const [isEndDateEnabled, setIsEndDateEnabled] = useState(() =>
+    Boolean(form.getValues('endDate')),
+  );
+  const dateField = useController({ control: form.control, name: 'date' });
+  const endDateField = useController({ control: form.control, name: 'endDate' });
 
   // Community changes only reorder Localities; the saved gig location stays unchanged.
   const communityIds = useWatch({ control: form.control, name: 'communityIds' });
@@ -191,89 +200,61 @@ export default function GigFormFields(props: GigFormFieldsProps) {
         />
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
-        <Controller
-          control={form.control}
-          name="date"
-          render={({ field, fieldState }) => (
-            <Field
-              className="min-w-0"
-              data-invalid={fieldState.invalid}
-            >
-              <FieldLabel htmlFor="gig-date">
-                Date:
-                <RequiredIndicator />
-              </FieldLabel>
-              <DateInput
-                {...field}
-                id="gig-date"
-                required
-                clearLabel="Clear Date"
-                onClear={() => field.onChange('')}
-                aria-invalid={fieldState.invalid}
-                value={field.value ?? ''}
-              />
-              <FieldError errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
-
-        <Controller
-          control={form.control}
-          name="endDate"
-          render={({ field, fieldState }) => (
-            <Field
-              className="min-w-0"
-              data-invalid={fieldState.invalid}
-            >
-              <FieldLabel htmlFor="gig-end-date">End Date:</FieldLabel>
-              <DateInput
-                {...field}
-                id="gig-end-date"
-                clearLabel="Clear End Date"
-                onClear={() => field.onChange('')}
-                aria-invalid={fieldState.invalid}
-                value={field.value ?? ''}
-              />
-              <FieldError errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
-      </div>
+      <GigDateFields
+        date={{
+          ...dateField.field,
+          id: 'gig-date',
+          required: true,
+          clearLabel: 'Clear Date',
+          onClear: () => dateField.field.onChange(''),
+        }}
+        endDate={{
+          ...endDateField.field,
+          value: endDateField.field.value ?? '',
+          id: 'gig-end-date',
+          clearLabel: 'Clear End Date',
+          onClear: () => endDateField.field.onChange(''),
+        }}
+        dateError={dateField.fieldState.error}
+        endDateError={endDateField.fieldState.error}
+        multipleDaysId="gig-multiple-days"
+        isEndDateEnabled={isEndDateEnabled}
+        onEndDateToggle={async (isEnabled) => {
+          setIsEndDateEnabled(isEnabled);
+          if (!isEnabled) {
+            const hasDateErrors =
+              form.getFieldState('date').invalid || form.getFieldState('endDate').invalid;
+            form.setValue('endDate', '', { shouldDirty: true });
+            if (hasDateErrors) {
+              await form.trigger(['date', 'endDate']);
+            }
+          }
+        }}
+      />
 
       <Controller
         control={form.control}
         name="venueIds"
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
-            <FieldLabel
-              id="gig-venues-label"
-              htmlFor="gig-venues"
-            >
-              Venues:
-              <RequiredIndicator />
-            </FieldLabel>
-            <SearchableSelect
+            <GigVenuesField
+              key={localityId}
               id="gig-venues"
               name={field.name}
-              selectionMode="multiple"
               value={field.value}
               options={venueOptions}
               placeholder={
                 localityId.length === 0
-                  ? 'Select a locality first'
+                  ? 'Select a city or area first'
                   : venuesQuery.isPending
                     ? 'Loading venues…'
-                    : 'Select venues'
+                    : 'Select a venue'
               }
-              searchPlaceholder="Search venues"
-              emptyText="No venues found."
               action={{
                 getLabel: (search) =>
                   search.trim().length > 0 ? `Add venue "${search.trim()}"` : 'Add venue',
                 onSelect: () => undefined,
               }}
-              ariaLabelledBy="gig-venues-label"
               isDisabled={
                 isSubmitting ||
                 Boolean(isLoading) ||

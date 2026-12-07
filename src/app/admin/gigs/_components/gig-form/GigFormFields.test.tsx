@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
 
 import GigFormFields from '@/app/admin/gigs/_components/gig-form/GigFormFields';
-import { defaultGigFormValues } from '@/app/admin/gigs/_lib/gig-form.shared';
+import { defaultGigFormValues, gigFormSchema } from '@/app/admin/gigs/_lib/gig-form.shared';
 import type { GigFormValues } from '@/app/admin/gigs/_lib/gig-form.shared';
 import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import type {
@@ -12,6 +13,7 @@ import type {
   fetchAdminVenues,
 } from '@/app/admin/locations/_lib/admin-locations-api';
 import { createQueryClientWrapper, createTestQueryClient } from '@/test/react-query-client';
+import { stubResizeObserver } from '@/test/moderator-telegram-session-mock';
 
 const { fetchLocalitiesMock, fetchVenuesMock } = vi.hoisted(() => ({
   fetchLocalitiesMock: vi.fn<typeof fetchAdminLocalities>(),
@@ -25,6 +27,13 @@ vi.mock('@/app/admin/locations/_lib/admin-locations-api', () => ({
 
 const BARCELONA_LOCALITY_ID = '507f1f77bcf86cd799439011';
 const RAZZMATAZZ_VENUE_ID = '507f1f77bcf86cd799439012';
+const SALA_APOLO_VENUE_ID = '507f1f77bcf86cd799439013';
+const submitMock = vi.fn<(values: GigFormValues) => void>();
+const validValues: Partial<GigFormValues> = {
+  title: 'Band',
+  date: '2026-09-20',
+  ticketsUrl: 'https://tickets.example/gig',
+};
 
 const communityOptions: CommunityGeographyOption[] = [
   {
@@ -54,12 +63,14 @@ const communityOptions: CommunityGeographyOption[] = [
 
 interface GigFormFieldsTestSubjectProps {
   initialValues?: Partial<GigFormValues>;
+  isSubmitting?: boolean;
 }
 
 function GigFormFieldsTestSubject(props: GigFormFieldsTestSubjectProps) {
-  const { initialValues } = props;
+  const { initialValues, isSubmitting = false } = props;
 
   const form = useForm<GigFormValues>({
+    resolver: zodResolver(gigFormSchema),
     defaultValues: {
       ...defaultGigFormValues,
       communityIds: ['community-id'],
@@ -71,24 +82,36 @@ function GigFormFieldsTestSubject(props: GigFormFieldsTestSubjectProps) {
   });
 
   return (
-    <GigFormFields
-      form={form}
-      countries={[
-        { iso: 'ES', name: 'Spain' },
-        { iso: 'FR', name: 'France' },
-        { iso: 'GE', name: 'Georgia' },
-      ]}
-      communityOptions={communityOptions}
-      isSubmitting={false}
-    />
+    <form
+      noValidate
+      onSubmit={form.handleSubmit((values) => submitMock(values))}
+    >
+      <GigFormFields
+        form={form}
+        countries={[
+          { iso: 'ES', name: 'Spain' },
+          { iso: 'FR', name: 'France' },
+          { iso: 'GE', name: 'Georgia' },
+        ]}
+        communityOptions={communityOptions}
+        isSubmitting={isSubmitting}
+      />
+      <button type="submit">Save</button>
+    </form>
   );
 }
 
-function renderFields(initialValues?: Partial<GigFormValues>) {
+function renderFields(initialValues?: Partial<GigFormValues>, isSubmitting = false) {
   const queryClient = createTestQueryClient();
-  return render(<GigFormFieldsTestSubject initialValues={initialValues} />, {
-    wrapper: createQueryClientWrapper(queryClient),
-  });
+  return render(
+    <GigFormFieldsTestSubject
+      initialValues={initialValues}
+      isSubmitting={isSubmitting}
+    />,
+    {
+      wrapper: createQueryClientWrapper(queryClient),
+    },
+  );
 }
 
 async function selectOption(selectName: RegExp, optionName: string): Promise<void> {
@@ -101,6 +124,102 @@ async function selectOption(selectName: RegExp, optionName: string): Promise<voi
 }
 
 describe('GigFormFields', () => {
+  it('should hide the end date when the saved gig has no end date', () => {
+    renderFields({ endDate: '' });
+
+    expect(screen.getByRole('switch', { name: 'Multi-day event' })).not.toBeChecked();
+    expect(screen.queryByLabelText('End Date:')).not.toBeInTheDocument();
+  });
+
+  it('should omit the saved end date when multiple days are disabled before saving', async () => {
+    renderFields({ ...validValues, endDate: '2026-09-22' });
+    const toggle = screen.getByRole('switch', { name: 'Multi-day event' });
+
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
+    expect(screen.getByLabelText('End Date:')).toHaveValue('');
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(submitMock).toHaveBeenCalledWith(
+        expect.objectContaining({ date: '2026-09-20', endDate: undefined }),
+      ),
+    );
+  });
+
+  it('should leave an untouched date without errors when multiple days are toggled repeatedly', async () => {
+    renderFields();
+    const toggle = screen.getByRole('switch', { name: 'Multi-day event' });
+
+    for (const isEnabled of [true, false, true, false]) {
+      await act(() => {
+        fireEvent.click(toggle);
+      });
+
+      expect(toggle).toHaveAttribute('aria-checked', String(isEnabled));
+      expect(screen.queryByText('Date must be in YYYY-MM-DD format.')).not.toBeInTheDocument();
+    }
+  });
+
+  it.each<'date' | 'venueIds' | 'ticketsUrl'>(['date', 'venueIds', 'ticketsUrl'])(
+    'should reject saving when the required %s field is empty',
+    async (fieldName) => {
+      const values = { ...validValues };
+      if (fieldName === 'venueIds') values.venueIds = [];
+      else values[fieldName] = '';
+      renderFields(values);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(await screen.findByRole('alert')).toBeVisible();
+      expect(submitMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('should save separate venue selections without offering the already selected venue again', async () => {
+    renderFields(validValues);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add another venue' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Venue 2' }));
+    expect(screen.queryByRole('option', { name: 'Razzmatazz' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('option', { name: 'Sala Apolo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(submitMock).toHaveBeenCalledWith(
+        expect.objectContaining({ venueIds: [RAZZMATAZZ_VENUE_ID, SALA_APOLO_VENUE_ID] }),
+      ),
+    );
+  });
+
+  it('should reset the unfinished venue row when the locality changes', async () => {
+    renderFields();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add another venue' }));
+
+    await selectOption(/Locality/, 'Girona');
+
+    expect(screen.queryByRole('combobox', { name: 'Venue 2' })).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Select a venue');
+    expect(screen.queryByRole('button', { name: 'Remove venue 1' })).not.toBeInTheDocument();
+  });
+
+  it('should keep dates and the multi-day toggle editable when the gig is being saved', () => {
+    renderFields({ ...validValues, endDate: '2026-09-22' }, true);
+
+    expect(screen.getByRole('switch', { name: 'Multi-day event' })).not.toBeDisabled();
+    expect(screen.getByLabelText('Date:*')).not.toBeDisabled();
+    expect(screen.getByLabelText('End Date:')).not.toBeDisabled();
+  });
+
+  it('should disable venue changes when the gig is being saved', async () => {
+    renderFields({ ...validValues, endDate: '2026-09-22' }, true);
+
+    expect(await screen.findByRole('button', { name: 'Add another venue' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Remove venue 1' })).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toBeDisabled();
+  });
+
   it('should combine coverage when another Community is selected', async () => {
     renderFields({ venueIds: [] });
     await selectOption(/Communities/, 'Madrid');
@@ -125,7 +244,7 @@ describe('GigFormFields', () => {
     expect(screen.getByRole('combobox', { name: /Communities/ })).toHaveTextContent('Tbilisi');
     expect(screen.getByRole('combobox', { name: /Country/ })).toHaveTextContent('Spain');
     expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Barcelona');
-    expect(screen.getByRole('combobox', { name: /Venues/ })).toHaveTextContent('Razzmatazz');
+    expect(screen.getByRole('combobox', { name: /Venue:/ })).toHaveTextContent('Razzmatazz');
     expect(screen.getByLabelText('Title:*')).toHaveValue('Band');
   });
 
@@ -154,7 +273,7 @@ describe('GigFormFields', () => {
       'Barcelona',
     ]);
     expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Barcelona');
-    expect(screen.getByRole('combobox', { name: /Venues/ })).toHaveTextContent('Razzmatazz');
+    expect(screen.getByRole('combobox', { name: /Venue:/ })).toHaveTextContent('Razzmatazz');
   });
 
   it('should preserve the saved location when all Communities are cleared and another is selected', async () => {
@@ -165,20 +284,21 @@ describe('GigFormFields', () => {
 
     expect(screen.getByRole('combobox', { name: /Country/ })).toHaveTextContent('Spain');
     expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Barcelona');
-    expect(screen.getByRole('combobox', { name: /Venues/ })).toHaveTextContent('Razzmatazz');
+    expect(screen.getByRole('combobox', { name: /Venue:/ })).toHaveTextContent('Razzmatazz');
   });
 
   it('should preserve selected Venues when the primary Community changes', async () => {
     renderFields({ venueIds: [] });
-    await selectOption(/Venues/, 'Razzmatazz');
+    await selectOption(/Venue:/, 'Razzmatazz');
     await selectOption(/Communities/, 'Tbilisi');
     await selectOption(/Communities/, 'Barcelona');
-    expect(screen.getByRole('combobox', { name: /Venues/ })).toHaveTextContent('Razzmatazz');
+    expect(screen.getByRole('combobox', { name: /Venue:/ })).toHaveTextContent('Razzmatazz');
     expect(screen.getByRole('combobox', { name: /Country/ })).toHaveTextContent('Spain');
   });
 
   beforeEach(() => {
     vi.clearAllMocks();
+    stubResizeObserver();
     fetchLocalitiesMock.mockResolvedValue([
       {
         id: BARCELONA_LOCALITY_ID,
@@ -204,7 +324,18 @@ describe('GigFormFields', () => {
         aliases: [],
         isActive: true,
       },
+      {
+        id: SALA_APOLO_VENUE_ID,
+        localityId: BARCELONA_LOCALITY_ID,
+        name: 'Sala Apolo',
+        aliases: [],
+        isActive: true,
+      },
     ]);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('should display catalog assignments', async () => {
@@ -214,7 +345,7 @@ describe('GigFormFields', () => {
     expect(screen.getByRole('combobox', { name: 'Country:' })).toHaveTextContent('Spain');
     await waitFor(() => {
       expect(screen.getByRole('combobox', { name: 'Locality:' })).toHaveTextContent('Barcelona');
-      expect(screen.getByRole('combobox', { name: 'Venues:' })).toHaveTextContent('Razzmatazz');
+      expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Razzmatazz');
     });
   });
 
@@ -232,8 +363,9 @@ describe('GigFormFields', () => {
     expect(screen.getByLabelText('Country:*')).toBeRequired();
     expect(screen.getByLabelText('Locality:*')).toBeRequired();
     expect(screen.getByLabelText('Date:*')).toBeRequired();
-    expect(screen.getByLabelText('Venues:*')).toBeRequired();
+    expect(screen.getByLabelText('Venue:*')).toBeRequired();
     expect(screen.getByLabelText('Tickets URL:*')).toBeRequired();
+    fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
     expect(screen.getByLabelText('End Date:')).not.toBeRequired();
   });
 
@@ -251,15 +383,18 @@ describe('GigFormFields', () => {
     expect(countrySelect).toHaveTextContent('France');
   });
 
-  it('should stack date fields on mobile and align them horizontally on larger screens', () => {
-    renderFields();
+  it('should align both dates horizontally when the saved gig has an end date', () => {
+    renderFields({ date: '2026-09-20', endDate: '2026-09-22' });
 
     const dateInput = screen.getByLabelText('Date:*');
     const dateField = dateInput.closest('[data-slot="field"]');
     const endDateField = screen.getByLabelText('End Date:').closest('[data-slot="field"]');
 
     expect(dateField?.parentElement).toBe(endDateField?.parentElement);
-    expect(dateField?.parentElement).toHaveClass('grid-cols-1', 'sm:grid-cols-2');
+    expect(screen.getByRole('switch', { name: 'Multi-day event' })).toBeChecked();
+    expect(dateInput).toHaveValue('2026-09-20');
+    expect(screen.getByLabelText('End Date:')).toHaveValue('2026-09-22');
+    expect(dateField?.parentElement).toHaveClass('grid-cols-2');
     expect(dateInput.closest('[data-slot="date-input-frame"]')).toHaveClass(
       'h-9',
       'max-w-full',
