@@ -21,7 +21,7 @@ export default async function AdminGigFormPage(props: AdminGigFormPageProps) {
   );
 
   return (
-    <div className="mx-auto -mb-4 flex h-[calc(100dvh-var(--header-h)-1rem)] min-h-0 w-full flex-col sm:mb-0 sm:h-[calc(100dvh-var(--header-h)-2rem)] sm:max-w-md lg:h-[calc(100dvh-var(--header-h)-3rem)]">
+    <div className="mx-auto -mb-4 flex h-[calc(100dvh-var(--header-h)-1rem)] min-h-0 w-full flex-col gap-4 sm:mb-0 sm:h-[calc(100dvh-var(--header-h)-2rem)] sm:max-w-md lg:h-[calc(100dvh-var(--header-h)-3rem)]">
       <AdminGigDetailBackLink />
       {/* TODO: create admin gig form context to prevent prop drilling? */}
       <EditGigFormClient
