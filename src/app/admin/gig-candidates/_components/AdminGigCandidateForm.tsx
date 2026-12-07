@@ -347,7 +347,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
       >
         <div
           data-slot="gig-form-scroll"
-          className="min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable_both-edges]"
+          className="relative min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable_both-edges]"
         >
           <CardHeader className="px-6 sm:px-2">
             <CardTitle id="gig-candidate-heading">

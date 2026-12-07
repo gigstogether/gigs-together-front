@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import postcss from 'postcss';
+import tailwindcss from 'tailwindcss';
 
 import type {
   createAdminGigCandidate,
@@ -136,6 +138,38 @@ async function selectOption(selectName: RegExp, optionName: string): Promise<voi
 }
 
 describe('AdminGigCandidateForm', () => {
+  it('should contain the native switch input in the scroll area when editing a candidate', async () => {
+    renderForm(createReviewingGigCandidate());
+    const scrollArea = screen.getByRole('switch').closest('[data-slot="gig-form-scroll"]');
+    const nativeInput = screen.getByRole('checkbox', { hidden: true });
+    // JSDOM has no layout engine; compile position utilities to verify the containing block.
+    const { css } = await postcss([
+      tailwindcss({
+        content: [{ raw: document.body.innerHTML, extension: 'html' }],
+        corePlugins: ['position'],
+      }),
+    ]).process('@tailwind utilities;', { from: undefined });
+    const stylesheet = document.createElement('style');
+    stylesheet.textContent = css;
+    document.head.append(stylesheet);
+
+    try {
+      let containingBlock = nativeInput.parentElement;
+      while (
+        containingBlock !== null &&
+        !['relative', 'absolute', 'fixed', 'sticky'].includes(
+          getComputedStyle(containingBlock).position,
+        )
+      ) {
+        containingBlock = containingBlock.parentElement;
+      }
+
+      expect(containingBlock).toBe(scrollArea);
+    } finally {
+      stylesheet.remove();
+    }
+  });
+
   it.each([undefined, createReviewingGigCandidate()])(
     'should keep the submit button outside the scroll area when rendering %s',
     (gigCandidate) => {
