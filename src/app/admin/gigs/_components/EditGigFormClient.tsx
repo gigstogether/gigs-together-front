@@ -89,16 +89,19 @@ export default function EditGigFormClient(props: EditGigFormClientProps) {
   }
 
   return (
-    <>
+    <Card className="-mx-4 flex min-h-0 max-h-full w-[calc(100%+2rem)] flex-col rounded-none border-0 shadow-[0_-4px_6px_-4px_rgb(0_0_0_/_0.15)] sm:mx-auto sm:w-full sm:max-w-md sm:rounded-xl sm:shadow">
       {!isPrefilled ? (
-        <Card className="w-full max-w-md m-auto border-0">
-          <CardHeader>
+        <div
+          data-slot="gig-form-scroll"
+          className="min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain rounded-[inherit] [scrollbar-gutter:stable_both-edges]"
+        >
+          <CardHeader className="px-6 sm:px-2">
             <CardTitle>Edit gig</CardTitle>
             <CardDescription>
               {loadGigError ? `Error: ${loadGigError}` : isLoadingGig ? 'Loading…' : 'Loading…'}
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-6 px-6 sm:px-2">
             {loadGigError ? (
               <Button
                 type="button"
@@ -111,17 +114,21 @@ export default function EditGigFormClient(props: EditGigFormClientProps) {
               </Button>
             ) : null}
           </CardContent>
-        </Card>
+        </div>
       ) : (
-        <Card className="w-full max-w-md m-auto border-0">
-          <CardHeader>
-            <CardTitle>Edit gig</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form
-              onSubmit={form.handleSubmit(onSubmit)}
-              className="space-y-6"
-            >
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          aria-labelledby="edit-gig-heading"
+          className="flex min-h-0 flex-col overflow-clip rounded-[inherit]"
+        >
+          <div
+            data-slot="gig-form-scroll"
+            className="min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable_both-edges]"
+          >
+            <CardHeader className="px-6 sm:px-2">
+              <CardTitle id="edit-gig-heading">Edit gig</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6 px-6 sm:px-2">
               <GigFormFields
                 form={form}
                 countries={countries}
@@ -140,18 +147,22 @@ export default function EditGigFormClient(props: EditGigFormClientProps) {
                 posterFileInputRef={posterFileInputRef}
                 existingPosterUrl={existingPosterUrl}
               />
-
-              <Button
-                type="submit"
-                disabled={isSubmitting || isLoadingGig || !gigPublicId}
-                style={{ width: '100%' }}
-              >
-                {isSubmitting ? 'Submitting...' : 'Save changes'}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </div>
+          <div
+            data-slot="gig-form-footer"
+            className="shrink-0 overflow-hidden border-t bg-card px-6 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] [scrollbar-gutter:stable_both-edges] sm:px-2"
+          >
+            <Button
+              type="submit"
+              disabled={isSubmitting || isLoadingGig || !gigPublicId}
+              className="w-full"
+            >
+              {isSubmitting ? 'Submitting...' : 'Save changes'}
+            </Button>
+          </div>
+        </form>
       )}
-    </>
+    </Card>
   );
 }
