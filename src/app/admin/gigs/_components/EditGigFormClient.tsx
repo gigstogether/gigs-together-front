@@ -138,6 +138,7 @@ export default function EditGigFormClient(props: EditGigFormClientProps) {
               />
 
               <PosterField
+                isDisabled={isSubmitting || isLoadingGig}
                 variant="edit"
                 posterFile={posterFile}
                 onPosterFileChange={setPosterFile}

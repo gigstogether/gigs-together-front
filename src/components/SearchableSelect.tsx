@@ -74,6 +74,10 @@ function SearchableSelect(props: SearchableSelectProps) {
 
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
+  if (isDisabled && isOpen) {
+    setIsOpen(false);
+    setSearch('');
+  }
   const normalizedSearch = toSearchKey(search);
   const filteredOptions = useMemo(() => {
     if (normalizedSearch.length === 0) {
@@ -96,7 +100,7 @@ function SearchableSelect(props: SearchableSelectProps) {
     .map((option) => option.label);
 
   const handleSelect = (option: SelectOption) => {
-    if (option.isDisabled) {
+    if (isDisabled || option.isDisabled) {
       return;
     }
 

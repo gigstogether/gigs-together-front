@@ -18,6 +18,7 @@ interface GigDateFieldsProps {
   endDateError?: FormFieldError;
   multipleDaysId: string;
   isEndDateEnabled: boolean;
+  isDisabled?: boolean;
   onEndDateToggle: (isEnabled: boolean) => void;
 }
 
@@ -29,6 +30,7 @@ export default function GigDateFields(props: GigDateFieldsProps) {
     endDateError,
     multipleDaysId,
     isEndDateEnabled,
+    isDisabled = false,
     onEndDateToggle,
   } = props;
 
@@ -47,6 +49,7 @@ export default function GigDateFields(props: GigDateFieldsProps) {
           </FieldLabel>
           <DateInput
             {...date}
+            disabled={isDisabled || date.disabled}
             aria-labelledby={`${date.id}-label`}
             aria-invalid={dateError !== undefined}
           />
@@ -65,6 +68,7 @@ export default function GigDateFields(props: GigDateFieldsProps) {
             </FieldLabel>
             <DateInput
               {...endDate}
+              disabled={isDisabled || endDate.disabled}
               aria-labelledby={`${endDate.id}-label`}
               aria-invalid={endDateError !== undefined}
             />
@@ -82,6 +86,7 @@ export default function GigDateFields(props: GigDateFieldsProps) {
         <Switch
           id={multipleDaysId}
           checked={isEndDateEnabled}
+          disabled={isDisabled}
           onCheckedChange={onEndDateToggle}
         />
       </div>

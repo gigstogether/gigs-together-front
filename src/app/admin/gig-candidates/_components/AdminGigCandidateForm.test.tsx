@@ -138,6 +138,72 @@ async function selectOption(selectName: RegExp, optionName: string): Promise<voi
 }
 
 describe('AdminGigCandidateForm', () => {
+  it.each(['create', 'edit'])(
+    'should disable every editable field during saving and restore the draft after failure in %s mode',
+    async (mode) => {
+      let rejectSaving: ((e: Error) => void) | undefined;
+      const request = new Promise<AdminGigCandidate>((_, reject) => {
+        rejectSaving = reject;
+      });
+      if (mode === 'create') createGigCandidateMock.mockReturnValueOnce(request);
+      else updateGigCandidateGigDraftMock.mockReturnValueOnce(request);
+      renderForm(mode === 'edit' ? createReviewingGigCandidate() : undefined);
+      fireEvent.change(screen.getByLabelText(/Title:/), { target: { value: 'Unsaved band' } });
+      fireEvent.change(screen.getByLabelText(/Date:/), { target: { value: '2026-09-20' } });
+      fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+      fireEvent.change(screen.getByLabelText('End Date:'), { target: { value: '2026-09-21' } });
+      fireEvent.change(screen.getByLabelText('Tickets URL:'), {
+        target: { value: 'https://tickets.example/gig' },
+      });
+      fireEvent.change(screen.getByLabelText('Poster URL'), {
+        target: { value: 'https://images.example/poster.jpg' },
+      });
+      await selectOption(/Venue:/, 'Sala Apolo');
+
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: mode === 'create' ? 'Create Gig Candidate' : 'Save changes',
+        }),
+      );
+
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled());
+      expect(screen.getByLabelText(/Title:/)).toBeDisabled();
+      expect(screen.getByLabelText(/^Date:/)).toBeDisabled();
+      expect(screen.getByLabelText('End Date:')).toBeDisabled();
+      expect(screen.getByLabelText('Tickets URL:')).toBeDisabled();
+      expect(screen.getByLabelText('Poster:')).toBeDisabled();
+      expect(screen.getByLabelText('Poster URL')).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
+      expect(screen.getByRole('switch', { name: 'Multi-day event' })).toBeDisabled();
+      expect(screen.queryByRole('button', { name: 'Clear Date' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Clear End Date' })).not.toBeInTheDocument();
+      for (const select of screen.getAllByRole('combobox')) expect(select).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Remove venue 1' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Add another venue' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Find info with AI' })).toBeDisabled();
+
+      act(() => {
+        if (rejectSaving === undefined) throw new Error('Saving must have started');
+        rejectSaving(new Error('Save failed'));
+      });
+
+      await waitFor(() => expect(screen.getByLabelText(/Title:/)).toBeEnabled());
+      expect(screen.getByLabelText(/Title:/)).toHaveValue('Unsaved band');
+      expect(screen.getByLabelText('End Date:')).toHaveValue('2026-09-21');
+      expect(screen.getByLabelText('Poster URL')).toHaveValue('https://images.example/poster.jpg');
+      expect(screen.getByLabelText('Poster:')).toBeEnabled();
+      expect(screen.getByLabelText('Poster URL')).toBeEnabled();
+      expect(screen.getByLabelText(/^Date:/)).toBeEnabled();
+      expect(screen.getByLabelText('End Date:')).toBeEnabled();
+      expect(screen.getByLabelText('Tickets URL:')).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Clear' })).toBeEnabled();
+      expect(screen.getByRole('switch', { name: 'Multi-day event' })).toBeEnabled();
+      for (const select of screen.getAllByRole('combobox')) expect(select).toBeEnabled();
+      expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Sala Apolo');
+      expect(pushMock).not.toHaveBeenCalled();
+    },
+  );
+
   it('should contain the native switch input in the scroll area when editing a candidate', async () => {
     renderForm(createReviewingGigCandidate());
     const scrollArea = screen.getByRole('switch').closest('[data-slot="gig-form-scroll"]');

@@ -27,6 +27,8 @@ interface GigFormFieldsProps {
 export default function GigFormFields(props: GigFormFieldsProps) {
   const { form, countries, communityOptions, isSubmitting, isLoading } = props;
 
+  const isDisabled = isSubmitting || Boolean(isLoading);
+
   // These fields mount after the loaded gig has been applied to the form.
   const [isEndDateEnabled, setIsEndDateEnabled] = useState(() =>
     Boolean(form.getValues('endDate')),
@@ -65,6 +67,7 @@ export default function GigFormFields(props: GigFormFieldsProps) {
             <Input
               {...field}
               id="gig-title"
+              disabled={isDisabled}
               required
               maxLength={GIG_TITLE_MAX_LENGTH}
               aria-invalid={fieldState.invalid}
@@ -99,7 +102,7 @@ export default function GigFormFields(props: GigFormFieldsProps) {
               emptyText="No communities found."
               ariaLabelledBy="gig-communities-label"
               isRequired
-              isDisabled={isSubmitting || Boolean(isLoading)}
+              isDisabled={isDisabled}
               isInvalid={fieldState.invalid}
               triggerRef={field.ref}
               onBlur={field.onBlur}
@@ -133,7 +136,7 @@ export default function GigFormFields(props: GigFormFieldsProps) {
                 emptyText="No countries found."
                 ariaLabelledBy="gig-country-label"
                 isRequired
-                isDisabled={isSubmitting || Boolean(isLoading)}
+                isDisabled={isDisabled}
                 isInvalid={fieldState.invalid}
                 triggerRef={field.ref}
                 onBlur={field.onBlur}
@@ -175,12 +178,7 @@ export default function GigFormFields(props: GigFormFieldsProps) {
                   onSelect: () => undefined,
                 }}
                 ariaLabelledBy="gig-locality-label"
-                isDisabled={
-                  isSubmitting ||
-                  Boolean(isLoading) ||
-                  countryIso.length === 0 ||
-                  localitiesQuery.isPending
-                }
+                isDisabled={isDisabled || countryIso.length === 0 || localitiesQuery.isPending}
                 isRequired
                 isInvalid={fieldState.invalid || localitiesQuery.isError}
                 triggerRef={field.ref}
@@ -201,6 +199,7 @@ export default function GigFormFields(props: GigFormFieldsProps) {
       </div>
 
       <GigDateFields
+        isDisabled={isDisabled}
         date={{
           ...dateField.field,
           id: 'gig-date',
@@ -255,12 +254,7 @@ export default function GigFormFields(props: GigFormFieldsProps) {
                   search.trim().length > 0 ? `Add venue "${search.trim()}"` : 'Add venue',
                 onSelect: () => undefined,
               }}
-              isDisabled={
-                isSubmitting ||
-                Boolean(isLoading) ||
-                localityId.length === 0 ||
-                venuesQuery.isPending
-              }
+              isDisabled={isDisabled || localityId.length === 0 || venuesQuery.isPending}
               isRequired
               isInvalid={fieldState.invalid || venuesQuery.isError}
               triggerRef={field.ref}
@@ -287,6 +281,7 @@ export default function GigFormFields(props: GigFormFieldsProps) {
             <Input
               {...field}
               id="gig-tickets-url"
+              disabled={isDisabled}
               required
               aria-invalid={fieldState.invalid}
               placeholder="e.g. https://www.ticketmaster.es/event/..."

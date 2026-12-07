@@ -124,6 +124,45 @@ async function selectOption(selectName: RegExp, optionName: string): Promise<voi
 }
 
 describe('GigFormFields', () => {
+  it('should disable every editable field while saving and enable them again afterwards', async () => {
+    const initialValues = { ...validValues, endDate: '2026-09-21' };
+    const { rerender } = renderFields(initialValues, true);
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: /Venue:/ })).toHaveTextContent('Razzmatazz'),
+    );
+
+    expect(screen.getByLabelText('Title:*')).toBeDisabled();
+    expect(screen.getByLabelText('Date:*')).toBeDisabled();
+    expect(screen.getByLabelText('End Date:')).toBeDisabled();
+    expect(screen.getByLabelText('Tickets URL:*')).toBeDisabled();
+    expect(screen.getByRole('switch', { name: 'Multi-day event' })).toBeDisabled();
+    for (const select of screen.getAllByRole('combobox')) expect(select).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Clear Date' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear End Date' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove venue 1' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add another venue' })).toBeDisabled();
+
+    rerender(
+      <GigFormFieldsTestSubject
+        initialValues={initialValues}
+        isSubmitting={false}
+      />,
+    );
+
+    expect(screen.getByLabelText('Title:*')).toBeEnabled();
+    expect(screen.getByLabelText('Date:*')).toBeEnabled();
+    expect(screen.getByLabelText('End Date:')).toBeEnabled();
+    expect(screen.getByLabelText('Tickets URL:*')).toBeEnabled();
+    expect(screen.getByRole('switch', { name: 'Multi-day event' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Clear Date' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Clear End Date' })).toBeEnabled();
+    for (const select of screen.getAllByRole('combobox')) expect(select).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Remove venue 1' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Add another venue' })).toBeEnabled();
+    expect(screen.getByLabelText('Title:*')).toHaveValue('Band');
+    expect(screen.getByLabelText('End Date:')).toHaveValue('2026-09-21');
+  });
+
   it('should hide the end date when the saved gig has no end date', () => {
     renderFields({ endDate: '' });
 
@@ -204,12 +243,12 @@ describe('GigFormFields', () => {
     expect(screen.queryByRole('button', { name: 'Remove venue 1' })).not.toBeInTheDocument();
   });
 
-  it('should keep dates and the multi-day toggle editable when the gig is being saved', () => {
+  it('should disable dates and the multi-day toggle when the gig is being saved', () => {
     renderFields({ ...validValues, endDate: '2026-09-22' }, true);
 
-    expect(screen.getByRole('switch', { name: 'Multi-day event' })).not.toBeDisabled();
-    expect(screen.getByLabelText('Date:*')).not.toBeDisabled();
-    expect(screen.getByLabelText('End Date:')).not.toBeDisabled();
+    expect(screen.getByRole('switch', { name: 'Multi-day event' })).toBeDisabled();
+    expect(screen.getByLabelText('Date:*')).toBeDisabled();
+    expect(screen.getByLabelText('End Date:')).toBeDisabled();
   });
 
   it('should disable venue changes when the gig is being saved', async () => {

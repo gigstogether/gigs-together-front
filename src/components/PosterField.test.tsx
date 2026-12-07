@@ -13,24 +13,32 @@ vi.mock('@/hooks/use-toast', () => ({
 interface RenderPosterFieldResult {
   onPosterFileChange: ReturnType<typeof vi.fn>;
   onPosterUrlChange: ReturnType<typeof vi.fn>;
+  onClearPoster: ReturnType<typeof vi.fn>;
 }
 
-function renderPosterField(): RenderPosterFieldResult {
+interface RenderPosterFieldParams {
+  isDisabled?: boolean;
+  posterUrl?: string;
+}
+
+function renderPosterField(params: RenderPosterFieldParams = {}): RenderPosterFieldResult {
   const onPosterFileChange = vi.fn();
   const onPosterUrlChange = vi.fn();
+  const onClearPoster = vi.fn();
 
   render(
     <PosterField
       posterFile={null}
       onPosterFileChange={onPosterFileChange}
-      posterUrl=""
+      posterUrl={params.posterUrl ?? ''}
       onPosterUrlChange={onPosterUrlChange}
-      onClearPoster={vi.fn()}
+      onClearPoster={onClearPoster}
+      isDisabled={params.isDisabled}
       posterFileInputRef={createRef<HTMLInputElement>()}
     />,
   );
 
-  return { onPosterFileChange, onPosterUrlChange };
+  return { onPosterFileChange, onPosterUrlChange, onClearPoster };
 }
 
 type PosterFileSource = 'file picker' | 'clipboard';
@@ -53,6 +61,28 @@ function providePosterFile(file: File, source: PosterFileSource): void {
 }
 
 describe('PosterField', () => {
+  it('should prevent changing or clearing the poster when the field is disabled', () => {
+    const { onPosterFileChange, onPosterUrlChange, onClearPoster } = renderPosterField({
+      isDisabled: true,
+      posterUrl: 'https://images.example/poster.jpg',
+    });
+    const file = new File(['png'], 'poster.png', { type: 'image/png' });
+
+    providePosterFile(file, 'file picker');
+    providePosterFile(file, 'clipboard');
+    fireEvent.change(screen.getByLabelText('Poster URL'), {
+      target: { value: 'https://images.example/other.jpg' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+
+    expect(screen.getByLabelText('Poster:')).toBeDisabled();
+    expect(screen.getByLabelText('Poster URL')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
+    expect(onPosterFileChange).not.toHaveBeenCalled();
+    expect(onPosterUrlChange).not.toHaveBeenCalled();
+    expect(onClearPoster).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
   });

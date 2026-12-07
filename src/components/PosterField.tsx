@@ -44,6 +44,7 @@ interface PosterFieldProps {
   existingPosterUrl?: string;
   variant?: 'create' | 'edit';
   isUrlInputEnabled?: boolean;
+  isDisabled?: boolean;
 }
 
 export default function PosterField(props: PosterFieldProps) {
@@ -57,6 +58,7 @@ export default function PosterField(props: PosterFieldProps) {
     existingPosterUrl,
     variant,
     isUrlInputEnabled = true,
+    isDisabled = false,
   } = props;
 
   const isEdit = variant === 'edit';
@@ -113,6 +115,8 @@ export default function PosterField(props: PosterFieldProps) {
   }
 
   function handlePaste(event: ClipboardEvent<HTMLDivElement | HTMLInputElement>) {
+    if (isDisabled) return;
+
     const items = event.clipboardData?.items;
     if (!items) {
       return;
@@ -142,6 +146,8 @@ export default function PosterField(props: PosterFieldProps) {
   }
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    if (isDisabled) return;
+
     const file = event.target.files?.[0] ?? null;
     if (file && rejectInvalidPosterFile(file)) {
       return;
@@ -174,6 +180,7 @@ export default function PosterField(props: PosterFieldProps) {
             id="poster-file"
             ref={posterFileInputRef}
             type="file"
+            disabled={isDisabled}
             accept={POSTER_FILE_ACCEPT}
             aria-labelledby="poster-file-label"
             onChange={handleFileChange}
@@ -182,7 +189,7 @@ export default function PosterField(props: PosterFieldProps) {
             type="button"
             variant="secondary"
             onClick={onClearPoster}
-            disabled={!isPosterSelected}
+            disabled={isDisabled || !isPosterSelected}
           >
             Clear
           </Button>
@@ -193,10 +200,13 @@ export default function PosterField(props: PosterFieldProps) {
           <Input
             id="poster-url"
             type="url"
+            disabled={isDisabled}
             placeholder="Or paste poster URL or image (Ctrl+V)"
             value={posterUrl ?? ''}
             aria-label="Poster URL"
             onChange={(event) => {
+              if (isDisabled) return;
+
               const nextValue = event.target.value;
               onPosterUrlChange(nextValue);
               if (nextValue.trim()) {

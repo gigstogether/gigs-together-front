@@ -77,6 +77,44 @@ function renderActionSelect(params: ActionSelectTestParams = {}) {
 }
 
 describe('SearchableSelect', () => {
+  it('should close an open search and clear it when the selector becomes disabled', () => {
+    const onValueChange = vi.fn();
+    function renderSelect(isDisabled: boolean) {
+      return (
+        <div>
+          <span id="country-label">Country</span>
+          <SearchableSelect
+            id="country"
+            value="ES"
+            options={[{ value: 'ES', label: 'Spain' }]}
+            placeholder="Select country"
+            searchPlaceholder="Search countries"
+            emptyText="No countries found."
+            ariaLabelledBy="country-label"
+            isDisabled={isDisabled}
+            onValueChange={onValueChange}
+          />
+        </div>
+      );
+    }
+    const { rerender } = render(renderSelect(false));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Country' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search countries' }), {
+      target: { value: 'France' },
+    });
+
+    rerender(renderSelect(true));
+
+    expect(screen.getByRole('combobox', { name: 'Country' })).toBeDisabled();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(onValueChange).not.toHaveBeenCalled();
+    rerender(renderSelect(false));
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Country' }));
+    expect(screen.getByRole('textbox', { name: 'Search countries' })).toHaveValue('');
+    expect(screen.getByRole('option', { name: 'Spain' })).toBeEnabled();
+  });
+
   it.each([
     { condition: 'the search is empty', search: '', label: 'Create venue', hasMatches: true },
     {

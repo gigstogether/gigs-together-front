@@ -371,6 +371,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                   <Input
                     {...field}
                     id="gig-candidate-title"
+                    disabled={saveMutation.isPending}
                     required={!gigCandidate}
                     maxLength={GIG_TITLE_MAX_LENGTH}
                     aria-invalid={fieldState.invalid}
@@ -403,6 +404,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                     searchPlaceholder="Search communities"
                     emptyText="No communities found."
                     ariaLabelledBy="gig-candidate-communities-label"
+                    isDisabled={saveMutation.isPending}
                     isRequired
                     isInvalid={fieldState.invalid}
                     triggerRef={field.ref}
@@ -437,6 +439,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                       searchPlaceholder="Search countries"
                       emptyText="No countries found."
                       ariaLabelledBy="gig-candidate-country-label"
+                      isDisabled={saveMutation.isPending}
                       isRequired={!gigCandidate}
                       isInvalid={fieldState.invalid}
                       triggerRef={field.ref}
@@ -482,7 +485,11 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                         onSelect: () => undefined,
                       }}
                       ariaLabelledBy="gig-candidate-locality-label"
-                      isDisabled={countryIso.length === 0 || localitiesQuery.isPending}
+                      isDisabled={
+                        saveMutation.isPending ||
+                        countryIso.length === 0 ||
+                        localitiesQuery.isPending
+                      }
                       isRequired={!gigCandidate}
                       isInvalid={fieldState.invalid || localitiesQuery.isError}
                       triggerRef={field.ref}
@@ -525,6 +532,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
             </div>
 
             <GigDateFields
+              isDisabled={saveMutation.isPending}
               date={{
                 ...dateField.field,
                 id: 'gig-candidate-date',
@@ -579,7 +587,9 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                           ? 'Loading venues…'
                           : 'Select a venue'
                     }
-                    isDisabled={localityId.length === 0 || venuesQuery.isPending}
+                    isDisabled={
+                      saveMutation.isPending || localityId.length === 0 || venuesQuery.isPending
+                    }
                     isInvalid={fieldState.invalid || venuesQuery.isError}
                     triggerRef={field.ref}
                     onBlur={field.onBlur}
@@ -602,6 +612,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                   <Input
                     {...field}
                     id="gig-candidate-tickets-url"
+                    disabled={saveMutation.isPending}
                     aria-invalid={fieldState.invalid}
                     placeholder="e.g. https://www.ticketmaster.es/event/..."
                   />
@@ -610,6 +621,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
               )}
             />
             <PosterField
+              isDisabled={saveMutation.isPending}
               variant={gigCandidate ? 'edit' : 'create'}
               posterFile={posterFile}
               onPosterFileChange={setPosterFile}
