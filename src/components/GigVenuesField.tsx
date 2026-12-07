@@ -4,6 +4,7 @@ import type { FocusEventHandler, Ref } from 'react';
 
 import type { SelectOption } from '@/components/Select';
 import { SearchableSelect } from '@/components/SearchableSelect';
+import type { SearchableSelectAction } from '@/components/SearchableSelect';
 import { Button } from '@/components/ui/button';
 import { FieldLabel } from '@/components/ui/field';
 
@@ -14,6 +15,7 @@ interface GigVenuesFieldProps {
   placeholder: string;
   isDisabled: boolean;
   isInvalid: boolean;
+  action?: SearchableSelectAction;
   name?: string;
   triggerRef?: Ref<HTMLButtonElement>;
   onBlur?: FocusEventHandler<HTMLButtonElement>;
@@ -28,6 +30,7 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
     placeholder,
     isDisabled,
     isInvalid,
+    action,
     name,
     triggerRef,
     onBlur,
@@ -79,6 +82,7 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
                 placeholder={placeholder}
                 searchPlaceholder="Search venues"
                 emptyText="No venues found."
+                action={action}
                 ariaLabelledBy={labelId}
                 isDisabled={isDisabled}
                 isInvalid={isInvalid}

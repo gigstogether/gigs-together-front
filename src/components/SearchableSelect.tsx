@@ -11,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { toSearchKey } from '@/lib/search-text';
 import { cn } from '@/lib/utils';
 
-interface SearchableSelectAction {
+export interface SearchableSelectAction {
   getLabel: (search: string) => string;
   onSelect: (search: string) => void;
   isDisabled?: boolean;

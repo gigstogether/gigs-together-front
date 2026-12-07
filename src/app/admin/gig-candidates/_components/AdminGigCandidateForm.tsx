@@ -567,6 +567,11 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                     name={field.name}
                     value={field.value}
                     options={venueOptions}
+                    action={{
+                      getLabel: (search) =>
+                        search.trim().length > 0 ? `Add venue "${search.trim()}"` : 'Add venue',
+                      onSelect: () => undefined,
+                    }}
                     placeholder={
                       localityId.length === 0
                         ? 'Select a city or area first'

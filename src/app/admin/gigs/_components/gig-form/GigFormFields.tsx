@@ -268,6 +268,11 @@ export default function GigFormFields(props: GigFormFieldsProps) {
               }
               searchPlaceholder="Search venues"
               emptyText="No venues found."
+              action={{
+                getLabel: (search) =>
+                  search.trim().length > 0 ? `Add venue "${search.trim()}"` : 'Add venue',
+                onSelect: () => undefined,
+              }}
               ariaLabelledBy="gig-venues-label"
               isDisabled={
                 isSubmitting ||
