@@ -160,6 +160,11 @@ export default function GigFormFields(props: GigFormFieldsProps) {
                 placeholder={localitiesQuery.isPending ? 'Loading localities…' : 'Select locality'}
                 searchPlaceholder="Search localities"
                 emptyText="No localities found."
+                action={{
+                  getLabel: (search) =>
+                    search.trim().length > 0 ? `Add locality "${search.trim()}"` : 'Add locality',
+                  onSelect: () => undefined,
+                }}
                 ariaLabelledBy="gig-locality-label"
                 isDisabled={
                   isSubmitting ||

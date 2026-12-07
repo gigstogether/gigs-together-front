@@ -474,6 +474,13 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                       }
                       searchPlaceholder="Search localities"
                       emptyText="No localities found."
+                      action={{
+                        getLabel: (search) =>
+                          search.trim().length > 0
+                            ? `Add locality "${search.trim()}"`
+                            : 'Add locality',
+                        onSelect: () => undefined,
+                      }}
                       ariaLabelledBy="gig-candidate-locality-label"
                       isDisabled={countryIso.length === 0 || localitiesQuery.isPending}
                       isRequired={!gigCandidate}
