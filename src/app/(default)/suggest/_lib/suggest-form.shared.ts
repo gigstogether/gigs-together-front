@@ -1,11 +1,7 @@
 import * as z from 'zod';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
-import { gigFormDateSchema, optionalGigFormDateSchema } from '@/lib/gig-form-date-schema';
-
-const optionalYyyyMmDdSchema = z.preprocess(
-  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
-  gigFormDateSchema.optional(),
-);
+import { optionalGigFormDateSchema } from '@/lib/gig-form-date-schema';
+import { optionalGigFormTicketsUrlSchema } from '@/lib/gig-form-url-schema';
 
 export const suggestGigFormSchema = z
   .object({
@@ -20,19 +16,16 @@ export const suggestGigFormSchema = z
       .max(GIG_TITLE_MAX_LENGTH, {
         message: `Title must be at most ${GIG_TITLE_MAX_LENGTH} characters.`,
       }),
-    date: optionalYyyyMmDdSchema,
+    date: optionalGigFormDateSchema,
     endDate: optionalGigFormDateSchema,
-    ticketsUrl: z.preprocess(
-      (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
-      z.string().url({ message: 'Please enter a valid ticket URL.' }).optional(),
-    ),
+    ticketsUrl: optionalGigFormTicketsUrlSchema,
   })
-  .refine((values) => values.endDate === '' || values.date !== undefined, {
+  .refine((values) => values.endDate === '' || values.date !== '', {
     message: 'Date is required when End Date is provided.',
     path: ['date'],
   })
   .refine(
-    (values) => values.endDate === '' || values.date === undefined || values.endDate >= values.date,
+    (values) => values.endDate === '' || values.date === '' || values.endDate >= values.date,
     {
       message: 'End Date must be on or after Date.',
       path: ['endDate'],

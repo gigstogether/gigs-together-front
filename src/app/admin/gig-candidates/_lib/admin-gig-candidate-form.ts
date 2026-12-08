@@ -7,12 +7,7 @@ import type {
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
 import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import { gigFormDateSchema, optionalGigFormDateSchema } from '@/lib/gig-form-date-schema';
-
-const optionalUrl = z
-  .string()
-  .refine((value) => value === '' || z.string().url().safeParse(value).success, {
-    message: 'Please enter a valid URL.',
-  });
+import { optionalGigFormTicketsUrlSchema } from '@/lib/gig-form-url-schema';
 
 const optionalTitleSchema = z
   .string()
@@ -31,7 +26,7 @@ const sharedFields = {
   localityId: z.string(),
   venueIds: z.array(z.string().min(1)),
   endDate: optionalGigFormDateSchema,
-  ticketsUrl: optionalUrl,
+  ticketsUrl: optionalGigFormTicketsUrlSchema,
 };
 
 function validateDraft(

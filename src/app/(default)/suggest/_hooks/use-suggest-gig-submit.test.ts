@@ -114,32 +114,35 @@ describe('useSuggestGigSubmit', () => {
     );
   });
 
-  it('should omit date when submitting without one', async () => {
-    const queryClient = createTestQueryClient();
-    createGigCandidateMock.mockResolvedValueOnce({ id: '507f1f77bcf86cd799439099' });
+  it.each(['date', 'ticketsUrl'])(
+    'should omit %s when submitting an empty value',
+    async (field) => {
+      const queryClient = createTestQueryClient();
+      createGigCandidateMock.mockResolvedValueOnce({ id: '507f1f77bcf86cd799439099' });
 
-    const { result } = renderHook(
-      () =>
-        useSuggestGigSubmit({
-          posterFile: null,
-          posterUrl: '',
-          onSuccess: vi.fn(),
-        }),
-      {
-        wrapper: createQueryClientWrapper(queryClient),
-      },
-    );
+      const { result } = renderHook(
+        () =>
+          useSuggestGigSubmit({
+            posterFile: null,
+            posterUrl: '',
+            onSuccess: vi.fn(),
+          }),
+        {
+          wrapper: createQueryClientWrapper(queryClient),
+        },
+      );
 
-    await act(async () => {
-      await result.current.onSubmit({
-        ...DEFAULT_SUBMIT_VALUES,
-        date: undefined,
+      await act(async () => {
+        await result.current.onSubmit({
+          ...DEFAULT_SUBMIT_VALUES,
+          [field]: '',
+        });
       });
-    });
 
-    const createParams = createGigCandidateMock.mock.calls[0]?.[0];
-    expect(createParams?.gig).not.toHaveProperty('date');
-  });
+      const createParams = createGigCandidateMock.mock.calls[0]?.[0];
+      expect(createParams?.gig).not.toHaveProperty(field);
+    },
+  );
 
   it('should show validation toast and skip submit when poster URL is invalid', async () => {
     const queryClient = createTestQueryClient();

@@ -532,7 +532,6 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                 isDisabled={isSubmitting}
                 date={{
                   ...dateField.field,
-                  value: dateField.field.value ?? '',
                   id: 'suggest-gig-date',
                   min: today || undefined,
                   max: latestStartDate,
@@ -604,7 +603,6 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                       aria-labelledby="suggest-gig-tickets-url-label"
                       aria-invalid={fieldState.invalid}
                       placeholder="e.g. https://www.ticketmaster.es/event/..."
-                      value={field.value ?? ''}
                     />
                     <FieldError errors={[fieldState.error]} />
                   </Field>

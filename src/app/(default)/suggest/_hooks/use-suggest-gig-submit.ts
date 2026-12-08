@@ -37,7 +37,7 @@ function buildPayload(params: BuildPayloadParams): GigCandidateCreatePayload {
     localityId: values.localityId,
     title: values.title,
   };
-  if (values.date !== undefined) {
+  if (values.date.length > 0) {
     payload.date = values.date;
   }
   if (values.venueIds.length > 0) {
@@ -46,7 +46,7 @@ function buildPayload(params: BuildPayloadParams): GigCandidateCreatePayload {
   if (values.endDate.length > 0) {
     payload.endDate = values.endDate;
   }
-  if (values.ticketsUrl !== undefined) {
+  if (values.ticketsUrl.length > 0) {
     payload.ticketsUrl = values.ticketsUrl;
   }
 

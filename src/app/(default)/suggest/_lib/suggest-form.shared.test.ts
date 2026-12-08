@@ -8,7 +8,9 @@ describe('suggestGigFormSchema', () => {
     communityId: 'community-id',
     countryIso: 'ES',
     localityId: 'locality-id',
+    date: '',
     endDate: '',
+    ticketsUrl: '',
   };
 
   it('should accept a one-character title', () => {
@@ -47,7 +49,7 @@ describe('suggestGigFormSchema', () => {
       date: '2026-08-01',
       endDate: '',
       venueIds: [],
-      ticketsUrl: undefined,
+      ticketsUrl: '',
     });
   });
 
@@ -89,14 +91,48 @@ describe('suggestGigFormSchema', () => {
     }
   });
 
-  it('should accept when date is missing', () => {
+  it('should preserve an empty date as a string', () => {
     const parsed = suggestGigFormSchema.parse({
       ...requiredFields,
       title: 'Band',
       date: '',
     });
 
-    expect(parsed.date).toBeUndefined();
+    const date: string = parsed.date;
+
+    expect(date).toBe('');
+  });
+
+  it.each(['', 'https://tickets.example/gig'])(
+    'should preserve ticketsUrl as a string when it is "%s"',
+    (value) => {
+      const ticketsUrl: string = suggestGigFormSchema.parse({
+        ...requiredFields,
+        title: 'Band',
+        ticketsUrl: value,
+      }).ticketsUrl;
+
+      expect(ticketsUrl).toBe(value);
+    },
+  );
+
+  it.each([
+    { field: 'date', value: undefined },
+    { field: 'date', value: null },
+    { field: 'ticketsUrl', value: undefined },
+    { field: 'ticketsUrl', value: null },
+  ])('should reject $field when it is $value', ({ field, value }) => {
+    const result = suggestGigFormSchema.safeParse({
+      ...requiredFields,
+      title: 'Band',
+      [field]: value,
+    });
+
+    if (result.success) throw new Error('Expected form field validation to fail');
+    expect(result.error).toBeInstanceOf(ZodError);
+    expect(result.error.issues).toContainEqual(
+      expect.objectContaining({ path: [field], code: 'invalid_type' }),
+    );
   });
 
   it('should reject when End Date is provided without Date', () => {

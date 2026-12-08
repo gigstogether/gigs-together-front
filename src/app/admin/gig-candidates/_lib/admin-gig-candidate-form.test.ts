@@ -46,6 +46,30 @@ describe('admin-gig-candidate-form', () => {
       date: '2026-01-01',
     };
 
+    it.each(['', 'https://tickets.example/gig'])(
+      'should preserve ticketsUrl as a string when it is "%s"',
+      (value) => {
+        const ticketsUrl: string = schema.parse({ ...validDraft, ticketsUrl: value }).ticketsUrl;
+
+        expect(ticketsUrl).toBe(value);
+      },
+    );
+
+    it.each([
+      { value: undefined, code: 'invalid_type' },
+      { value: null, code: 'invalid_type' },
+      { value: 'not-a-url', code: 'custom' },
+      { value: '   ', code: 'custom' },
+    ])('should reject ticketsUrl when it is $value', ({ value, code }) => {
+      const result = schema.safeParse({ ...validDraft, ticketsUrl: value });
+
+      if (result.success) throw new Error('Expected ticket URL validation to fail');
+      expect(result.error).toBeInstanceOf(ZodError);
+      expect(result.error.issues).toContainEqual(
+        expect.objectContaining({ path: ['ticketsUrl'], code }),
+      );
+    });
+
     it.each([
       { field: 'date', value: '2026-02-31' },
       { field: 'endDate', value: '2026-02-31' },

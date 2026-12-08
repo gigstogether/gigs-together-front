@@ -2,6 +2,7 @@ import * as z from 'zod';
 import { gigDateToYMD } from '@/lib/feed/feed.mapper';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
 import { gigFormDateSchema, optionalGigFormDateSchema } from '@/lib/gig-form-date-schema';
+import { gigFormTicketsUrlSchema } from '@/lib/gig-form-url-schema';
 
 export const gigFormSchema = z.object({
   communityIds: z.array(z.string().min(1)).min(1, {
@@ -21,9 +22,7 @@ export const gigFormSchema = z.object({
     }),
   date: gigFormDateSchema,
   endDate: optionalGigFormDateSchema,
-  ticketsUrl: z.string().url({
-    message: 'Please enter a valid ticket URL.',
-  }),
+  ticketsUrl: gigFormTicketsUrlSchema,
 });
 
 export type GigFormValues = z.infer<typeof gigFormSchema>;

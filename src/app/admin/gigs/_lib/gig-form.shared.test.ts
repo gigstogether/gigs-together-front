@@ -42,6 +42,19 @@ describe('gigFormSchema', () => {
     expect(gigFormSchema.parse({ ...validGig, title: 'B' }).title).toBe('B');
   });
 
+  it('should reject an empty ticketsUrl when the gig requires a ticket URL', () => {
+    const result = gigFormSchema.safeParse({ ...validGig, ticketsUrl: '' });
+
+    if (result.success) throw new Error('Expected ticket URL validation to fail');
+    expect(result.error).toBeInstanceOf(ZodError);
+    expect(result.error.issues).toContainEqual(
+      expect.objectContaining({
+        path: ['ticketsUrl'],
+        message: 'Please enter a valid ticket URL.',
+      }),
+    );
+  });
+
   it.each(['date', 'endDate'])('should reject a nonexistent calendar date in %s', (field) => {
     const result = gigFormSchema.safeParse({ ...validGig, [field]: '2026-02-31' });
 
