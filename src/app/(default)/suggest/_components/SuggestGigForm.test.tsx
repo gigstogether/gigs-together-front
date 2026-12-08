@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import SuggestGigForm from './SuggestGigForm';
 import { createQueryClientWrapper, createTestQueryClient } from '@/test/react-query-client';
 import { stubResizeObserver } from '@/test/moderator-telegram-session-mock';
+import { ApiNetworkError } from '@/lib/api-errors';
 
 const { apiPublicRequestMock, createGigCandidateMock } = vi.hoisted(() => ({
   apiPublicRequestMock: vi.fn(),
@@ -80,6 +81,25 @@ async function selectFirstVenue(): Promise<void> {
 }
 
 describe('SuggestGigForm', () => {
+  it('should find a venue by its alias when filtering the public catalog', async () => {
+    renderForm();
+    await fillRequiredFields();
+    fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+    const trigger = screen.getByRole('combobox', { name: 'Venue:' });
+    await waitFor(() => expect(trigger).toBeEnabled());
+    fireEvent.click(trigger);
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+      target: { value: '4' },
+    });
+
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Razzmatazz',
+    ]);
+    fireEvent.click(screen.getByRole('option', { name: 'Razzmatazz' }));
+    expect(trigger).toHaveTextContent('Razzmatazz');
+  });
+
   it('should keep the submit action visible outside the scrolling content when the form is rendered', () => {
     renderForm();
     const form = screen.getByRole('form', { name: 'Suggest a gig' });
@@ -125,8 +145,8 @@ describe('SuggestGigForm', () => {
           timeZone: 'Europe/Madrid',
         },
         venues: [
-          { id: 'venue-id-1', name: 'Razzmatazz' },
-          { id: 'venue-id-2', name: 'Sala Apolo' },
+          { id: 'venue-id-1', name: 'Razzmatazz', aliases: ['The Loft 4'] },
+          { id: 'venue-id-2', name: 'Sala Apolo', aliases: [] },
         ],
       });
     });
@@ -525,6 +545,138 @@ describe('SuggestGigForm', () => {
     );
   });
 
+  describe('calendar date limits', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 6, 1, 23, 30));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('should allow today and future start dates when the form opens', () => {
+      renderForm();
+      fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+      const dateInput = screen.getByLabelText('Date:');
+
+      fireEvent.change(dateInput, { target: { value: '2026-06-30' } });
+      expect(dateInput).toBeInvalid();
+      fireEvent.change(dateInput, { target: { value: '2026-07-01' } });
+      expect(dateInput).toBeValid();
+      fireEvent.change(dateInput, { target: { value: '2026-07-02' } });
+      expect(dateInput).toBeValid();
+    });
+
+    it('should allow end dates from tomorrow when the start date is empty', () => {
+      renderForm();
+      fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+      fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+      const endDateInput = screen.getByLabelText('End Date:');
+
+      fireEvent.change(endDateInput, { target: { value: '2026-07-01' } });
+      expect(endDateInput).toBeInvalid();
+      fireEvent.change(endDateInput, { target: { value: '2026-07-02' } });
+      expect(endDateInput).toBeValid();
+    });
+
+    it('should update calendar limits when the local date changes at midnight', async () => {
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+      vi.setSystemTime(new Date(2026, 6, 1, 23, 30));
+      renderForm();
+      fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+      fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+
+      await act(async () => {
+        // Thirty minutes from the initial local time reaches midnight.
+        await vi.advanceTimersByTimeAsync(30 * 60 * 1000);
+      });
+
+      expect(screen.getByLabelText('Date:')).toHaveAttribute('min', '2026-07-02');
+      expect(screen.getByLabelText('End Date:')).toHaveAttribute('min', '2026-07-03');
+    });
+
+    it('should update calendar limits when the tab regains focus on another day', () => {
+      renderForm();
+      fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+      fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+
+      act(() => {
+        vi.setSystemTime(new Date(2026, 6, 2, 9));
+        window.dispatchEvent(new Event('focus'));
+      });
+
+      expect(screen.getByLabelText('Date:')).toHaveAttribute('min', '2026-07-02');
+      expect(screen.getByLabelText('End Date:')).toHaveAttribute('min', '2026-07-03');
+    });
+
+    it.each([
+      { start: '2026-07-10', earliestEnd: '2026-07-11' },
+      { start: '2026-07-31', earliestEnd: '2026-08-01' },
+      { start: '2026-12-31', earliestEnd: '2027-01-01' },
+      { start: '2028-02-28', earliestEnd: '2028-02-29' },
+      { start: '2028-02-29', earliestEnd: '2028-03-01' },
+    ])(
+      'should allow end dates from $earliestEnd when the start is $start',
+      ({ start, earliestEnd }) => {
+        renderForm();
+        fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+        fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+        fireEvent.change(screen.getByLabelText('Date:'), { target: { value: start } });
+        const endDateInput = screen.getByLabelText('End Date:');
+
+        expect(endDateInput).toHaveAttribute('min', earliestEnd);
+        fireEvent.change(endDateInput, { target: { value: start } });
+        expect(endDateInput).toBeInvalid();
+        fireEvent.change(endDateInput, { target: { value: earliestEnd } });
+        expect(endDateInput).toBeValid();
+      },
+    );
+
+    it('should restore tomorrow as the earliest end date when the start date is cleared', () => {
+      renderForm();
+      fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+      fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+      fireEvent.change(screen.getByLabelText('Date:'), { target: { value: '2026-07-10' } });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Clear Date' }));
+
+      expect(screen.getByLabelText('End Date:')).toHaveAttribute('min', '2026-07-02');
+    });
+
+    it('should restrict the start date to before the selected end date', () => {
+      renderForm();
+      fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+      fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+      fireEvent.change(screen.getByLabelText('End Date:'), { target: { value: '2026-08-01' } });
+      const dateInput = screen.getByLabelText('Date:');
+
+      expect(dateInput).toHaveAttribute('max', '2026-07-31');
+      fireEvent.change(dateInput, { target: { value: '2026-07-31' } });
+      expect(dateInput).toBeValid();
+      fireEvent.change(dateInput, { target: { value: '2026-08-01' } });
+      expect(dateInput).toBeInvalid();
+    });
+
+    it.each(['clear', 'disable'])(
+      'should remove the latest start date when the end date is %s',
+      (action) => {
+        renderForm();
+        fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+        fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+        fireEvent.change(screen.getByLabelText('End Date:'), { target: { value: '2026-07-10' } });
+
+        if (action === 'clear') {
+          fireEvent.click(screen.getByRole('button', { name: 'Clear End Date' }));
+        } else {
+          fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+        }
+
+        expect(screen.getByLabelText('Date:')).not.toHaveAttribute('max');
+      },
+    );
+  });
+
   it('should hide optional inputs when the form first opens', () => {
     renderForm();
 
@@ -564,9 +716,8 @@ describe('SuggestGigForm', () => {
     fireEvent.click(screen.getByRole('combobox', { name: 'Venue:' }));
     fireEvent.click(screen.getByRole('option', { name: 'Razzmatazz' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
-    fireEvent.click(screen.getByRole('combobox', { name: 'Venue 2' }));
     expect(screen.queryByRole('option', { name: 'Razzmatazz' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('option', { name: 'Sala Apolo' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Sala Apolo' }));
 
     expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Razzmatazz');
     expect(screen.getByRole('combobox', { name: 'Venue 2' })).toHaveTextContent('Sala Apolo');
@@ -596,6 +747,41 @@ describe('SuggestGigForm', () => {
     expect(screen.getByLabelText('Date:')).toHaveValue('2026-08-01');
     expect(screen.getByLabelText('End Date:')).toHaveValue('2026-08-03');
     expect(screen.getByRole('switch', { name: 'Multi-day event' })).toBeChecked();
+  });
+
+  it('should defer date validation when multiple days are disabled without existing date errors', async () => {
+    renderForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+    fireEvent.change(screen.getByLabelText('Date:'), { target: { value: '10000-08-01' } });
+    expect(screen.getByLabelText('Date:')).toHaveValue('10000-08-01');
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+    });
+
+    expect(screen.getByLabelText('Date:')).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.queryByText('Date must be in YYYY-MM-DD format.')).not.toBeInTheDocument();
+  });
+
+  it('should clear an end date error when multiple days are disabled', async () => {
+    renderForm();
+    await fillRequiredFields();
+    fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+    fireEvent.change(screen.getByLabelText('Date:'), { target: { value: '2026-08-03' } });
+    fireEvent.change(screen.getByLabelText('End Date:'), { target: { value: '2026-08-01' } });
+    fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
+    expect(await screen.findByText('End Date must be on or after Date.')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+
+    await waitFor(() =>
+      expect(screen.queryByText('End Date must be on or after Date.')).not.toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+    expect(screen.getByLabelText('End Date:')).toHaveValue('');
+    expect(screen.getByLabelText('End Date:')).toHaveAttribute('aria-invalid', 'false');
   });
 
   it('should clear the dependent date error when multiple days are disabled', async () => {
@@ -676,11 +862,72 @@ describe('SuggestGigForm', () => {
     expect(screen.queryByRole('button', { name: 'Add another venue' })).not.toBeInTheDocument();
   });
 
+  it('should disable editable controls during submission and restore them after a failure', async () => {
+    const submission = Promise.withResolvers<{ id: string }>();
+    createGigCandidateMock.mockReturnValueOnce(submission.promise);
+    renderForm();
+    await selectFirstVenue();
+    fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+    fireEvent.change(screen.getByLabelText('Date:'), { target: { value: '2028-07-01' } });
+    fireEvent.change(screen.getByLabelText('End Date:'), { target: { value: '2028-07-02' } });
+    fireEvent.change(screen.getByLabelText('Tickets URL:'), {
+      target: { value: 'https://tickets.example/gig' },
+    });
+    const controls = [
+      screen.getByLabelText('Title:*'),
+      screen.getByRole('combobox', { name: 'Community' }),
+      screen.getByRole('combobox', { name: 'Country:' }),
+      screen.getByRole('combobox', { name: 'City / area:' }),
+      screen.getByLabelText('Date:'),
+      screen.getByLabelText('End Date:'),
+      screen.getByRole('switch', { name: 'Multi-day event' }),
+      screen.getByRole('combobox', { name: 'Venue:' }),
+      screen.getByRole('button', { name: 'Remove venue 1' }),
+      screen.getByRole('button', { name: 'Add another venue' }),
+      screen.getByLabelText('Tickets URL:'),
+      screen.getByLabelText('Poster:'),
+      screen.getByRole('button', { name: 'Hide details' }),
+    ];
+    for (const control of controls) expect(control).toBeEnabled();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Community' }));
+    expect(screen.getByRole('textbox', { name: 'Search communities' })).toBeVisible();
+
+    fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
+
+    expect(await screen.findByRole('button', { name: 'Submitting…' })).toBeDisabled();
+    for (const control of controls) expect(control).toBeDisabled();
+    expect(screen.queryByRole('textbox', { name: 'Search communities' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear Date' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear End Date' })).not.toBeInTheDocument();
+
+    await act(async () => {
+      submission.reject(
+        new ApiNetworkError({
+          method: 'POST',
+          url: 'https://api.example.com/v1/gig-candidates',
+          cause: new TypeError('Network unavailable'),
+        }),
+      );
+    });
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Submit suggestion' })).toBeEnabled(),
+    );
+    for (const control of controls) expect(control).toBeEnabled();
+    expect(screen.getByLabelText('Title:*')).toHaveValue('Muse');
+    expect(screen.getByLabelText('Date:')).toHaveValue('2028-07-01');
+    expect(screen.getByLabelText('End Date:')).toHaveValue('2028-07-02');
+    expect(screen.getByLabelText('Tickets URL:')).toHaveValue('https://tickets.example/gig');
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Razzmatazz');
+  });
+
   it('should submit only selected venues when an additional selector is left empty', async () => {
     renderForm();
     await selectFirstVenue();
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
-    expect(screen.getByRole('combobox', { name: 'Venue 2' })).toHaveTextContent('Select a venue');
+    expect(await screen.findByRole('combobox', { name: 'Venue 2' })).toHaveTextContent(
+      'Select a venue',
+    );
 
     fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
     await screen.findByText('Suggestion received');
@@ -704,8 +951,7 @@ describe('SuggestGigForm', () => {
     renderForm();
     await selectFirstVenue();
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
-    fireEvent.click(screen.getByRole('combobox', { name: 'Venue 2' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Sala Apolo' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Sala Apolo' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove venue 1' }));
     fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
@@ -727,7 +973,7 @@ describe('SuggestGigForm', () => {
     await selectFirstVenue();
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove venue 2' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove venue 2' }));
 
     expect(screen.queryByRole('combobox', { name: 'Venue 2' })).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Razzmatazz');
@@ -751,8 +997,7 @@ describe('SuggestGigForm', () => {
     renderForm();
     await selectFirstVenue();
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
-    fireEvent.click(screen.getByRole('combobox', { name: 'Venue 2' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Sala Apolo' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Sala Apolo' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide details' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add details' }));

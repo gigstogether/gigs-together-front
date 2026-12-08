@@ -285,6 +285,17 @@ const v1AdminGigCandidateLookupResponseSchema = z.union([
     .object({
       gigDraft: v1AdminGigCandidateLookupDraftSchema,
       locationHint: v1AdminGigCandidateLookupLocationHintSchema,
+      locationMatch: z
+        .object({
+          countryIso: z.string().regex(/^[A-Z]{2}$/),
+          localityId: z.string().regex(/^[a-f\d]{24}$/),
+          venueId: z
+            .string()
+            .regex(/^[a-f\d]{24}$/)
+            .optional(),
+        })
+        .strict()
+        .nullable(),
     })
     .strict(),
 ]);
@@ -548,6 +559,7 @@ function parseAdminGigCandidateLookup(payload: unknown): AdminGigCandidateLookup
   return {
     gigDraft,
     locationHint: { ...parsed.data.locationHint },
+    locationMatch: parsed.data.locationMatch === null ? null : { ...parsed.data.locationMatch },
   };
 }
 

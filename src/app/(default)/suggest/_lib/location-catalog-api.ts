@@ -13,6 +13,7 @@ const venueSchema = z
   .object({
     id: z.string().min(1),
     name: z.string().min(1),
+    aliases: z.array(z.string().min(1)),
   })
   .strict();
 

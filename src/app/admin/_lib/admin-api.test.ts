@@ -732,6 +732,11 @@ describe('admin GigCandidate commands', () => {
         country: 'ES',
         venue: 'Sala Apolo',
       },
+      locationMatch: {
+        countryIso: 'ES',
+        localityId: '507f1f77bcf86cd799439011',
+        venueId: '507f1f77bcf86cd799439012',
+      },
     });
 
     await expect(
@@ -746,6 +751,11 @@ describe('admin GigCandidate commands', () => {
         locality: 'Barcelona',
         country: 'ES',
         venue: 'Sala Apolo',
+      },
+      locationMatch: {
+        countryIso: 'ES',
+        localityId: '507f1f77bcf86cd799439011',
+        venueId: '507f1f77bcf86cd799439012',
       },
     });
     expect(mockApiRequest).toHaveBeenCalledWith(
@@ -764,6 +774,42 @@ describe('admin GigCandidate commands', () => {
     ).resolves.toBeNull();
   });
 
+  it.each([null, { countryIso: 'ES', localityId: '507f1f77bcf86cd799439011' }])(
+    'should preserve an incomplete catalog match when the response contains %j',
+    async (locationMatch) => {
+      mockApiRequest.mockResolvedValue({
+        gigDraft: { title: 'Band', date: '2026-09-20', ticketsUrl: '' },
+        locationHint: { locality: 'Barcelona', country: 'ES', venue: 'Unknown venue' },
+        locationMatch,
+      });
+
+      const lookup = await lookupAdminGigDetails({ title: 'Band', location: 'Barcelona' });
+
+      expect(lookup?.locationMatch).toEqual(locationMatch);
+    },
+  );
+
+  it.each([
+    undefined,
+    { countryIso: 'ES', venueId: '507f1f77bcf86cd799439012' },
+    { countryIso: 'es', localityId: '507f1f77bcf86cd799439011' },
+    { countryIso: 'ES', localityId: 'not-an-id' },
+    { countryIso: 'ES', localityId: '507f1f77bcf86cd799439011', venueId: '' },
+  ])(
+    'should reject a malformed catalog match when the response contains %j',
+    async (locationMatch) => {
+      mockApiRequest.mockResolvedValue({
+        gigDraft: { title: 'Band', date: '2026-09-20', ticketsUrl: '' },
+        locationHint: { locality: 'Barcelona', country: 'ES', venue: 'Sala Apolo' },
+        locationMatch,
+      });
+
+      await expect(lookupAdminGigDetails({ title: 'Band', location: 'Barcelona' })).rejects.toThrow(
+        'Invalid admin Gig Candidate lookup response',
+      );
+    },
+  );
+
   it('should reject a lookup response without the required date', async () => {
     mockApiRequest.mockResolvedValue({
       gigDraft: {
@@ -776,6 +822,7 @@ describe('admin GigCandidate commands', () => {
         country: 'ES',
         venue: 'Sala Apolo',
       },
+      locationMatch: null,
     });
 
     await expect(

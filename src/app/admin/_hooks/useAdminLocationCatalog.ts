@@ -8,6 +8,7 @@ import {
 } from '@/app/admin/locations/_lib/admin-locations-api';
 import type { AdminLocality, AdminVenue } from '@/app/admin/locations/_lib/admin-locations-api';
 import type { SelectOption } from '@/components/Select';
+import type { SearchableSelectOption } from '@/components/SearchableSelect';
 import type { CountryDisplayOption } from '@/lib/i18n/country-display-name';
 import {
   formatLocalityName,
@@ -28,8 +29,8 @@ export interface UseAdminLocationCatalogResult {
   localities: AdminLocality[];
   venues: AdminVenue[];
   countryOptions: SelectOption[];
-  localityOptions: SelectOption[];
-  venueOptions: SelectOption[];
+  localityOptions: SearchableSelectOption[];
+  venueOptions: SearchableSelectOption[];
 }
 
 export function useAdminLocationCatalog(
@@ -54,13 +55,17 @@ export function useAdminLocationCatalog(
   const localityOptions = sortLocalitiesForCommunity({
     localities: localities.filter((locality) => locality.countryIso === countryIso),
     coverageLocalityIds,
-  }).map((locality) => ({ value: locality.id, label: formatLocalityName(locality) }));
+  }).map((locality) => ({
+    value: locality.id,
+    label: formatLocalityName(locality),
+    searchTerms: locality.aliases,
+  }));
   const venueOptions = venues
     .filter(
       (venue) =>
         venue.localityId === localityId && (venue.isActive || selectedVenueIds.includes(venue.id)),
     )
-    .map((venue) => ({ value: venue.id, label: venue.name }));
+    .map((venue) => ({ value: venue.id, label: venue.name, searchTerms: venue.aliases }));
 
   return {
     localitiesQuery,

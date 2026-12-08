@@ -38,7 +38,7 @@ interface UseEditGigFormDataResult {
 
 function buildEditGigFormQueryData(data: AdminGigFormData): EditGigFormQueryData {
   const date = normalizeGigApiDate(data.date, 'gig.date');
-  const endDate = data.endDate ? normalizeGigApiDate(data.endDate, 'gig.endDate') : undefined;
+  const endDate = data.endDate ? normalizeGigApiDate(data.endDate, 'gig.endDate') : '';
   const existingPosterUrl = data.posterUrl
     ? buildVersionedAdminPosterUrl(data.posterUrl, data.version)
     : '';
@@ -52,7 +52,7 @@ function buildEditGigFormQueryData(data: AdminGigFormData): EditGigFormQueryData
       venueIds: data.venueIds,
       title: data.title,
       date,
-      endDate: endDate ?? '',
+      endDate,
       ticketsUrl: data.ticketsUrl,
     },
     existingPosterUrl,
