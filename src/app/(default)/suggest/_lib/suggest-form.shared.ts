@@ -2,18 +2,9 @@ import * as z from 'zod';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
 import { gigFormDateSchema, optionalGigFormDateSchema } from '@/lib/gig-form-date-schema';
 
-const yyyyMmDdSchema = gigFormDateSchema.refine(
-  (value) => {
-    const date = new Date(`${value}T00:00:00.000Z`);
-
-    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
-  },
-  { message: 'Date must be a valid calendar date.' },
-);
-
 const optionalYyyyMmDdSchema = z.preprocess(
   (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
-  yyyyMmDdSchema.optional(),
+  gigFormDateSchema.optional(),
 );
 
 export const suggestGigFormSchema = z
@@ -30,10 +21,7 @@ export const suggestGigFormSchema = z
         message: `Title must be at most ${GIG_TITLE_MAX_LENGTH} characters.`,
       }),
     date: optionalYyyyMmDdSchema,
-    endDate: optionalGigFormDateSchema.refine(
-      (value) => value === '' || yyyyMmDdSchema.safeParse(value).success,
-      { message: 'Date must be a valid calendar date.' },
-    ),
+    endDate: optionalGigFormDateSchema,
     ticketsUrl: z.preprocess(
       (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
       z.string().url({ message: 'Please enter a valid ticket URL.' }).optional(),

@@ -34,6 +34,49 @@ const emptyDraft = {
 };
 
 describe('admin-gig-candidate-form', () => {
+  describe.each([
+    { name: 'createGigCandidateFormSchema', schema: createGigCandidateFormSchema },
+    { name: 'gigCandidateFormSchema', schema: gigCandidateFormSchema },
+  ])('$name', ({ schema }) => {
+    const validDraft = {
+      ...emptyDraft,
+      countryIso: 'ES',
+      localityId: 'locality-id',
+      title: 'Band',
+      date: '2026-01-01',
+    };
+
+    it.each([
+      { field: 'date', value: '2026-02-31' },
+      { field: 'endDate', value: '2026-02-31' },
+      { field: 'date', value: '2026-02-29' },
+      { field: 'endDate', value: '2026-02-29' },
+      { field: 'date', value: '1900-02-29' },
+      { field: 'endDate', value: '1900-02-29' },
+    ])('should reject a nonexistent calendar date $value in $field', ({ field, value }) => {
+      const result = schema.safeParse({ ...validDraft, [field]: value });
+
+      if (result.success) throw new Error('Expected calendar date validation to fail');
+      expect(result.error).toBeInstanceOf(ZodError);
+      expect(result.error.issues).toContainEqual(
+        expect.objectContaining({
+          path: [field],
+          code: 'custom',
+          message: 'Date must be a valid calendar date.',
+        }),
+      );
+    });
+
+    it.each(['2028-02-29', '2000-02-29'])(
+      'should accept a leap day when the date is %s',
+      (date) => {
+        const parsed = schema.parse({ ...validDraft, date, endDate: date });
+
+        expect({ date: parsed.date, endDate: parsed.endDate }).toEqual({ date, endDate: date });
+      },
+    );
+  });
+
   it.each(['', '2026-10-01'])('should preserve endDate as a string when it is "%s"', (value) => {
     const endDate: string = gigCandidateFormSchema.parse({ ...emptyDraft, endDate: value }).endDate;
 
