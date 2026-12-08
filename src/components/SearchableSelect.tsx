@@ -231,7 +231,7 @@ function SearchableSelect(props: SearchableSelectProps) {
         role="listbox"
         aria-multiselectable={props.selectionMode === 'multiple' ? true : undefined}
         aria-labelledby={ariaLabelledBy}
-        className="min-h-0 max-h-48 space-y-0.5 overflow-y-auto p-1"
+        className="min-h-0 max-h-48 space-y-0.5 overflow-y-auto p-1 empty:p-0"
       >
         {filteredOptions.map((option) => {
           const isSelected = selectedValues.includes(option.value);

@@ -190,6 +190,30 @@ describe('SearchableSelect', () => {
     expect(screen.queryByText('No venues found.')).not.toBeInTheDocument();
   });
 
+  it('should remove the empty list padding when only the action remains after filtering', async () => {
+    renderActionSelect();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+      target: { value: 'New venue' },
+    });
+    const listbox = screen.getByRole('listbox');
+    // Compile the rendered utilities: JSDOM does not load the application stylesheet.
+    const { css } = await postcss([
+      tailwindcss({
+        content: [{ raw: document.body.innerHTML, extension: 'html' }],
+        corePlugins: ['padding'],
+      }),
+    ]).process('@tailwind utilities;', { from: undefined });
+    const stylesheet = document.createElement('style');
+    stylesheet.textContent = css;
+    document.head.append(stylesheet);
+
+    try {
+      expect(getComputedStyle(listbox).paddingBottom).toBe('0px');
+    } finally {
+      stylesheet.remove();
+    }
+  });
+
   it.each(['', '  New venue  '])(
     'should pass the current search "%s" to the action without changing the selection',
     async (search) => {
