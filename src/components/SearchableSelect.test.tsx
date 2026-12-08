@@ -124,27 +124,6 @@ describe('SearchableSelect', () => {
     expect(trigger).toHaveFocus();
   });
 
-  it('should focus the search on mount when the selector is initially open', () => {
-    render(
-      <div>
-        <span id="venue-label">Venue</span>
-        <SearchableSelect
-          id="venue"
-          value=""
-          isInitiallyOpen
-          options={[{ value: 'venue-1', label: 'Razzmatazz' }]}
-          placeholder="Select venue"
-          searchPlaceholder="Search venues"
-          emptyText="No venues found."
-          ariaLabelledBy="venue-label"
-          onValueChange={vi.fn()}
-        />
-      </div>,
-    );
-
-    expect(screen.getByRole('textbox', { name: 'Search venues' })).toHaveFocus();
-  });
-
   it('should close an open search and clear it when the selector becomes disabled', () => {
     const onValueChange = vi.fn();
     function renderSelect(isDisabled: boolean) {

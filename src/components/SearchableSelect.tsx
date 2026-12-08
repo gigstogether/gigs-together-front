@@ -31,7 +31,6 @@ interface SearchableSelectBaseProps {
   title?: string;
   className?: string;
   variant?: 'default' | 'inline';
-  isInitiallyOpen?: boolean;
   isOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;
   onCloseAutoFocus?: (event: Event) => void;
@@ -70,7 +69,6 @@ function SearchableSelect(props: SearchableSelectProps) {
     title,
     className,
     variant = 'default',
-    isInitiallyOpen = false,
     isOpen: controlledIsOpen,
     onOpenChange,
     onCloseAutoFocus,
@@ -84,7 +82,7 @@ function SearchableSelect(props: SearchableSelectProps) {
     action,
   } = props;
 
-  const [isUncontrolledOpen, setIsUncontrolledOpen] = useState(isInitiallyOpen && !isDisabled);
+  const [isUncontrolledOpen, setIsUncontrolledOpen] = useState(false);
   const isOpen = !isDisabled && (controlledIsOpen ?? isUncontrolledOpen);
   const [search, setSearch] = useState('');
   const internalTriggerRef = useRef<HTMLButtonElement | null>(null);
