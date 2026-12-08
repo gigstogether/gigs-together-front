@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from 'react';
 
-import AdminLocationForm, { AdminLocationNameFields } from '../shared/AdminLocationForm';
 import {
   getAdminCountryOptionLabel,
   getAdminLocationAliasesError,
@@ -12,7 +11,10 @@ import {
 import type { AdminLocality } from '../../_lib/admin-locations-api';
 import RequiredIndicator from '@/components/RequiredIndicator';
 import { SearchableSelect } from '@/components/SearchableSelect';
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import type { Country } from '@/lib/api-boundary-schemas';
 import { getCountryTimeZones } from '@/lib/country-time-zones';
@@ -114,95 +116,131 @@ export default function AdminLocalityFormDialog(props: AdminLocalityFormDialogPr
     }
   };
 
-  const parentField = (
-    <>
-      <Field>
-        <FieldLabel
-          id="location-form-parent-label"
-          htmlFor="location-form-parent"
-        >
-          Country:
-          <RequiredIndicator />
-        </FieldLabel>
-        <SearchableSelect
-          id="location-form-parent"
-          value={countryIso}
-          options={countryOptions}
-          placeholder="Select country"
-          searchPlaceholder="Search countries"
-          emptyText="No countries found."
-          ariaLabelledBy="location-form-parent-label"
-          isDisabled={isSaving || !isCreateMode}
-          isRequired
-          onValueChange={handleCountryChange}
-        />
-        {!isCreateMode ? (
-          <FieldDescription>The parent cannot be changed after creation.</FieldDescription>
-        ) : null}
-      </Field>
-      <Field>
-        <FieldLabel
-          id="location-form-time-zone-label"
-          htmlFor="location-form-time-zone"
-        >
-          Time zone:
-          <RequiredIndicator />
-        </FieldLabel>
-        <SearchableSelect
-          id="location-form-time-zone"
-          value={timeZone}
-          options={timeZoneOptions}
-          placeholder="Select time zone"
-          searchPlaceholder="Search time zones"
-          emptyText="No time zones found."
-          ariaLabelledBy="location-form-time-zone-label"
-          isDisabled={isSaving || countryIso.length === 0}
-          isRequired
-          onValueChange={setTimeZone}
-        />
-      </Field>
-    </>
-  );
-
-  const additionalFields = (
-    <>
-      <Field>
-        <FieldLabel htmlFor="location-form-qualifier">Qualifier:</FieldLabel>
-        <Input
-          id="location-form-qualifier"
-          value={qualifier}
-          disabled={isSaving}
-          placeholder="Optional disambiguation"
-          onChange={(event) => setQualifier(event.target.value)}
-        />
-        <FieldDescription>
-          Distinguishes localities with the same name, for example a province or district.
-        </FieldDescription>
-      </Field>
-    </>
-  );
-
   return (
-    <AdminLocationForm
-      entityLabel="locality"
-      isCreateMode={isCreateMode}
-      isSaving={isSaving}
-      canSubmit={canSubmit}
-      submitError={submitError}
-      parentField={parentField}
-      nameFields={
-        <AdminLocationNameFields
-          name={name}
-          aliasesText={aliasesText}
-          aliasesError={aliasesError}
-          isSaving={isSaving}
-          onNameChange={setName}
-          onAliasesTextChange={setAliasesText}
-        />
-      }
-      additionalFields={additionalFields}
+    <Dialog
+      open
       onOpenChange={onOpenChange}
-      onSubmit={handleSubmit}
-    />
+    >
+      <DialogContent
+        className="max-w-lg"
+        aria-describedby={undefined}
+        onCloseAutoFocus={(event) => event.preventDefault()}
+      >
+        <DialogHeader className="mb-6">
+          <DialogTitle>{isCreateMode ? 'New locality' : 'Edit locality'}</DialogTitle>
+        </DialogHeader>
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSubmit();
+          }}
+        >
+          <Field>
+            <FieldLabel
+              id="location-form-parent-label"
+              htmlFor="location-form-parent"
+            >
+              Country:
+              <RequiredIndicator />
+            </FieldLabel>
+            <SearchableSelect
+              id="location-form-parent"
+              value={countryIso}
+              options={countryOptions}
+              placeholder="Select country"
+              searchPlaceholder="Search countries"
+              emptyText="No countries found."
+              ariaLabelledBy="location-form-parent-label"
+              isDisabled={isSaving || !isCreateMode}
+              isRequired
+              onValueChange={handleCountryChange}
+            />
+            {!isCreateMode ? (
+              <FieldDescription>The parent cannot be changed after creation.</FieldDescription>
+            ) : null}
+          </Field>
+          <Field>
+            <FieldLabel
+              id="location-form-time-zone-label"
+              htmlFor="location-form-time-zone"
+            >
+              Time zone:
+              <RequiredIndicator />
+            </FieldLabel>
+            <SearchableSelect
+              id="location-form-time-zone"
+              value={timeZone}
+              options={timeZoneOptions}
+              placeholder="Select time zone"
+              searchPlaceholder="Search time zones"
+              emptyText="No time zones found."
+              ariaLabelledBy="location-form-time-zone-label"
+              isDisabled={isSaving || countryIso.length === 0}
+              isRequired
+              onValueChange={setTimeZone}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="location-form-name">
+              Canonical name:
+              <RequiredIndicator />
+            </FieldLabel>
+            <Input
+              id="location-form-name"
+              value={name}
+              disabled={isSaving}
+              required
+              autoFocus
+              onChange={(event) => setName(event.target.value)}
+            />
+          </Field>
+
+          <Field>
+            <FieldLabel htmlFor="location-form-aliases">Aliases:</FieldLabel>
+            <Textarea
+              id="location-form-aliases"
+              value={aliasesText}
+              disabled={isSaving}
+              rows={3}
+              placeholder="Separate aliases with commas or new lines"
+              aria-invalid={aliasesError !== null}
+              onChange={(event) => setAliasesText(event.target.value)}
+            />
+            <FieldError errors={aliasesError ? [{ message: aliasesError }] : []} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="location-form-qualifier">Qualifier:</FieldLabel>
+            <Input
+              id="location-form-qualifier"
+              value={qualifier}
+              disabled={isSaving}
+              placeholder="Optional disambiguation"
+              onChange={(event) => setQualifier(event.target.value)}
+            />
+            <FieldDescription>
+              Distinguishes localities with the same name, for example a province or district.
+            </FieldDescription>
+          </Field>
+          {submitError ? <p className="text-sm text-destructive">{submitError}</p> : null}
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSaving}
+              onClick={() => onOpenChange(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={!canSubmit}
+            >
+              {isCreateMode ? 'Create locality' : 'Save changes'}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

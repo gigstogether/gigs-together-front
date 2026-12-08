@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 
-import AdminLocationForm, { AdminLocationNameFields } from '../shared/AdminLocationForm';
 import {
   getAdminCountryOptionLabel,
   getAdminLocationAliasesError,
@@ -13,7 +12,11 @@ import { getAdminLocalityLabel } from '../shared/admin-location-display';
 import type { AdminLocality, AdminVenue } from '../../_lib/admin-locations-api';
 import RequiredIndicator from '@/components/RequiredIndicator';
 import { SearchableSelect } from '@/components/SearchableSelect';
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 
 export interface AdminVenueFormSubmission {
@@ -74,77 +77,117 @@ export default function AdminVenueFormDialog(props: AdminVenueFormDialogProps) {
     }
   };
 
-  const parentField = (
-    <Field>
-      <FieldLabel
-        id="location-form-parent-label"
-        htmlFor="location-form-parent"
-      >
-        Locality:
-        <RequiredIndicator />
-      </FieldLabel>
-      <SearchableSelect
-        id="location-form-parent"
-        value={localityId}
-        options={localityOptions}
-        placeholder="Select locality"
-        searchPlaceholder="Search localities"
-        emptyText="No localities found."
-        ariaLabelledBy="location-form-parent-label"
-        isDisabled={isSaving || !isCreateMode}
-        isRequired
-        onValueChange={setLocalityId}
-      />
-      {!isCreateMode ? (
-        <FieldDescription>The parent cannot be changed after creation.</FieldDescription>
-      ) : null}
-    </Field>
-  );
-
-  const additionalFields = (
-    <div className="flex items-center justify-between gap-3 rounded-md border border-border/70 px-3 py-2">
-      <div>
-        <FieldLabel
-          id="location-form-active-label"
-          htmlFor="location-form-active"
-        >
-          Active:
-        </FieldLabel>
-        <FieldDescription>
-          Inactive venues stay in the catalog but cannot be selected.
-        </FieldDescription>
-      </div>
-      <Switch
-        id="location-form-active"
-        checked={isActive}
-        disabled={isSaving}
-        aria-labelledby="location-form-active-label"
-        onCheckedChange={setIsActive}
-      />
-    </div>
-  );
-
   return (
-    <AdminLocationForm
-      entityLabel="venue"
-      isCreateMode={isCreateMode}
-      isSaving={isSaving}
-      canSubmit={canSubmit}
-      submitError={submitError}
-      parentField={parentField}
-      nameFields={
-        <AdminLocationNameFields
-          name={name}
-          aliasesText={aliasesText}
-          aliasesError={aliasesError}
-          isSaving={isSaving}
-          onNameChange={setName}
-          onAliasesTextChange={setAliasesText}
-        />
-      }
-      additionalFields={additionalFields}
+    <Dialog
+      open
       onOpenChange={onOpenChange}
-      onSubmit={handleSubmit}
-    />
+    >
+      <DialogContent
+        className="max-w-lg"
+        aria-describedby={undefined}
+        onCloseAutoFocus={(event) => event.preventDefault()}
+      >
+        <DialogHeader className="mb-6">
+          <DialogTitle>{isCreateMode ? 'New venue' : 'Edit venue'}</DialogTitle>
+        </DialogHeader>
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSubmit();
+          }}
+        >
+          <Field>
+            <FieldLabel
+              id="location-form-parent-label"
+              htmlFor="location-form-parent"
+            >
+              Locality:
+              <RequiredIndicator />
+            </FieldLabel>
+            <SearchableSelect
+              id="location-form-parent"
+              value={localityId}
+              options={localityOptions}
+              placeholder="Select locality"
+              searchPlaceholder="Search localities"
+              emptyText="No localities found."
+              ariaLabelledBy="location-form-parent-label"
+              isDisabled={isSaving || !isCreateMode}
+              isRequired
+              onValueChange={setLocalityId}
+            />
+            {!isCreateMode ? (
+              <FieldDescription>The parent cannot be changed after creation.</FieldDescription>
+            ) : null}
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="location-form-name">
+              Canonical name:
+              <RequiredIndicator />
+            </FieldLabel>
+            <Input
+              id="location-form-name"
+              value={name}
+              disabled={isSaving}
+              required
+              autoFocus
+              onChange={(event) => setName(event.target.value)}
+            />
+          </Field>
+
+          <Field>
+            <FieldLabel htmlFor="location-form-aliases">Aliases:</FieldLabel>
+            <Textarea
+              id="location-form-aliases"
+              value={aliasesText}
+              disabled={isSaving}
+              rows={3}
+              placeholder="Separate aliases with commas or new lines"
+              aria-invalid={aliasesError !== null}
+              onChange={(event) => setAliasesText(event.target.value)}
+            />
+            <FieldError errors={aliasesError ? [{ message: aliasesError }] : []} />
+          </Field>
+          <div className="flex items-center justify-between gap-3 rounded-md border border-border/70 px-3 py-2">
+            <div>
+              <FieldLabel
+                id="location-form-active-label"
+                htmlFor="location-form-active"
+              >
+                Active:
+              </FieldLabel>
+              <FieldDescription>
+                Inactive venues stay in the catalog but cannot be selected.
+              </FieldDescription>
+            </div>
+            <Switch
+              id="location-form-active"
+              checked={isActive}
+              disabled={isSaving}
+              aria-labelledby="location-form-active-label"
+              onCheckedChange={setIsActive}
+            />
+          </div>
+          {submitError ? <p className="text-sm text-destructive">{submitError}</p> : null}
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSaving}
+              onClick={() => onOpenChange(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={!canSubmit}
+            >
+              {isCreateMode ? 'Create venue' : 'Save changes'}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
