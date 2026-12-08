@@ -148,6 +148,31 @@ async function openVenueCreation(search: string): Promise<HTMLElement> {
 }
 
 describe('GigFormFields', () => {
+  it('should open venue creation from another row when the only existing venue is selected', async () => {
+    fetchVenuesMock.mockResolvedValueOnce([
+      {
+        id: RAZZMATAZZ_VENUE_ID,
+        localityId: BARCELONA_LOCALITY_ID,
+        name: 'Razzmatazz',
+        aliases: [],
+        isActive: true,
+      },
+    ]);
+    renderFields(validValues);
+    const addButton = await screen.findByRole('button', { name: 'Add another venue' });
+    await waitFor(() => expect(addButton).toBeEnabled());
+
+    fireEvent.click(addButton);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+      target: { value: 'New Hall' },
+    });
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Razzmatazz');
+    fireEvent.click(screen.getByRole('button', { name: 'New venue "New Hall"' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'New venue' });
+    expect(within(dialog).getByLabelText('Canonical name:*')).toHaveValue('New Hall');
+  });
+
   it('should find a venue by its alias when filtering the catalog', async () => {
     renderFields({ venueIds: [] });
     const trigger = screen.getByRole('combobox', { name: 'Venue:' });

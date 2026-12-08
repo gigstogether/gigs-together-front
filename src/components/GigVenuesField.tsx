@@ -66,7 +66,10 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
     venueIds.push('');
   }
   const canAddVenue =
-    value.length > 0 && !isAddingVenue && options.some((option) => !value.includes(option.value));
+    value.length > 0 &&
+    !isAddingVenue &&
+    (options.some((option) => !value.includes(option.value)) ||
+      (action !== undefined && !action.isDisabled));
 
   return (
     <>

@@ -14,6 +14,60 @@ const FIELD_PROPS = {
 };
 
 describe('GigVenuesField', () => {
+  it('should offer venue creation when the only catalog option is already selected', async () => {
+    const onAction = vi.fn();
+    const onValueChange = vi.fn();
+    render(
+      <GigVenuesField
+        {...FIELD_PROPS}
+        options={[{ value: 'venue-1', label: 'Razzmatazz' }]}
+        value={['venue-1']}
+        action={{
+          getLabel: (search) => (search.length > 0 ? `New venue "${search}"` : 'New venue'),
+          onSelect: onAction,
+        }}
+        onValueChange={onValueChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
+
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Razzmatazz');
+    expect(screen.getByRole('textbox', { name: 'Search venues' })).toHaveFocus();
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: 'Add another venue' })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+      target: { value: 'New Hall' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'New venue "New Hall"' }));
+    await waitFor(() => expect(onAction).toHaveBeenCalledExactlyOnceWith('New Hall'));
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { condition: 'absent', hasAction: false },
+    { condition: 'disabled', hasAction: true },
+  ])(
+    'should hide another venue addition when the catalog is exhausted and creation is $condition',
+    ({ hasAction }) => {
+      render(
+        <GigVenuesField
+          {...FIELD_PROPS}
+          options={[{ value: 'venue-1', label: 'Razzmatazz' }]}
+          value={['venue-1']}
+          action={
+            hasAction
+              ? { getLabel: () => 'New venue', onSelect: vi.fn(), isDisabled: true }
+              : undefined
+          }
+          onValueChange={vi.fn()}
+        />,
+      );
+
+      expect(screen.queryByRole('button', { name: 'Add another venue' })).not.toBeInTheDocument();
+    },
+  );
+
   it('should open the new selector and focus its search when another venue is added', async () => {
     const onValueChange = vi.fn();
     render(

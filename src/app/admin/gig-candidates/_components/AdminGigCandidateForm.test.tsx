@@ -167,6 +167,15 @@ describe('AdminGigCandidateForm', () => {
     async (mode) => {
       const candidate = createReviewingGigCandidate();
       candidate.gigDraft.venueIds = [SALA_APOLO_VENUE_ID];
+      fetchVenuesMock.mockResolvedValueOnce([
+        {
+          id: SALA_APOLO_VENUE_ID,
+          localityId: BARCELONA_LOCALITY_ID,
+          name: 'Sala Apolo',
+          aliases: [],
+          isActive: true,
+        },
+      ]);
       createVenueMock.mockResolvedValueOnce({
         id: 'new-venue',
         localityId: BARCELONA_LOCALITY_ID,
@@ -727,7 +736,7 @@ describe('AdminGigCandidateForm', () => {
 
     expect(screen.queryByRole('option', { name: 'Sala Apolo' })).not.toBeInTheDocument();
     fireEvent.click(await screen.findByRole('option', { name: 'Razzmatazz' }));
-    expect(screen.queryByRole('button', { name: 'Add another venue' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add another venue' })).toBeEnabled();
   });
 
   it('should save only the remaining venue when the first row is removed', async () => {
