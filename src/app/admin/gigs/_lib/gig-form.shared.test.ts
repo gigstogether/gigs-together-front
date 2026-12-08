@@ -1,3 +1,5 @@
+import { ZodError } from 'zod';
+
 import { dateToYMD, gigFormSchema } from '@/app/admin/gigs/_lib/gig-form.shared';
 import { toLocalYMD } from '@/lib/utils';
 
@@ -38,6 +40,24 @@ describe('gigFormSchema', () => {
 
   it('should accept a one-character title', () => {
     expect(gigFormSchema.parse({ ...validGig, title: 'B' }).title).toBe('B');
+  });
+
+  it.each(['', '2026-04-22'])('should preserve endDate as a string when it is "%s"', (value) => {
+    const endDate: string = gigFormSchema.parse({ ...validGig, endDate: value }).endDate;
+
+    expect(endDate).toBe(value);
+  });
+
+  it.each([
+    { value: undefined, code: 'invalid_type' },
+    { value: null, code: 'invalid_type' },
+    { value: '22/04/2026', code: 'custom' },
+  ])('should reject an invalid endDate value "$value"', ({ value, code }) => {
+    const result = gigFormSchema.safeParse({ ...validGig, endDate: value });
+
+    if (result.success) throw new Error('Expected endDate validation to fail');
+    expect(result.error).toBeInstanceOf(ZodError);
+    expect(result.error.issues).toEqual([expect.objectContaining({ path: ['endDate'], code })]);
   });
 
   it('should reject a title longer than 300 characters', () => {

@@ -1,3 +1,5 @@
+import { ZodError } from 'zod';
+
 import {
   createDefaultGigCandidateFormValues,
   createGigCandidateFormSchema,
@@ -32,6 +34,24 @@ const emptyDraft = {
 };
 
 describe('admin-gig-candidate-form', () => {
+  it.each(['', '2026-10-01'])('should preserve endDate as a string when it is "%s"', (value) => {
+    const endDate: string = gigCandidateFormSchema.parse({ ...emptyDraft, endDate: value }).endDate;
+
+    expect(endDate).toBe(value);
+  });
+
+  it.each([
+    { value: undefined, code: 'invalid_type' },
+    { value: null, code: 'invalid_type' },
+    { value: '01/10/2026', code: 'custom' },
+  ])('should reject an invalid endDate value "$value"', ({ value, code }) => {
+    const result = gigCandidateFormSchema.safeParse({ ...emptyDraft, endDate: value });
+
+    if (result.success) throw new Error('Expected endDate validation to fail');
+    expect(result.error).toBeInstanceOf(ZodError);
+    expect(result.error.issues).toEqual([expect.objectContaining({ path: ['endDate'], code })]);
+  });
+
   it('should allow an empty location in an existing draft', () => {
     expect(gigCandidateFormSchema.safeParse(emptyDraft).success).toBe(true);
   });

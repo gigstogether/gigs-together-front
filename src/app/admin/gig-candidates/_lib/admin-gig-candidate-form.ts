@@ -6,16 +6,10 @@ import type {
 } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
 import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
-
-const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, {
-  message: 'Date must be in YYYY-MM-DD format.',
-});
-
-const optionalDate = z
-  .string()
-  .refine((value) => value === '' || dateSchema.safeParse(value).success, {
-    message: 'Date must be in YYYY-MM-DD format.',
-  });
+import {
+  gigFormDateSchema,
+  optionalGigFormDateSchema,
+} from '@/app/admin/_lib/gig-form-date-schema';
 
 const optionalUrl = z
   .string()
@@ -39,7 +33,7 @@ const sharedFields = {
   countryIso: z.string(),
   localityId: z.string(),
   venueIds: z.array(z.string().min(1)),
-  endDate: optionalDate,
+  endDate: optionalGigFormDateSchema,
   ticketsUrl: optionalUrl,
 };
 
@@ -87,7 +81,7 @@ export const gigCandidateFormSchema = z
   .object({
     ...sharedFields,
     title: optionalTitleSchema,
-    date: optionalDate,
+    date: optionalGigFormDateSchema,
   })
   .superRefine(validateDraft);
 
@@ -97,7 +91,7 @@ export const createGigCandidateFormSchema = z
     countryIso: z.string().min(1, { message: 'Country is required.' }),
     localityId: z.string().min(1, { message: 'Locality is required.' }),
     title: requiredTitleSchema,
-    date: dateSchema,
+    date: gigFormDateSchema,
   })
   .superRefine(validateDraft);
 

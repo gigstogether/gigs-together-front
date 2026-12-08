@@ -170,7 +170,7 @@ describe('GigFormFields', () => {
     expect(screen.queryByLabelText('End Date:')).not.toBeInTheDocument();
   });
 
-  it('should omit the saved end date when multiple days are disabled before saving', async () => {
+  it('should submit an empty end date when multiple days are disabled before saving', async () => {
     renderFields({ ...validValues, endDate: '2026-09-22' });
     const toggle = screen.getByRole('switch', { name: 'Multi-day event' });
 
@@ -182,7 +182,7 @@ describe('GigFormFields', () => {
 
     await waitFor(() =>
       expect(submitMock).toHaveBeenCalledWith(
-        expect.objectContaining({ date: '2026-09-20', endDate: undefined }),
+        expect.objectContaining({ date: '2026-09-20', endDate: '' }),
       ),
     );
   });

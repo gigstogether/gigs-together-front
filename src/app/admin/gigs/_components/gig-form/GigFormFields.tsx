@@ -209,7 +209,6 @@ export default function GigFormFields(props: GigFormFieldsProps) {
         }}
         endDate={{
           ...endDateField.field,
-          value: endDateField.field.value ?? '',
           id: 'gig-end-date',
           clearLabel: 'Clear End Date',
           onClear: () => endDateField.field.onChange(''),

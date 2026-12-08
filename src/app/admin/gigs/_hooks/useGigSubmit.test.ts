@@ -43,54 +43,57 @@ describe('useGigSubmit', () => {
     consoleErrorSpy.mockRestore();
   });
 
-  it('should call submit API and invalidate affected queries when submission succeeds', async () => {
-    const queryClient = createTestQueryClient();
-    const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
-    const apiCall = vi
-      .fn<(params: GigUpsertApiParams) => Promise<GigUpsertResponse>>()
-      .mockResolvedValueOnce({ publicId: 'arctic-monkeys-2026-07-01' });
-    const onSuccess = vi.fn();
+  it.each(['', '2026-07-02'])(
+    'should call submit API and invalidate affected queries when endDate is "%s"',
+    async (endDate) => {
+      const queryClient = createTestQueryClient();
+      const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+      const apiCall = vi
+        .fn<(params: GigUpsertApiParams) => Promise<GigUpsertResponse>>()
+        .mockResolvedValueOnce({ publicId: 'arctic-monkeys-2026-07-01' });
+      const onSuccess = vi.fn();
 
-    const { result } = renderHook(
-      () =>
-        useGigSubmit({
-          posterFile: null,
-          posterUrl: 'https://images.example/poster.png',
-          apiCall,
-          onSuccess,
-        }),
-      {
-        wrapper: createQueryClientWrapper(queryClient),
-      },
-    );
+      const { result } = renderHook(
+        () =>
+          useGigSubmit({
+            posterFile: null,
+            posterUrl: 'https://images.example/poster.png',
+            apiCall,
+            onSuccess,
+          }),
+        {
+          wrapper: createQueryClientWrapper(queryClient),
+        },
+      );
 
-    await act(async () => {
-      await result.current.onSubmit(DEFAULT_SUBMIT_VALUES);
-    });
+      await act(async () => {
+        await result.current.onSubmit({ ...DEFAULT_SUBMIT_VALUES, endDate });
+      });
 
-    expect(apiCall).toHaveBeenCalledWith({
-      gig: {
-        communityIds: ['community-id'],
-        venueIds: ['venue-id'],
-        title: 'Arctic Monkeys',
-        date: '2026-07-01',
-        endDate: undefined,
-        ticketsUrl: 'https://tickets.example/gig',
-      },
-      poster: {
-        mode: 'url',
-        file: null,
-        url: 'https://images.example/poster.png',
-      },
-    });
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: feedKeys.all() });
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: gigFormKeys.all() });
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: adminKeys.gigsRoot() });
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
-      queryKey: adminKeys.gigByPublicId('arctic-monkeys-2026-07-01'),
-    });
-    expect(onSuccess).toHaveBeenCalledWith({ publicId: 'arctic-monkeys-2026-07-01' });
-  });
+      expect(apiCall).toHaveBeenCalledWith({
+        gig: {
+          communityIds: ['community-id'],
+          venueIds: ['venue-id'],
+          title: 'Arctic Monkeys',
+          date: '2026-07-01',
+          endDate: endDate.length > 0 ? endDate : undefined,
+          ticketsUrl: 'https://tickets.example/gig',
+        },
+        poster: {
+          mode: 'url',
+          file: null,
+          url: 'https://images.example/poster.png',
+        },
+      });
+      expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: feedKeys.all() });
+      expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: gigFormKeys.all() });
+      expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: adminKeys.gigsRoot() });
+      expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+        queryKey: adminKeys.gigByPublicId('arctic-monkeys-2026-07-01'),
+      });
+      expect(onSuccess).toHaveBeenCalledWith({ publicId: 'arctic-monkeys-2026-07-01' });
+    },
+  );
 
   it('should show validation toast and skip submit when poster URL is invalid', async () => {
     const queryClient = createTestQueryClient();

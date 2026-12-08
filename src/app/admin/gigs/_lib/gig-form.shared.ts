@@ -1,6 +1,10 @@
 import * as z from 'zod';
 import { gigDateToYMD } from '@/lib/feed/feed.mapper';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
+import {
+  gigFormDateSchema,
+  optionalGigFormDateSchema,
+} from '@/app/admin/_lib/gig-form-date-schema';
 
 export const gigFormSchema = z.object({
   communityIds: z.array(z.string().min(1)).min(1, {
@@ -18,18 +22,8 @@ export const gigFormSchema = z.object({
     .max(GIG_TITLE_MAX_LENGTH, {
       message: `Title must be at most ${GIG_TITLE_MAX_LENGTH} characters.`,
     }),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, {
-    message: 'Date must be in YYYY-MM-DD format.',
-  }),
-  endDate: z.preprocess(
-    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
-    z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, {
-        message: 'End Date must be in YYYY-MM-DD format.',
-      })
-      .optional(),
-  ),
+  date: gigFormDateSchema,
+  endDate: optionalGigFormDateSchema,
   ticketsUrl: z.string().url({
     message: 'Please enter a valid ticket URL.',
   }),
