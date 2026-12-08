@@ -979,7 +979,7 @@ describe('AdminGigCandidateForm', () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
-  it('should map lookup location text to catalog identifiers', async () => {
+  it('should apply catalog identifiers returned by the lookup without matching hint text', async () => {
     lookupGigDetailsMock.mockResolvedValueOnce({
       gigDraft: {
         title: 'Looked-up Band',
@@ -988,9 +988,14 @@ describe('AdminGigCandidateForm', () => {
         ticketsUrl: 'https://tickets.example/looked-up-band',
       },
       locationHint: {
-        locality: 'Barcelona',
+        locality: 'A name absent from the local catalog',
         country: 'es',
-        venue: 'Sala Apolo',
+        venue: 'A venue name absent from the local catalog',
+      },
+      locationMatch: {
+        countryIso: 'ES',
+        localityId: BARCELONA_LOCALITY_ID,
+        venueId: SALA_APOLO_VENUE_ID,
       },
     });
     renderForm();
@@ -1022,6 +1027,7 @@ describe('AdminGigCandidateForm', () => {
       lookupGigDetailsMock.mockResolvedValueOnce({
         gigDraft: { title: 'Band', date: '2026-09-20', ticketsUrl: '' },
         locationHint,
+        locationMatch: null,
       });
       renderForm();
       fireEvent.change(screen.getByLabelText('Title:*'), { target: { value: 'Band' } });
@@ -1041,10 +1047,16 @@ describe('AdminGigCandidateForm', () => {
       .mockResolvedValueOnce({
         gigDraft: { title: 'Band', date: '2026-09-20', ticketsUrl: '' },
         locationHint: { locality: 'Barcelona', country: 'ES', venue: 'Unknown venue' },
+        locationMatch: null,
       })
       .mockResolvedValueOnce({
         gigDraft: { title: 'Band', date: '2026-09-20', ticketsUrl: '' },
         locationHint: { locality: 'Barcelona', country: 'ES', venue: 'The Loft 4' },
+        locationMatch: {
+          countryIso: 'ES',
+          localityId: BARCELONA_LOCALITY_ID,
+          venueId: RAZZMATAZZ_VENUE_ID,
+        },
       });
     renderForm();
     fireEvent.change(screen.getByLabelText('Title:*'), { target: { value: 'Band' } });
@@ -1063,5 +1075,41 @@ describe('AdminGigCandidateForm', () => {
       expect(screen.getByRole('combobox', { name: /Venue:/ })).toHaveTextContent('Razzmatazz'),
     );
     expect(screen.queryByText(/AI suggested location:/)).not.toBeInTheDocument();
+  });
+
+  it('should keep the hint and clear old Venues when only the lookup Locality is matched', async () => {
+    lookupGigDetailsMock.mockResolvedValueOnce({
+      gigDraft: { title: 'Band', date: '2026-09-20', ticketsUrl: '' },
+      locationHint: { locality: 'Madrid', country: 'ES', venue: 'Unknown venue' },
+      locationMatch: { countryIso: 'ES', localityId: 'madrid' },
+    });
+    renderForm(createReviewingGigCandidate());
+    await selectOption(/Venue:/, 'Sala Apolo');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Find info with AI' }));
+
+    expect(
+      await screen.findByText('AI suggested location: Unknown venue · Madrid · ES'),
+    ).toBeVisible();
+    expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Madrid');
+    expect(screen.getByRole('combobox', { name: /Venue:/ })).toHaveTextContent('Select a venue');
+  });
+
+  it('should preserve the hint when the server declines a match even if names exist locally', async () => {
+    lookupGigDetailsMock.mockResolvedValueOnce({
+      gigDraft: { title: 'Band', date: '2026-09-20', ticketsUrl: '' },
+      locationHint: { locality: 'Barcelona', country: 'ES', venue: 'Sala Apolo' },
+      locationMatch: null,
+    });
+    renderForm();
+    fireEvent.change(screen.getByLabelText('Title:*'), { target: { value: 'Band' } });
+    await selectOption(/Locality/, 'Barcelona');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Find info with AI' }));
+
+    expect(
+      await screen.findByText('AI suggested location: Sala Apolo · Barcelona · ES'),
+    ).toBeVisible();
+    expect(screen.getByRole('combobox', { name: /Venue:/ })).toHaveTextContent('Select a venue');
   });
 });

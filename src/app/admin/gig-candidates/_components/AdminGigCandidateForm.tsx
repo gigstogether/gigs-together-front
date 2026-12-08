@@ -25,7 +25,7 @@ import { useAdminQuickLocalityCreation } from '@/app/admin/_hooks/useAdminQuickL
 import AdminLocalityFormDialog from '@/app/admin/_components/AdminLocalityFormDialog';
 import AdminVenueFormDialog from '@/app/admin/_components/AdminVenueFormDialog';
 import AdminGigCandidateOriginalMessage from '@/app/admin/gig-candidates/_components/AdminGigCandidateOriginalMessage';
-import type { AdminLocality, AdminVenue } from '@/app/admin/locations/_lib/admin-locations-api';
+import type { AdminLocality } from '@/app/admin/locations/_lib/admin-locations-api';
 import type {
   AdminGigCandidate,
   AdminGigCandidateLookupResult,
@@ -53,7 +53,6 @@ import type { CommunityGeographyOption } from '@/lib/community/community-display
 import { ApiError } from '@/lib/api-errors';
 import { buildAdminGigCandidateRoute } from '@/lib/admin-gig-candidate-paths';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
-import { toSearchKey } from '@/lib/search-text';
 
 interface AdminGigCandidateFormProps {
   communityOptions: CommunityGeographyOption[];
@@ -70,7 +69,6 @@ interface UseGigCandidateLookupParams {
   form: UseFormReturn<AdminGigCandidateFormValues>;
   countries: CountryDisplayOption[];
   localities: AdminLocality[];
-  venues: AdminVenue[];
   setPosterFile: (file: File | null) => void;
   setPosterUrl: (url: string) => void;
   setLocationHintText: (value: string) => void;
@@ -84,7 +82,6 @@ function useGigCandidateLookup(params: UseGigCandidateLookupParams): UseGigCandi
     form,
     countries,
     localities,
-    venues,
     setPosterFile,
     setPosterUrl,
     setLocationHintText,
@@ -96,7 +93,7 @@ function useGigCandidateLookup(params: UseGigCandidateLookupParams): UseGigCandi
   });
 
   function applyGigCandidateLookupResult(result: AdminGigCandidateLookupResult) {
-    const { gigDraft, locationHint } = result;
+    const { gigDraft, locationHint, locationMatch } = result;
 
     form.setValue('date', gigDraft.date, { shouldDirty: true });
     for (const fieldName of GIG_CANDIDATE_LOOKUP_OPTIONAL_FORM_FIELDS) {
@@ -115,33 +112,17 @@ function useGigCandidateLookup(params: UseGigCandidateLookupParams): UseGigCandi
     ].filter((part) => part.length > 0);
     setLocationHintText(locationHintParts.join(' · '));
 
-    if (locationHint.country) {
-      const countryIso = locationHint.country.toUpperCase();
-      const localitySearchKey = toSearchKey(locationHint.locality);
-      const locality = localities.find(
-        (candidate) =>
-          candidate.countryIso === countryIso &&
-          [candidate.name, ...candidate.aliases].some(
-            (name) => toSearchKey(name) === localitySearchKey,
-          ),
+    if (locationMatch !== null) {
+      form.setValue('countryIso', locationMatch.countryIso, { shouldDirty: true });
+      form.setValue('localityId', locationMatch.localityId, { shouldDirty: true });
+      form.setValue(
+        'venueIds',
+        locationMatch.venueId === undefined ? [] : [locationMatch.venueId],
+        {
+          shouldDirty: true,
+        },
       );
-      if (locality === undefined) {
-        return;
-      }
-
-      form.setValue('countryIso', countryIso, { shouldDirty: true });
-      form.setValue('localityId', locality.id, { shouldDirty: true });
-      const venueSearchKey = toSearchKey(locationHint.venue);
-      const venue = venues.find(
-        (candidate) =>
-          candidate.isActive &&
-          candidate.localityId === locality.id &&
-          [candidate.name, ...candidate.aliases].some(
-            (name) => toSearchKey(name) === venueSearchKey,
-          ),
-      );
-      if (venue !== undefined) {
-        form.setValue('venueIds', [venue.id], { shouldDirty: true });
+      if (locationMatch.venueId !== undefined) {
         setLocationHintText('');
       }
     }
@@ -267,7 +248,6 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
     form,
     countries,
     localities,
-    venues,
     setPosterFile,
     setPosterUrl,
     setLocationHintText,
