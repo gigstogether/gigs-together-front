@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { MapPin, Minus, Plus } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { Controller, useController, useForm, useWatch } from 'react-hook-form';
 import type { FieldErrors } from 'react-hook-form';
 
@@ -31,6 +31,7 @@ import { toast } from '@/hooks/use-toast';
 import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
 import type { CountryDisplayOption } from '@/lib/i18n/country-display-name';
+import { toLocalYMD } from '@/lib/utils';
 
 interface SuggestGigFormProps {
   initialCommunityId: string;
@@ -66,6 +67,50 @@ function createDefaultSuggestGigFormValues(
   };
 }
 
+function getLocalToday(): string {
+  return toLocalYMD(new Date());
+}
+
+function subscribeToLocalDateChange(onChange: () => void): () => void {
+  let timeoutId: number;
+
+  function scheduleNextDay(): void {
+    const now = new Date();
+    const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    timeoutId = window.setTimeout(() => {
+      onChange();
+      scheduleNextDay();
+    }, nextDay.getTime() - now.getTime());
+  }
+
+  function handleFocus(): void {
+    window.clearTimeout(timeoutId);
+    onChange();
+    scheduleNextDay();
+  }
+
+  scheduleNextDay();
+  window.addEventListener('focus', handleFocus);
+
+  return () => {
+    window.clearTimeout(timeoutId);
+    window.removeEventListener('focus', handleFocus);
+  };
+}
+
+function shiftCalendarDate(value: string, days: number): string {
+  const [year, month, day] = value.split('-').map(Number);
+  // Use UTC calendar arithmetic so daylight-saving changes cannot skip or repeat a date.
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day + days);
+
+  return [
+    String(date.getUTCFullYear()).padStart(4, '0'),
+    String(date.getUTCMonth() + 1).padStart(2, '0'),
+    String(date.getUTCDate()).padStart(2, '0'),
+  ].join('-');
+}
+
 export default function SuggestGigForm(props: SuggestGigFormProps) {
   const { initialCommunityId, communityOptions, countries, description, communitySelectionHint } =
     props;
@@ -74,6 +119,8 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
     getCommunityOption(communityOptions, initialCommunityId),
   );
 
+  // The server has no browser-local date; apply these limits after hydration.
+  const today = useSyncExternalStore(subscribeToLocalDateChange, getLocalToday, () => '');
   const [posterFile, setPosterFile] = useState<File | null>(null);
   const [posterUrl, setPosterUrl] = useState<string>('');
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -87,6 +134,10 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
   });
   const dateField = useController({ control: form.control, name: 'date' });
   const endDateField = useController({ control: form.control, name: 'endDate' });
+  const earliestEndDate = today ? shiftCalendarDate(dateField.field.value || today, 1) : undefined;
+  const latestStartDate = endDateField.field.value
+    ? shiftCalendarDate(endDateField.field.value, -1)
+    : undefined;
   const { dirtyFields } = form.formState;
 
   const communitySelectOptions = communityOptions.map((option) => ({
@@ -476,12 +527,15 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                   ...dateField.field,
                   value: dateField.field.value ?? '',
                   id: 'suggest-gig-date',
+                  min: today || undefined,
+                  max: latestStartDate,
                   clearLabel: 'Clear Date',
                   onClear: () => dateField.field.onChange(''),
                 }}
                 endDate={{
                   ...endDateField.field,
                   id: 'suggest-gig-end-date',
+                  min: earliestEndDate,
                   clearLabel: 'Clear End Date',
                   onClear: () => endDateField.field.onChange(''),
                 }}

@@ -525,6 +525,138 @@ describe('SuggestGigForm', () => {
     );
   });
 
+  describe('calendar date limits', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 6, 1, 23, 30));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('should allow today and future start dates when the form opens', () => {
+      renderForm();
+      fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+      const dateInput = screen.getByLabelText('Date:');
+
+      fireEvent.change(dateInput, { target: { value: '2026-06-30' } });
+      expect(dateInput).toBeInvalid();
+      fireEvent.change(dateInput, { target: { value: '2026-07-01' } });
+      expect(dateInput).toBeValid();
+      fireEvent.change(dateInput, { target: { value: '2026-07-02' } });
+      expect(dateInput).toBeValid();
+    });
+
+    it('should allow end dates from tomorrow when the start date is empty', () => {
+      renderForm();
+      fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+      fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+      const endDateInput = screen.getByLabelText('End Date:');
+
+      fireEvent.change(endDateInput, { target: { value: '2026-07-01' } });
+      expect(endDateInput).toBeInvalid();
+      fireEvent.change(endDateInput, { target: { value: '2026-07-02' } });
+      expect(endDateInput).toBeValid();
+    });
+
+    it('should update calendar limits when the local date changes at midnight', async () => {
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+      vi.setSystemTime(new Date(2026, 6, 1, 23, 30));
+      renderForm();
+      fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+      fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+
+      await act(async () => {
+        // Thirty minutes from the initial local time reaches midnight.
+        await vi.advanceTimersByTimeAsync(30 * 60 * 1000);
+      });
+
+      expect(screen.getByLabelText('Date:')).toHaveAttribute('min', '2026-07-02');
+      expect(screen.getByLabelText('End Date:')).toHaveAttribute('min', '2026-07-03');
+    });
+
+    it('should update calendar limits when the tab regains focus on another day', () => {
+      renderForm();
+      fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+      fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+
+      act(() => {
+        vi.setSystemTime(new Date(2026, 6, 2, 9));
+        window.dispatchEvent(new Event('focus'));
+      });
+
+      expect(screen.getByLabelText('Date:')).toHaveAttribute('min', '2026-07-02');
+      expect(screen.getByLabelText('End Date:')).toHaveAttribute('min', '2026-07-03');
+    });
+
+    it.each([
+      { start: '2026-07-10', earliestEnd: '2026-07-11' },
+      { start: '2026-07-31', earliestEnd: '2026-08-01' },
+      { start: '2026-12-31', earliestEnd: '2027-01-01' },
+      { start: '2028-02-28', earliestEnd: '2028-02-29' },
+      { start: '2028-02-29', earliestEnd: '2028-03-01' },
+    ])(
+      'should allow end dates from $earliestEnd when the start is $start',
+      ({ start, earliestEnd }) => {
+        renderForm();
+        fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+        fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+        fireEvent.change(screen.getByLabelText('Date:'), { target: { value: start } });
+        const endDateInput = screen.getByLabelText('End Date:');
+
+        expect(endDateInput).toHaveAttribute('min', earliestEnd);
+        fireEvent.change(endDateInput, { target: { value: start } });
+        expect(endDateInput).toBeInvalid();
+        fireEvent.change(endDateInput, { target: { value: earliestEnd } });
+        expect(endDateInput).toBeValid();
+      },
+    );
+
+    it('should restore tomorrow as the earliest end date when the start date is cleared', () => {
+      renderForm();
+      fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+      fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+      fireEvent.change(screen.getByLabelText('Date:'), { target: { value: '2026-07-10' } });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Clear Date' }));
+
+      expect(screen.getByLabelText('End Date:')).toHaveAttribute('min', '2026-07-02');
+    });
+
+    it('should restrict the start date to before the selected end date', () => {
+      renderForm();
+      fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+      fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+      fireEvent.change(screen.getByLabelText('End Date:'), { target: { value: '2026-08-01' } });
+      const dateInput = screen.getByLabelText('Date:');
+
+      expect(dateInput).toHaveAttribute('max', '2026-07-31');
+      fireEvent.change(dateInput, { target: { value: '2026-07-31' } });
+      expect(dateInput).toBeValid();
+      fireEvent.change(dateInput, { target: { value: '2026-08-01' } });
+      expect(dateInput).toBeInvalid();
+    });
+
+    it.each(['clear', 'disable'])(
+      'should remove the latest start date when the end date is %s',
+      (action) => {
+        renderForm();
+        fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+        fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+        fireEvent.change(screen.getByLabelText('End Date:'), { target: { value: '2026-07-10' } });
+
+        if (action === 'clear') {
+          fireEvent.click(screen.getByRole('button', { name: 'Clear End Date' }));
+        } else {
+          fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+        }
+
+        expect(screen.getByLabelText('Date:')).not.toHaveAttribute('max');
+      },
+    );
+  });
+
   it('should hide optional inputs when the form first opens', () => {
     renderForm();
 
