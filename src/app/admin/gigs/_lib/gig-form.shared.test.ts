@@ -75,11 +75,28 @@ describe('gigFormSchema', () => {
     expect({ date: parsed.date, endDate: parsed.endDate }).toEqual({ date, endDate: date });
   });
 
-  it.each(['', '2026-04-22'])('should preserve endDate as a string when it is "%s"', (value) => {
-    const endDate: string = gigFormSchema.parse({ ...validGig, endDate: value }).endDate;
+  it('should reject an end date before the start date', () => {
+    const result = gigFormSchema.safeParse({ ...validGig, endDate: '2026-04-20' });
 
-    expect(endDate).toBe(value);
+    if (result.success) throw new Error('Expected date range validation to fail');
+    expect(result.error).toBeInstanceOf(ZodError);
+    expect(result.error.issues).toEqual([
+      expect.objectContaining({
+        path: ['endDate'],
+        code: 'custom',
+        message: 'End Date must be on or after Date.',
+      }),
+    ]);
   });
+
+  it.each(['', '2026-04-21', '2026-04-22'])(
+    'should preserve endDate as a string when it is "%s"',
+    (value) => {
+      const endDate: string = gigFormSchema.parse({ ...validGig, endDate: value }).endDate;
+
+      expect(endDate).toBe(value);
+    },
+  );
 
   it.each([
     { value: undefined, code: 'invalid_type' },
