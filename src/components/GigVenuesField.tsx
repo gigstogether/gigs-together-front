@@ -113,7 +113,10 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
                   }
                 }}
                 onCloseAutoFocus={(event) => {
-                  // A newer popup already owns focus, so the closing popup must not take it back.
+                  // Radix FocusScope defers trigger focus restoration with setTimeout(..., 0).
+                  // This historical React unmount workaround still exists in Radix 1.3.4.
+                  // Its delayed callback can steal focus from an already opened or reopened selector.
+                  // Suppress it while a popup is open; Escape can restore the trigger when all are closed.
                   if (openVenueIndexRef.current !== null) {
                     event.preventDefault();
                   }
