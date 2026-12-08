@@ -1,10 +1,7 @@
 import * as z from 'zod';
 import { gigDateToYMD } from '@/lib/feed/feed.mapper';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
-import {
-  gigFormDateSchema,
-  optionalGigFormDateSchema,
-} from '@/app/admin/_lib/gig-form-date-schema';
+import { gigFormDateSchema, optionalGigFormDateSchema } from '@/lib/gig-form-date-schema';
 
 export const gigFormSchema = z.object({
   communityIds: z.array(z.string().min(1)).min(1, {

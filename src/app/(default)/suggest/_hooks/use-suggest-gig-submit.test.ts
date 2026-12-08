@@ -34,7 +34,7 @@ const DEFAULT_SUBMIT_VALUES: SuggestGigFormValues = {
   localityId: 'locality-id',
   title: 'Arctic Monkeys',
   date: '2026-07-01',
-  endDate: undefined,
+  endDate: '',
   venueIds: ['venue-id-1', 'venue-id-2'],
   ticketsUrl: 'https://tickets.example/gig',
 };
@@ -88,6 +88,30 @@ describe('useSuggestGigSubmit', () => {
       },
     });
     expect(onSuccess).toHaveBeenCalledWith({ id: '507f1f77bcf86cd799439099' });
+  });
+
+  it('should include endDate when submitting a date range', async () => {
+    const queryClient = createTestQueryClient();
+    createGigCandidateMock.mockResolvedValueOnce({ id: '507f1f77bcf86cd799439099' });
+    const { result } = renderHook(
+      () =>
+        useSuggestGigSubmit({
+          posterFile: null,
+          posterUrl: '',
+          onSuccess: vi.fn(),
+        }),
+      { wrapper: createQueryClientWrapper(queryClient) },
+    );
+
+    await act(async () => {
+      await result.current.onSubmit({ ...DEFAULT_SUBMIT_VALUES, endDate: '2026-07-02' });
+    });
+
+    expect(createGigCandidateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        gig: expect.objectContaining({ date: '2026-07-01', endDate: '2026-07-02' }),
+      }),
+    );
   });
 
   it('should omit date when submitting without one', async () => {

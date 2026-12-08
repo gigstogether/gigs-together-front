@@ -1,19 +1,15 @@
 import * as z from 'zod';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
+import { gigFormDateSchema, optionalGigFormDateSchema } from '@/lib/gig-form-date-schema';
 
-const yyyyMmDdSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, {
-    message: 'Date must be in YYYY-MM-DD format.',
-  })
-  .refine(
-    (value) => {
-      const date = new Date(`${value}T00:00:00.000Z`);
+const yyyyMmDdSchema = gigFormDateSchema.refine(
+  (value) => {
+    const date = new Date(`${value}T00:00:00.000Z`);
 
-      return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
-    },
-    { message: 'Date must be a valid calendar date.' },
-  );
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  },
+  { message: 'Date must be a valid calendar date.' },
+);
 
 const optionalYyyyMmDdSchema = z.preprocess(
   (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
@@ -34,19 +30,21 @@ export const suggestGigFormSchema = z
         message: `Title must be at most ${GIG_TITLE_MAX_LENGTH} characters.`,
       }),
     date: optionalYyyyMmDdSchema,
-    endDate: optionalYyyyMmDdSchema,
+    endDate: optionalGigFormDateSchema.refine(
+      (value) => value === '' || yyyyMmDdSchema.safeParse(value).success,
+      { message: 'Date must be a valid calendar date.' },
+    ),
     ticketsUrl: z.preprocess(
       (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
       z.string().url({ message: 'Please enter a valid ticket URL.' }).optional(),
     ),
   })
-  .refine((values) => values.endDate === undefined || values.date !== undefined, {
+  .refine((values) => values.endDate === '' || values.date !== undefined, {
     message: 'Date is required when End Date is provided.',
     path: ['date'],
   })
   .refine(
-    (values) =>
-      values.endDate === undefined || values.date === undefined || values.endDate >= values.date,
+    (values) => values.endDate === '' || values.date === undefined || values.endDate >= values.date,
     {
       message: 'End Date must be on or after Date.',
       path: ['endDate'],

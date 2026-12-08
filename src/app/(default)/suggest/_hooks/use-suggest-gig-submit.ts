@@ -43,7 +43,7 @@ function buildPayload(params: BuildPayloadParams): GigCandidateCreatePayload {
   if (values.venueIds.length > 0) {
     payload.venueIds = [...values.venueIds];
   }
-  if (values.endDate !== undefined) {
+  if (values.endDate.length > 0) {
     payload.endDate = values.endDate;
   }
   if (values.ticketsUrl !== undefined) {

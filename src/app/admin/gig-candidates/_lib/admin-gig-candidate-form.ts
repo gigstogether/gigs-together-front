@@ -6,10 +6,7 @@ import type {
 } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
 import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
-import {
-  gigFormDateSchema,
-  optionalGigFormDateSchema,
-} from '@/app/admin/_lib/gig-form-date-schema';
+import { gigFormDateSchema, optionalGigFormDateSchema } from '@/lib/gig-form-date-schema';
 
 const optionalUrl = z
   .string()

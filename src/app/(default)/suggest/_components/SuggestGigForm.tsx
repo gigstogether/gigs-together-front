@@ -477,7 +477,6 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                 }}
                 endDate={{
                   ...endDateField.field,
-                  value: endDateField.field.value ?? '',
                   id: 'suggest-gig-end-date',
                   clearLabel: 'Clear End Date',
                   onClear: () => endDateField.field.onChange(''),
