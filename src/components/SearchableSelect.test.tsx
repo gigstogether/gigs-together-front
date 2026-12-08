@@ -77,6 +77,74 @@ function renderActionSelect(params: ActionSelectTestParams = {}) {
 }
 
 describe('SearchableSelect', () => {
+  it('should request state changes when opening is controlled by its parent', async () => {
+    const onOpenChange = vi.fn();
+    const onCloseAutoFocus = vi.fn<(event: Event) => void>();
+    function renderSelect(isOpen: boolean) {
+      return (
+        <div>
+          <span id="venue-label">Venue</span>
+          <SearchableSelect
+            id="venue"
+            value=""
+            isOpen={isOpen}
+            onOpenChange={onOpenChange}
+            onCloseAutoFocus={onCloseAutoFocus}
+            options={[{ value: 'venue-1', label: 'Razzmatazz' }]}
+            placeholder="Select venue"
+            searchPlaceholder="Search venues"
+            emptyText="No venues found."
+            ariaLabelledBy="venue-label"
+            onValueChange={vi.fn()}
+          />
+        </div>
+      );
+    }
+    const { rerender } = render(renderSelect(false));
+    const trigger = screen.getByRole('combobox', { name: 'Venue' });
+
+    fireEvent.click(trigger);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    rerender(renderSelect(true));
+    expect(screen.getByRole('textbox', { name: 'Search venues' })).toHaveFocus();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+      target: { value: 'Razz' },
+    });
+    rerender(renderSelect(false));
+    await waitFor(() => expect(onCloseAutoFocus).toHaveBeenCalledOnce());
+    rerender(renderSelect(true));
+    expect(screen.getByRole('textbox', { name: 'Search venues' })).toHaveValue('');
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search venues' }), { key: 'Escape' });
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(screen.getByRole('listbox')).toBeVisible();
+    rerender(renderSelect(false));
+
+    await waitFor(() => expect(onCloseAutoFocus).toHaveBeenCalledTimes(2));
+    expect(trigger).toHaveFocus();
+  });
+
+  it('should focus the search on mount when the selector is initially open', () => {
+    render(
+      <div>
+        <span id="venue-label">Venue</span>
+        <SearchableSelect
+          id="venue"
+          value=""
+          isInitiallyOpen
+          options={[{ value: 'venue-1', label: 'Razzmatazz' }]}
+          placeholder="Select venue"
+          searchPlaceholder="Search venues"
+          emptyText="No venues found."
+          ariaLabelledBy="venue-label"
+          onValueChange={vi.fn()}
+        />
+      </div>,
+    );
+
+    expect(screen.getByRole('textbox', { name: 'Search venues' })).toHaveFocus();
+  });
+
   it('should close an open search and clear it when the selector becomes disabled', () => {
     const onValueChange = vi.fn();
     function renderSelect(isDisabled: boolean) {

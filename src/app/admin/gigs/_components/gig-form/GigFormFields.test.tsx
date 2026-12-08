@@ -120,7 +120,7 @@ function renderFields(initialValues?: Partial<GigFormValues>, isSubmitting = fal
 }
 
 async function selectOption(selectName: RegExp, optionName: string): Promise<void> {
-  const select = screen.getByRole('combobox', { name: selectName });
+  const select = await screen.findByRole('combobox', { name: selectName });
   await waitFor(() => expect(select).not.toBeDisabled());
   if (select.getAttribute('aria-expanded') !== 'true') fireEvent.click(select);
   fireEvent.click(await screen.findByRole('option', { name: optionName }));

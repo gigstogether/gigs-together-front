@@ -717,7 +717,7 @@ describe('SuggestGigForm', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Razzmatazz' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
     expect(screen.queryByRole('option', { name: 'Razzmatazz' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('option', { name: 'Sala Apolo' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Sala Apolo' }));
 
     expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Razzmatazz');
     expect(screen.getByRole('combobox', { name: 'Venue 2' })).toHaveTextContent('Sala Apolo');
@@ -925,7 +925,9 @@ describe('SuggestGigForm', () => {
     renderForm();
     await selectFirstVenue();
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
-    expect(screen.getByRole('combobox', { name: 'Venue 2' })).toHaveTextContent('Select a venue');
+    expect(await screen.findByRole('combobox', { name: 'Venue 2' })).toHaveTextContent(
+      'Select a venue',
+    );
 
     fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
     await screen.findByText('Suggestion received');
@@ -949,7 +951,7 @@ describe('SuggestGigForm', () => {
     renderForm();
     await selectFirstVenue();
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Sala Apolo' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Sala Apolo' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove venue 1' }));
     fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
@@ -971,7 +973,7 @@ describe('SuggestGigForm', () => {
     await selectFirstVenue();
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove venue 2' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove venue 2' }));
 
     expect(screen.queryByRole('combobox', { name: 'Venue 2' })).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Razzmatazz');
@@ -995,7 +997,7 @@ describe('SuggestGigForm', () => {
     renderForm();
     await selectFirstVenue();
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Sala Apolo' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Sala Apolo' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide details' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add details' }));

@@ -133,7 +133,7 @@ function renderForm(gigCandidate?: AdminGigCandidate, options = communityOptions
 }
 
 async function selectOption(selectName: RegExp, optionName: string): Promise<void> {
-  const select = screen.getByRole('combobox', { name: selectName });
+  const select = await screen.findByRole('combobox', { name: selectName });
   await waitFor(() => expect(select).not.toBeDisabled());
   if (select.getAttribute('aria-expanded') !== 'true') fireEvent.click(select);
   fireEvent.click(await screen.findByRole('option', { name: optionName }));
@@ -157,7 +157,7 @@ describe('AdminGigCandidateForm', () => {
       expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
         'Razzmatazz',
       ]);
-      fireEvent.click(screen.getByRole('option', { name: 'Razzmatazz' }));
+      fireEvent.click(await screen.findByRole('option', { name: 'Razzmatazz' }));
       expect(trigger).toHaveTextContent('Razzmatazz');
     },
   );
@@ -726,7 +726,7 @@ describe('AdminGigCandidateForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
 
     expect(screen.queryByRole('option', { name: 'Sala Apolo' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('option', { name: 'Razzmatazz' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Razzmatazz' }));
     expect(screen.queryByRole('button', { name: 'Add another venue' })).not.toBeInTheDocument();
   });
 
@@ -774,7 +774,7 @@ describe('AdminGigCandidateForm', () => {
     await selectOption(/Venue:/, 'Sala Apolo');
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove venue 2' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove venue 2' }));
 
     expect(screen.queryByRole('combobox', { name: 'Venue 2' })).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Sala Apolo');

@@ -1,5 +1,5 @@
 import { Plus, X } from 'lucide-react';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { FocusEventHandler, Ref } from 'react';
 
 import { SearchableSelect } from '@/components/SearchableSelect';
@@ -41,6 +41,13 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
 
   const [isAddingVenue, setIsAddingVenue] = useState(false);
   const [previousVenueIds, setPreviousVenueIds] = useState(() => [...value]);
+  const [openVenueIndex, setOpenVenueIndex] = useState<number | null>(null);
+  const openVenueIndexRef = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    // Closing content keeps its last callback; read the latest committed open state before restoring focus.
+    openVenueIndexRef.current = openVenueIndex;
+  }, [openVenueIndex]);
   if (
     value.length !== previousVenueIds.length ||
     value.some((venueId, index) => venueId !== previousVenueIds[index])
@@ -48,7 +55,12 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
     // A created venue fills the unfinished row through the controlled selection.
     setPreviousVenueIds([...value]);
     setIsAddingVenue(false);
+    setOpenVenueIndex(null);
   }
+  if (isDisabled && openVenueIndex !== null) {
+    setOpenVenueIndex(null);
+  }
+
   const venueIds = value.length === 0 ? [''] : [...value];
   if (isAddingVenue && value.length > 0) {
     venueIds.push('');
@@ -90,7 +102,22 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
                 id={inputId}
                 name={name}
                 value={venueId}
-                isInitiallyOpen={isAddingVenue && index === value.length}
+                isOpen={openVenueIndex === index}
+                onOpenChange={(isNextOpen) => {
+                  if (isNextOpen) {
+                    setOpenVenueIndex(index);
+                  } else {
+                    setOpenVenueIndex((currentIndex) =>
+                      currentIndex === index ? null : currentIndex,
+                    );
+                  }
+                }}
+                onCloseAutoFocus={(event) => {
+                  // A newer popup already owns focus, so the closing popup must not take it back.
+                  if (openVenueIndexRef.current !== null) {
+                    event.preventDefault();
+                  }
+                }}
                 options={availableOptions}
                 placeholder={placeholder}
                 searchPlaceholder="Search venues"
@@ -120,6 +147,7 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
                   aria-label={`Remove venue ${index + 1}`}
                   disabled={isDisabled}
                   onClick={() => {
+                    setOpenVenueIndex(null);
                     if (venueId.length > 0) {
                       onValueChange(value.filter((_, venueIndex) => venueIndex !== index));
                     }
@@ -143,7 +171,10 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
             variant="ghost"
             className="h-auto justify-start gap-2 px-0 py-1 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
             disabled={isDisabled}
-            onClick={() => setIsAddingVenue(true)}
+            onClick={() => {
+              setIsAddingVenue(true);
+              setOpenVenueIndex(value.length);
+            }}
           >
             <Plus
               className="size-4"

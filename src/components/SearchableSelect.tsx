@@ -32,6 +32,9 @@ interface SearchableSelectBaseProps {
   className?: string;
   variant?: 'default' | 'inline';
   isInitiallyOpen?: boolean;
+  isOpen?: boolean;
+  onOpenChange?: (isOpen: boolean) => void;
+  onCloseAutoFocus?: (event: Event) => void;
   isDisabled?: boolean;
   isRequired?: boolean;
   isInvalid?: boolean;
@@ -68,6 +71,9 @@ function SearchableSelect(props: SearchableSelectProps) {
     className,
     variant = 'default',
     isInitiallyOpen = false,
+    isOpen: controlledIsOpen,
+    onOpenChange,
+    onCloseAutoFocus,
     isDisabled = false,
     isRequired = false,
     isInvalid = false,
@@ -78,7 +84,8 @@ function SearchableSelect(props: SearchableSelectProps) {
     action,
   } = props;
 
-  const [isOpen, setIsOpen] = useState(isInitiallyOpen && !isDisabled);
+  const [isUncontrolledOpen, setIsUncontrolledOpen] = useState(isInitiallyOpen && !isDisabled);
+  const isOpen = !isDisabled && (controlledIsOpen ?? isUncontrolledOpen);
   const [search, setSearch] = useState('');
   const internalTriggerRef = useRef<HTMLButtonElement | null>(null);
   const pendingActionRef = useRef<(() => void) | null>(null);
@@ -87,10 +94,24 @@ function SearchableSelect(props: SearchableSelectProps) {
     if (trigger === null) throw new Error('The select trigger must be mounted.');
     return trigger;
   });
-  if (isDisabled && isOpen) {
-    setIsOpen(false);
+  if (isDisabled && isUncontrolledOpen) {
+    setIsUncontrolledOpen(false);
+  }
+  if (!isOpen && search.length > 0) {
     setSearch('');
   }
+  const handleOpenChange = (isNextOpen: boolean) => {
+    if (controlledIsOpen === undefined) {
+      setIsUncontrolledOpen(isNextOpen);
+    }
+    if (!isNextOpen) {
+      setSearch('');
+    }
+    onOpenChange?.(isNextOpen);
+    if (isNextOpen) {
+      onOpen?.();
+    }
+  };
   const normalizedSearch = toSearchKey(search);
   const filteredOptions = useMemo(() => {
     if (normalizedSearch.length === 0) {
@@ -129,8 +150,7 @@ function SearchableSelect(props: SearchableSelectProps) {
     }
 
     props.onValueChange(option.value);
-    setIsOpen(false);
-    setSearch('');
+    handleOpenChange(false);
   };
 
   const trigger = (
@@ -184,8 +204,7 @@ function SearchableSelect(props: SearchableSelectProps) {
           onChange={(event) => setSearch(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
-              setIsOpen(false);
-              setSearch('');
+              handleOpenChange(false);
             }
           }}
         />
@@ -198,8 +217,7 @@ function SearchableSelect(props: SearchableSelectProps) {
             className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
             onClick={() => {
               pendingActionRef.current = () => action.onSelect(search);
-              setIsOpen(false);
-              setSearch('');
+              handleOpenChange(false);
             }}
           >
             <Plus
@@ -259,36 +277,20 @@ function SearchableSelect(props: SearchableSelectProps) {
   return (
     <Popover
       open={isOpen}
-      onOpenChange={(isNextOpen) => {
-        setIsOpen(isNextOpen);
-        if (isNextOpen) {
-          onOpen?.();
-        }
-        if (!isNextOpen) {
-          setSearch('');
-        }
-      }}
+      onOpenChange={handleOpenChange}
     >
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
-        data-slot="searchable-select-content"
         onCloseAutoFocus={(event) => {
           const pendingAction = pendingActionRef.current;
-          if (pendingAction === null) {
-            // A newer select may already own focus when this popup finishes closing.
-            if (
-              document.activeElement instanceof HTMLElement &&
-              document.activeElement.closest('[data-slot="searchable-select-content"]') !== null
-            ) {
-              event.preventDefault();
-            }
-            return;
+          if (pendingAction !== null) {
+            // Close the search focus scope before an action opens a dialog.
+            event.preventDefault();
+            pendingActionRef.current = null;
+            internalTriggerRef.current?.focus();
           }
-          // Close the search focus scope before an action opens a dialog.
-          event.preventDefault();
-          pendingActionRef.current = null;
-          internalTriggerRef.current?.focus();
-          pendingAction();
+          onCloseAutoFocus?.(event);
+          pendingAction?.();
         }}
         align="start"
         collisionPadding={16}
