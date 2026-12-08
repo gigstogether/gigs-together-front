@@ -122,7 +122,7 @@ function renderFields(initialValues?: Partial<GigFormValues>, isSubmitting = fal
 async function selectOption(selectName: RegExp, optionName: string): Promise<void> {
   const select = screen.getByRole('combobox', { name: selectName });
   await waitFor(() => expect(select).not.toBeDisabled());
-  fireEvent.click(select);
+  if (select.getAttribute('aria-expanded') !== 'true') fireEvent.click(select);
   fireEvent.click(await screen.findByRole('option', { name: optionName }));
   const search = screen.queryByRole('textbox', { name: /Search/ });
   if (search !== null) fireEvent.keyDown(search, { key: 'Escape' });
@@ -370,7 +370,6 @@ describe('GigFormFields', () => {
   it('should save separate venue selections without offering the already selected venue again', async () => {
     renderFields(validValues);
     fireEvent.click(await screen.findByRole('button', { name: 'Add another venue' }));
-    fireEvent.click(screen.getByRole('combobox', { name: 'Venue 2' }));
     expect(screen.queryByRole('option', { name: 'Razzmatazz' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('option', { name: 'Sala Apolo' }));

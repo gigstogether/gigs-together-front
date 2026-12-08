@@ -91,6 +91,7 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
                 id={inputId}
                 name={name}
                 value={venueId}
+                defaultOpen={isAddingVenue && index === value.length}
                 options={availableOptions}
                 placeholder={placeholder}
                 searchPlaceholder="Search venues"

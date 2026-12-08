@@ -697,7 +697,6 @@ describe('SuggestGigForm', () => {
     fireEvent.click(screen.getByRole('combobox', { name: 'Venue:' }));
     fireEvent.click(screen.getByRole('option', { name: 'Razzmatazz' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
-    fireEvent.click(screen.getByRole('combobox', { name: 'Venue 2' }));
     expect(screen.queryByRole('option', { name: 'Razzmatazz' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('option', { name: 'Sala Apolo' }));
 
@@ -931,7 +930,6 @@ describe('SuggestGigForm', () => {
     renderForm();
     await selectFirstVenue();
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
-    fireEvent.click(screen.getByRole('combobox', { name: 'Venue 2' }));
     fireEvent.click(screen.getByRole('option', { name: 'Sala Apolo' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove venue 1' }));
@@ -978,7 +976,6 @@ describe('SuggestGigForm', () => {
     renderForm();
     await selectFirstVenue();
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
-    fireEvent.click(screen.getByRole('combobox', { name: 'Venue 2' }));
     fireEvent.click(screen.getByRole('option', { name: 'Sala Apolo' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide details' }));

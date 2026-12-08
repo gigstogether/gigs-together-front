@@ -27,6 +27,7 @@ interface SearchableSelectBaseProps {
   title?: string;
   className?: string;
   variant?: 'default' | 'inline';
+  defaultOpen?: boolean;
   isDisabled?: boolean;
   isRequired?: boolean;
   isInvalid?: boolean;
@@ -62,6 +63,7 @@ function SearchableSelect(props: SearchableSelectProps) {
     title,
     className,
     variant = 'default',
+    defaultOpen = false,
     isDisabled = false,
     isRequired = false,
     isInvalid = false,
@@ -72,7 +74,7 @@ function SearchableSelect(props: SearchableSelectProps) {
     action,
   } = props;
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(defaultOpen && !isDisabled);
   const [search, setSearch] = useState('');
   const internalTriggerRef = useRef<HTMLButtonElement | null>(null);
   const pendingActionRef = useRef<(() => void) | null>(null);
@@ -264,9 +266,19 @@ function SearchableSelect(props: SearchableSelectProps) {
     >
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
+        data-slot="searchable-select-content"
         onCloseAutoFocus={(event) => {
           const pendingAction = pendingActionRef.current;
-          if (pendingAction === null) return;
+          if (pendingAction === null) {
+            // A newer select may already own focus when this popup finishes closing.
+            if (
+              document.activeElement instanceof HTMLElement &&
+              document.activeElement.closest('[data-slot="searchable-select-content"]') !== null
+            ) {
+              event.preventDefault();
+            }
+            return;
+          }
           // Close the search focus scope before an action opens a dialog.
           event.preventDefault();
           pendingActionRef.current = null;
