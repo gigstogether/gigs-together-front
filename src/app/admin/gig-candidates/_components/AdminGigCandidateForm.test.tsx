@@ -186,7 +186,7 @@ describe('AdminGigCandidateForm', () => {
       fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
         target: { value: 'New Hall' },
       });
-      fireEvent.click(screen.getByRole('button', { name: 'Add venue "New Hall"' }));
+      fireEvent.click(screen.getByRole('button', { name: 'New venue "New Hall"' }));
       const dialog = await screen.findByRole('dialog', { name: 'New venue' });
 
       fireEvent.click(within(dialog).getByRole('button', { name: 'Create and select' }));

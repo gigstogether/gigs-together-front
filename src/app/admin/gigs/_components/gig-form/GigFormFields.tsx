@@ -274,7 +274,7 @@ export default function GigFormFields(props: GigFormFieldsProps) {
               }
               action={{
                 getLabel: (search) =>
-                  search.trim().length > 0 ? `Add venue "${search.trim()}"` : 'Add venue',
+                  search.trim().length > 0 ? `New venue "${search.trim()}"` : 'New venue',
                 onSelect: quickVenueCreation.open,
                 isDisabled: !canCreateVenue,
               }}

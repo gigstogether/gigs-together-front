@@ -143,7 +143,7 @@ async function openVenueCreation(search: string): Promise<HTMLElement> {
   fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
     target: { value: search },
   });
-  fireEvent.click(screen.getByRole('button', { name: /^Add venue/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^New venue/ }));
   return screen.findByRole('dialog', { name: 'New venue' });
 }
 

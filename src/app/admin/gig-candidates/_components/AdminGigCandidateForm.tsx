@@ -595,7 +595,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                     options={venueOptions}
                     action={{
                       getLabel: (search) =>
-                        search.trim().length > 0 ? `Add venue "${search.trim()}"` : 'Add venue',
+                        search.trim().length > 0 ? `New venue "${search.trim()}"` : 'New venue',
                       onSelect: quickVenueCreation.open,
                       isDisabled: !canCreateVenue,
                     }}
