@@ -93,13 +93,7 @@ function SearchableSelect(props: SearchableSelectProps) {
       return options;
     }
 
-    return options.filter((option) => {
-      const normalizedLabel = toSearchKey(option.label);
-      const normalizedValue = toSearchKey(option.value);
-      return (
-        normalizedLabel.includes(normalizedSearch) || normalizedValue.includes(normalizedSearch)
-      );
-    });
+    return options.filter((option) => toSearchKey(option.label).includes(normalizedSearch));
   }, [normalizedSearch, options]);
   const listboxId = `${id}-listbox`;
   const ChevronIcon = isOpen ? ChevronUp : ChevronDown;

@@ -417,6 +417,47 @@ describe('SearchableSelect', () => {
     expect(screen.getByRole('textbox', { name: 'Search countries' })).toHaveValue('');
   });
 
+  it.each([
+    { search: '1', expectedLabels: ['Test 1'] },
+    { search: '2', expectedLabels: ['Paral·lel 62', 'La (2) de Apolo'] },
+    { search: '4', expectedLabels: ['Test 4'] },
+    { search: 'bcf', expectedLabels: [] },
+  ])(
+    'should filter by visible labels when the search is "$search"',
+    ({ search, expectedLabels }) => {
+      render(
+        <div>
+          <span id="venue-label">Venue</span>
+          <SearchableSelect
+            id="venue"
+            value=""
+            options={[
+              { value: '507f1f77bcf86cd799439014', label: 'Test 4' },
+              { value: '507f1f77bcf86cd799439012', label: 'Test' },
+              { value: '507f1f77bcf86cd799439015', label: 'Paral·lel 62' },
+              { value: '507f1f77bcf86cd799439016', label: 'La (2) de Apolo' },
+              { value: '507f1f77bcf86cd799439017', label: 'Test 1' },
+            ]}
+            placeholder="Select venue"
+            searchPlaceholder="Search venues"
+            emptyText="No venues found."
+            ariaLabelledBy="venue-label"
+            onValueChange={vi.fn()}
+          />
+        </div>,
+      );
+      fireEvent.click(screen.getByRole('combobox', { name: 'Venue' }));
+
+      fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+        target: { value: search },
+      });
+
+      expect(screen.queryAllByRole('option').map((option) => option.textContent)).toEqual(
+        expectedLabels,
+      );
+    },
+  );
+
   it('should filter options and select a matching value', () => {
     const onValueChange = vi.fn();
 
