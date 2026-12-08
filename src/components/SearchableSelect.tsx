@@ -11,6 +11,10 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { toSearchKey } from '@/lib/search-text';
 import { cn } from '@/lib/utils';
 
+export interface SearchableSelectOption extends SelectOption {
+  searchTerms?: string[];
+}
+
 export interface SearchableSelectAction {
   getLabel: (search: string) => string;
   onSelect: (search: string) => void;
@@ -19,7 +23,7 @@ export interface SearchableSelectAction {
 
 interface SearchableSelectBaseProps {
   id: string;
-  options: SelectOption[];
+  options: SearchableSelectOption[];
   placeholder: string;
   searchPlaceholder: string;
   emptyText: string;
@@ -93,7 +97,14 @@ function SearchableSelect(props: SearchableSelectProps) {
       return options;
     }
 
-    return options.filter((option) => toSearchKey(option.label).includes(normalizedSearch));
+    return options.filter((option) => {
+      const normalizedLabel = toSearchKey(option.label);
+      const normalizedSearchTerms = option.searchTerms?.map((term) => toSearchKey(term));
+      return (
+        normalizedLabel.includes(normalizedSearch) ||
+        normalizedSearchTerms?.some((term) => term.includes(normalizedSearch))
+      );
+    });
   }, [normalizedSearch, options]);
   const listboxId = `${id}-listbox`;
   const ChevronIcon = isOpen ? ChevronUp : ChevronDown;

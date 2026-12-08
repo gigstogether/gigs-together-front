@@ -143,6 +143,26 @@ async function selectOption(selectName: RegExp, optionName: string): Promise<voi
 
 describe('AdminGigCandidateForm', () => {
   it.each(['create', 'edit'])(
+    'should find a venue by its alias when filtering in %s mode',
+    async (mode) => {
+      renderForm(mode === 'edit' ? createReviewingGigCandidate() : undefined);
+      const trigger = screen.getByRole('combobox', { name: 'Venue:' });
+      await waitFor(() => expect(trigger).toBeEnabled());
+      fireEvent.click(trigger);
+
+      fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+        target: { value: '4' },
+      });
+
+      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+        'Razzmatazz',
+      ]);
+      fireEvent.click(screen.getByRole('option', { name: 'Razzmatazz' }));
+      expect(trigger).toHaveTextContent('Razzmatazz');
+    },
+  );
+
+  it.each(['create', 'edit'])(
     'should create and select a venue without saving the candidate in %s mode',
     async (mode) => {
       const candidate = createReviewingGigCandidate();
@@ -532,7 +552,7 @@ describe('AdminGigCandidateForm', () => {
         id: RAZZMATAZZ_VENUE_ID,
         localityId: BARCELONA_LOCALITY_ID,
         name: 'Razzmatazz',
-        aliases: [],
+        aliases: ['The Loft 4'],
         isActive: true,
       },
     ]);

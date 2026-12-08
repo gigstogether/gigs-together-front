@@ -458,6 +458,42 @@ describe('SearchableSelect', () => {
     },
   );
 
+  it.each(['LOFT', 'le petit', '4'])(
+    'should select the canonical option when a search term matches "%s"',
+    (search) => {
+      const onValueChange = vi.fn();
+      render(
+        <div>
+          <span id="venue-label">Venue</span>
+          <SearchableSelect
+            id="venue"
+            value=""
+            options={[
+              { value: 'venue-1', label: 'Razzmatazz', searchTerms: ['The Loft', 'Le Pétit 4'] },
+              { value: 'venue-4', label: 'Sala Apolo' },
+            ]}
+            placeholder="Select venue"
+            searchPlaceholder="Search venues"
+            emptyText="No venues found."
+            ariaLabelledBy="venue-label"
+            onValueChange={onValueChange}
+          />
+        </div>,
+      );
+      fireEvent.click(screen.getByRole('combobox', { name: 'Venue' }));
+
+      fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+        target: { value: search },
+      });
+
+      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+        'Razzmatazz',
+      ]);
+      fireEvent.click(screen.getByRole('option', { name: 'Razzmatazz' }));
+      expect(onValueChange).toHaveBeenCalledExactlyOnceWith('venue-1');
+    },
+  );
+
   it('should filter options and select a matching value', () => {
     const onValueChange = vi.fn();
 

@@ -178,6 +178,7 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
     venuesQuery.data?.venues.map((venue) => ({
       value: venue.id,
       label: venue.name,
+      searchTerms: venue.aliases,
     })) ?? [];
   const DetailsIcon = isAdditionalInfoExpanded ? Minus : Plus;
 

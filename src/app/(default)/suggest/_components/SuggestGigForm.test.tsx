@@ -81,6 +81,25 @@ async function selectFirstVenue(): Promise<void> {
 }
 
 describe('SuggestGigForm', () => {
+  it('should find a venue by its alias when filtering the public catalog', async () => {
+    renderForm();
+    await fillRequiredFields();
+    fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+    const trigger = screen.getByRole('combobox', { name: 'Venue:' });
+    await waitFor(() => expect(trigger).toBeEnabled());
+    fireEvent.click(trigger);
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+      target: { value: '4' },
+    });
+
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Razzmatazz',
+    ]);
+    fireEvent.click(screen.getByRole('option', { name: 'Razzmatazz' }));
+    expect(trigger).toHaveTextContent('Razzmatazz');
+  });
+
   it('should keep the submit action visible outside the scrolling content when the form is rendered', () => {
     renderForm();
     const form = screen.getByRole('form', { name: 'Suggest a gig' });
@@ -126,8 +145,8 @@ describe('SuggestGigForm', () => {
           timeZone: 'Europe/Madrid',
         },
         venues: [
-          { id: 'venue-id-1', name: 'Razzmatazz' },
-          { id: 'venue-id-2', name: 'Sala Apolo' },
+          { id: 'venue-id-1', name: 'Razzmatazz', aliases: ['The Loft 4'] },
+          { id: 'venue-id-2', name: 'Sala Apolo', aliases: [] },
         ],
       });
     });

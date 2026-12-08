@@ -2,9 +2,8 @@ import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FocusEventHandler, Ref } from 'react';
 
-import type { SelectOption } from '@/components/Select';
 import { SearchableSelect } from '@/components/SearchableSelect';
-import type { SearchableSelectAction } from '@/components/SearchableSelect';
+import type { SearchableSelectAction, SearchableSelectOption } from '@/components/SearchableSelect';
 import RequiredIndicator from '@/components/RequiredIndicator';
 import { Button } from '@/components/ui/button';
 import { FieldLabel } from '@/components/ui/field';
@@ -12,7 +11,7 @@ import { FieldLabel } from '@/components/ui/field';
 interface GigVenuesFieldProps {
   id: string;
   value: string[];
-  options: SelectOption[];
+  options: SearchableSelectOption[];
   placeholder: string;
   isDisabled: boolean;
   isInvalid: boolean;

@@ -148,6 +148,23 @@ async function openVenueCreation(search: string): Promise<HTMLElement> {
 }
 
 describe('GigFormFields', () => {
+  it('should find a venue by its alias when filtering the catalog', async () => {
+    renderFields({ venueIds: [] });
+    const trigger = screen.getByRole('combobox', { name: 'Venue:' });
+    await waitFor(() => expect(trigger).toBeEnabled());
+    fireEvent.click(trigger);
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+      target: { value: '4' },
+    });
+
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Razzmatazz',
+    ]);
+    fireEvent.click(screen.getByRole('option', { name: 'Razzmatazz' }));
+    expect(trigger).toHaveTextContent('Razzmatazz');
+  });
+
   it.each(['', 'Razz', '  New Hall  '])(
     'should prefill venue creation when the search is "%s"',
     async (search) => {
@@ -511,7 +528,7 @@ describe('GigFormFields', () => {
         id: RAZZMATAZZ_VENUE_ID,
         localityId: BARCELONA_LOCALITY_ID,
         name: 'Razzmatazz',
-        aliases: [],
+        aliases: ['The Loft 4'],
         isActive: true,
       },
       {
