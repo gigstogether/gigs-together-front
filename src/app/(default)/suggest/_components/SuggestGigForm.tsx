@@ -323,6 +323,7 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                         searchPlaceholder="Search communities"
                         emptyText="No communities found."
                         ariaLabelledBy="suggest-gig-community-label"
+                        isDisabled={isSubmitting}
                         isRequired
                         isInvalid={fieldState.invalid}
                         triggerRef={field.ref}
@@ -361,6 +362,7 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                   <Input
                     {...field}
                     id="suggest-gig-title"
+                    disabled={isSubmitting}
                     required
                     maxLength={GIG_TITLE_MAX_LENGTH}
                     aria-labelledby="suggest-gig-title-label"
@@ -409,6 +411,7 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                         searchPlaceholder="Search countries"
                         emptyText="No countries found."
                         ariaLabelledBy="suggest-gig-country-label"
+                        isDisabled={isSubmitting}
                         isRequired
                         isInvalid={fieldState.invalid}
                         triggerRef={field.ref}
@@ -460,7 +463,9 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                         searchPlaceholder="Search cities and areas"
                         emptyText="No cities or areas found."
                         ariaLabelledBy="suggest-gig-locality-label"
-                        isDisabled={countryIso.length === 0 || localitiesQuery.isPending}
+                        isDisabled={
+                          isSubmitting || countryIso.length === 0 || localitiesQuery.isPending
+                        }
                         isRequired
                         isInvalid={fieldState.invalid || localitiesQuery.isError}
                         triggerRef={field.ref}
@@ -487,6 +492,7 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
               className="h-auto max-w-full justify-start gap-2.5 whitespace-normal px-0 py-2 text-left font-normal hover:bg-transparent"
               aria-expanded={isAdditionalInfoExpanded}
               aria-controls="suggest-gig-additional-fields"
+              disabled={isSubmitting}
               aria-labelledby="suggest-gig-additional-details-label"
               aria-describedby={
                 isAdditionalInfoExpanded ? undefined : 'suggest-gig-additional-details-hint'
@@ -519,10 +525,11 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
               id="suggest-gig-additional-fields"
               aria-label="Additional gig details"
               hidden={!isAdditionalInfoExpanded}
-              disabled={!isAdditionalInfoExpanded}
+              disabled={!isAdditionalInfoExpanded || isSubmitting}
               className="min-w-0 space-y-6"
             >
               <GigDateFields
+                isDisabled={isSubmitting}
                 date={{
                   ...dateField.field,
                   value: dateField.field.value ?? '',
@@ -565,7 +572,7 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                             ? 'Loading venues…'
                             : 'Select a venue'
                       }
-                      isDisabled={localityId.length === 0 || venuesQuery.isPending}
+                      isDisabled={isSubmitting || localityId.length === 0 || venuesQuery.isPending}
                       isInvalid={fieldState.invalid || venuesQuery.isError}
                       triggerRef={field.ref}
                       onBlur={field.onBlur}
@@ -593,6 +600,7 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                     <Input
                       {...field}
                       id="suggest-gig-tickets-url"
+                      disabled={isSubmitting}
                       aria-labelledby="suggest-gig-tickets-url-label"
                       aria-invalid={fieldState.invalid}
                       placeholder="e.g. https://www.ticketmaster.es/event/..."
@@ -603,6 +611,7 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                 )}
               />
               <PosterField
+                isDisabled={isSubmitting}
                 posterFile={posterFile}
                 onPosterFileChange={setPosterFile}
                 posterUrl={posterUrl}

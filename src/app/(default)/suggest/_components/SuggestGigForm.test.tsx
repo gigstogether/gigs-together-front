@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import SuggestGigForm from './SuggestGigForm';
 import { createQueryClientWrapper, createTestQueryClient } from '@/test/react-query-client';
 import { stubResizeObserver } from '@/test/moderator-telegram-session-mock';
+import { ApiNetworkError } from '@/lib/api-errors';
 
 const { apiPublicRequestMock, createGigCandidateMock } = vi.hoisted(() => ({
   apiPublicRequestMock: vi.fn(),
@@ -841,6 +842,65 @@ describe('SuggestGigForm', () => {
     expect(screen.getByRole('combobox', { name: 'Venue:' })).toBeVisible();
     expect(screen.queryByRole('combobox', { name: 'Venue 2' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add another venue' })).not.toBeInTheDocument();
+  });
+
+  it('should disable editable controls during submission and restore them after a failure', async () => {
+    const submission = Promise.withResolvers<{ id: string }>();
+    createGigCandidateMock.mockReturnValueOnce(submission.promise);
+    renderForm();
+    await selectFirstVenue();
+    fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+    fireEvent.change(screen.getByLabelText('Date:'), { target: { value: '2028-07-01' } });
+    fireEvent.change(screen.getByLabelText('End Date:'), { target: { value: '2028-07-02' } });
+    fireEvent.change(screen.getByLabelText('Tickets URL:'), {
+      target: { value: 'https://tickets.example/gig' },
+    });
+    const controls = [
+      screen.getByLabelText('Title:*'),
+      screen.getByRole('combobox', { name: 'Community' }),
+      screen.getByRole('combobox', { name: 'Country:' }),
+      screen.getByRole('combobox', { name: 'City / area:' }),
+      screen.getByLabelText('Date:'),
+      screen.getByLabelText('End Date:'),
+      screen.getByRole('switch', { name: 'Multi-day event' }),
+      screen.getByRole('combobox', { name: 'Venue:' }),
+      screen.getByRole('button', { name: 'Remove venue 1' }),
+      screen.getByRole('button', { name: 'Add another venue' }),
+      screen.getByLabelText('Tickets URL:'),
+      screen.getByLabelText('Poster:'),
+      screen.getByRole('button', { name: 'Hide details' }),
+    ];
+    for (const control of controls) expect(control).toBeEnabled();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Community' }));
+    expect(screen.getByRole('textbox', { name: 'Search communities' })).toBeVisible();
+
+    fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
+
+    expect(await screen.findByRole('button', { name: 'Submitting…' })).toBeDisabled();
+    for (const control of controls) expect(control).toBeDisabled();
+    expect(screen.queryByRole('textbox', { name: 'Search communities' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear Date' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear End Date' })).not.toBeInTheDocument();
+
+    await act(async () => {
+      submission.reject(
+        new ApiNetworkError({
+          method: 'POST',
+          url: 'https://api.example.com/v1/gig-candidates',
+          cause: new TypeError('Network unavailable'),
+        }),
+      );
+    });
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Submit suggestion' })).toBeEnabled(),
+    );
+    for (const control of controls) expect(control).toBeEnabled();
+    expect(screen.getByLabelText('Title:*')).toHaveValue('Muse');
+    expect(screen.getByLabelText('Date:')).toHaveValue('2028-07-01');
+    expect(screen.getByLabelText('End Date:')).toHaveValue('2028-07-02');
+    expect(screen.getByLabelText('Tickets URL:')).toHaveValue('https://tickets.example/gig');
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Razzmatazz');
   });
 
   it('should submit only selected venues when an additional selector is left empty', async () => {
