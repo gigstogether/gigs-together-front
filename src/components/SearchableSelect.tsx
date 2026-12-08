@@ -1,7 +1,7 @@
 'use client';
 
-import { Check, ChevronDown, ChevronUp, Search } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Check, ChevronDown, ChevronUp, Plus, Search } from 'lucide-react';
+import { useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type { FocusEventHandler, Ref } from 'react';
 
 import type { SelectOption } from '@/components/Select';
@@ -11,9 +11,19 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { toSearchKey } from '@/lib/search-text';
 import { cn } from '@/lib/utils';
 
+export interface SearchableSelectOption extends SelectOption {
+  searchTerms?: string[];
+}
+
+export interface SearchableSelectAction {
+  getLabel: (search: string) => string;
+  onSelect: (search: string) => void;
+  isDisabled?: boolean;
+}
+
 interface SearchableSelectBaseProps {
   id: string;
-  options: SelectOption[];
+  options: SearchableSelectOption[];
   placeholder: string;
   searchPlaceholder: string;
   emptyText: string;
@@ -21,6 +31,9 @@ interface SearchableSelectBaseProps {
   title?: string;
   className?: string;
   variant?: 'default' | 'inline';
+  isOpen?: boolean;
+  onOpenChange?: (isOpen: boolean) => void;
+  onCloseAutoFocus?: (event: Event) => void;
   isDisabled?: boolean;
   isRequired?: boolean;
   isInvalid?: boolean;
@@ -28,6 +41,7 @@ interface SearchableSelectBaseProps {
   triggerRef?: Ref<HTMLButtonElement>;
   onBlur?: FocusEventHandler<HTMLButtonElement>;
   onOpen?: () => void;
+  action?: SearchableSelectAction;
 }
 
 interface SearchableSingleSelectProps extends SearchableSelectBaseProps {
@@ -55,6 +69,9 @@ function SearchableSelect(props: SearchableSelectProps) {
     title,
     className,
     variant = 'default',
+    isOpen: controlledIsOpen,
+    onOpenChange,
+    onCloseAutoFocus,
     isDisabled = false,
     isRequired = false,
     isInvalid = false,
@@ -62,10 +79,37 @@ function SearchableSelect(props: SearchableSelectProps) {
     triggerRef,
     onBlur,
     onOpen,
+    action,
   } = props;
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [isUncontrolledOpen, setIsUncontrolledOpen] = useState(false);
+  const isOpen = !isDisabled && (controlledIsOpen ?? isUncontrolledOpen);
   const [search, setSearch] = useState('');
+  const internalTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const pendingActionRef = useRef<(() => void) | null>(null);
+  useImperativeHandle(triggerRef, () => {
+    const trigger = internalTriggerRef.current;
+    if (trigger === null) throw new Error('The select trigger must be mounted.');
+    return trigger;
+  });
+  if (isDisabled && isUncontrolledOpen) {
+    setIsUncontrolledOpen(false);
+  }
+  if (!isOpen && search.length > 0) {
+    setSearch('');
+  }
+  const handleOpenChange = (isNextOpen: boolean) => {
+    if (controlledIsOpen === undefined) {
+      setIsUncontrolledOpen(isNextOpen);
+    }
+    if (!isNextOpen) {
+      setSearch('');
+    }
+    onOpenChange?.(isNextOpen);
+    if (isNextOpen) {
+      onOpen?.();
+    }
+  };
   const normalizedSearch = toSearchKey(search);
   const filteredOptions = useMemo(() => {
     if (normalizedSearch.length === 0) {
@@ -74,9 +118,10 @@ function SearchableSelect(props: SearchableSelectProps) {
 
     return options.filter((option) => {
       const normalizedLabel = toSearchKey(option.label);
-      const normalizedValue = toSearchKey(option.value);
+      const normalizedSearchTerms = option.searchTerms?.map((term) => toSearchKey(term));
       return (
-        normalizedLabel.includes(normalizedSearch) || normalizedValue.includes(normalizedSearch)
+        normalizedLabel.includes(normalizedSearch) ||
+        normalizedSearchTerms?.some((term) => term.includes(normalizedSearch))
       );
     });
   }, [normalizedSearch, options]);
@@ -88,7 +133,7 @@ function SearchableSelect(props: SearchableSelectProps) {
     .map((option) => option.label);
 
   const handleSelect = (option: SelectOption) => {
-    if (option.isDisabled) {
+    if (isDisabled || option.isDisabled) {
       return;
     }
 
@@ -103,13 +148,12 @@ function SearchableSelect(props: SearchableSelectProps) {
     }
 
     props.onValueChange(option.value);
-    setIsOpen(false);
-    setSearch('');
+    handleOpenChange(false);
   };
 
   const trigger = (
     <Button
-      ref={triggerRef}
+      ref={internalTriggerRef}
       id={id}
       name={name}
       title={title}
@@ -158,18 +202,36 @@ function SearchableSelect(props: SearchableSelectProps) {
           onChange={(event) => setSearch(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
-              setIsOpen(false);
-              setSearch('');
+              handleOpenChange(false);
             }
           }}
         />
       </div>
+      {action ? (
+        <div className={cn('shrink-0 p-1', filteredOptions.length > 0 && 'border-b')}>
+          <button
+            type="button"
+            disabled={action.isDisabled}
+            className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={() => {
+              pendingActionRef.current = () => action.onSelect(search);
+              handleOpenChange(false);
+            }}
+          >
+            <Plus
+              className="size-3.5 shrink-0"
+              aria-hidden
+            />
+            <span>{action.getLabel(search)}</span>
+          </button>
+        </div>
+      ) : null}
       <ul
         id={listboxId}
         role="listbox"
         aria-multiselectable={props.selectionMode === 'multiple' ? true : undefined}
         aria-labelledby={ariaLabelledBy}
-        className="min-h-0 max-h-48 space-y-0.5 overflow-y-auto p-1"
+        className="min-h-0 max-h-48 space-y-0.5 overflow-y-auto p-1 empty:p-0"
       >
         {filteredOptions.map((option) => {
           const isSelected = selectedValues.includes(option.value);
@@ -203,7 +265,7 @@ function SearchableSelect(props: SearchableSelectProps) {
             </li>
           );
         })}
-        {filteredOptions.length === 0 ? (
+        {filteredOptions.length === 0 && !action ? (
           <li className="px-2 py-1.5 text-sm text-muted-foreground">{emptyText}</li>
         ) : null}
       </ul>
@@ -213,18 +275,21 @@ function SearchableSelect(props: SearchableSelectProps) {
   return (
     <Popover
       open={isOpen}
-      onOpenChange={(isNextOpen) => {
-        setIsOpen(isNextOpen);
-        if (isNextOpen) {
-          onOpen?.();
-        }
-        if (!isNextOpen) {
-          setSearch('');
-        }
-      }}
+      onOpenChange={handleOpenChange}
     >
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
+        onCloseAutoFocus={(event) => {
+          const pendingAction = pendingActionRef.current;
+          if (pendingAction !== null) {
+            // Close the search focus scope before an action opens a dialog.
+            event.preventDefault();
+            pendingActionRef.current = null;
+            internalTriggerRef.current?.focus();
+          }
+          onCloseAutoFocus?.(event);
+          pendingAction?.();
+        }}
         align="start"
         collisionPadding={16}
         className={cn(

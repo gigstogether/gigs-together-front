@@ -38,15 +38,42 @@ describe('locationCatalogApi', () => {
     await expect(fetchPublicLocalities('ES')).rejects.toThrow();
   });
 
-  it('should fetch active Venues for the selected Locality', async () => {
+  it.each([{ aliases: [] }, { aliases: ['The Loft 4'] }])(
+    'should preserve venue aliases when the catalog contains %j',
+    async ({ aliases }) => {
+      const venue = { id: 'venue-id', name: 'Razzmatazz', aliases };
+      apiPublicRequestMock.mockResolvedValue({ locality: LOCALITY, venues: [venue] });
+
+      await expect(fetchPublicVenues('locality-id')).resolves.toEqual({
+        locality: LOCALITY,
+        venues: [venue],
+      });
+    },
+  );
+
+  it('should reject a venue response when an alias is not a string', async () => {
+    apiPublicRequestMock.mockResolvedValue({
+      locality: LOCALITY,
+      venues: [{ id: 'venue-id', name: 'Razzmatazz', aliases: [4] }],
+    });
+
+    await expect(fetchPublicVenues('locality-id')).rejects.toMatchObject({
+      name: 'ZodError',
+      issues: [
+        expect.objectContaining({ code: 'invalid_type', path: ['venues', 0, 'aliases', 0] }),
+      ],
+    });
+  });
+
+  it('should reject a venue response when aliases are missing', async () => {
     apiPublicRequestMock.mockResolvedValue({
       locality: LOCALITY,
       venues: [{ id: 'venue-id', name: 'Razzmatazz' }],
     });
 
-    await expect(fetchPublicVenues('locality-id')).resolves.toEqual({
-      locality: LOCALITY,
-      venues: [{ id: 'venue-id', name: 'Razzmatazz' }],
+    await expect(fetchPublicVenues('locality-id')).rejects.toMatchObject({
+      name: 'ZodError',
+      issues: [expect.objectContaining({ code: 'invalid_type', path: ['venues', 0, 'aliases'] })],
     });
     expect(apiPublicRequestMock).toHaveBeenCalledWith('/v1/venues?localityId=locality-id', 'GET');
   });

@@ -132,6 +132,17 @@ describe('useEditGigFormData', () => {
     });
   });
 
+  it('should use an empty string when the API response has no end date', async () => {
+    const data = createAdminGigFormData();
+    delete data.endDate;
+    fetchAdminGigByPublicIdMock.mockResolvedValueOnce(data);
+    const { result } = renderUseEditGigFormData();
+
+    await waitFor(() => expect(result.current.editGigData.isPrefilled).toBe(true));
+
+    expect(result.current.form.getValues('endDate')).toBe('');
+  });
+
   it('should expose load error and show toast when gig data request fails', async () => {
     vi.mocked(fetchAdminGigByPublicId).mockRejectedValueOnce(new Error('Request failed'));
 

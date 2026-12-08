@@ -1,9 +1,11 @@
 'use client';
 
-import { Controller, useWatch } from 'react-hook-form';
+import { useState } from 'react';
+import { Controller, useController, useWatch } from 'react-hook-form';
 import type { UseFormReturn } from 'react-hook-form';
 
-import DateInput from '@/components/DateInput';
+import GigDateFields from '@/components/GigDateFields';
+import GigVenuesField from '@/components/GigVenuesField';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import RequiredIndicator from '@/components/RequiredIndicator';
@@ -13,6 +15,10 @@ import type { CountryDisplayOption } from '@/lib/i18n/country-display-name';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
 import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import { useAdminLocationCatalog } from '@/app/admin/_hooks/useAdminLocationCatalog';
+import { useAdminQuickVenueCreation } from '@/app/admin/_hooks/useAdminQuickVenueCreation';
+import { useAdminQuickLocalityCreation } from '@/app/admin/_hooks/useAdminQuickLocalityCreation';
+import AdminLocalityFormDialog from '@/app/admin/_components/AdminLocalityFormDialog';
+import AdminVenueFormDialog from '@/app/admin/_components/AdminVenueFormDialog';
 
 interface GigFormFieldsProps {
   form: UseFormReturn<GigFormValues>;
@@ -25,6 +31,15 @@ interface GigFormFieldsProps {
 export default function GigFormFields(props: GigFormFieldsProps) {
   const { form, countries, communityOptions, isSubmitting, isLoading } = props;
 
+  const isDisabled = isSubmitting || Boolean(isLoading);
+
+  // These fields mount after the loaded gig has been applied to the form.
+  const [isEndDateEnabled, setIsEndDateEnabled] = useState(() =>
+    Boolean(form.getValues('endDate')),
+  );
+  const dateField = useController({ control: form.control, name: 'date' });
+  const endDateField = useController({ control: form.control, name: 'endDate' });
+
   // Community changes only reorder Localities; the saved gig location stays unchanged.
   const communityIds = useWatch({ control: form.control, name: 'communityIds' });
   const coverageLocalityIds = communityOptions
@@ -33,14 +48,51 @@ export default function GigFormFields(props: GigFormFieldsProps) {
   const countryIso = useWatch({ control: form.control, name: 'countryIso' });
   const localityId = useWatch({ control: form.control, name: 'localityId' });
   const selectedVenueIds = useWatch({ control: form.control, name: 'venueIds' });
-  const { localitiesQuery, venuesQuery, countryOptions, localityOptions, venueOptions } =
-    useAdminLocationCatalog({
-      countries,
-      countryIso,
-      localityId,
-      selectedVenueIds,
-      coverageLocalityIds,
-    });
+  const {
+    localitiesQuery,
+    venuesQuery,
+    localities,
+    venues,
+    countryOptions,
+    localityOptions,
+    venueOptions,
+  } = useAdminLocationCatalog({
+    countries,
+    countryIso,
+    localityId,
+    selectedVenueIds,
+    coverageLocalityIds,
+  });
+
+  const quickLocalityCreation = useAdminQuickLocalityCreation({
+    countryIso,
+    countries,
+    localities,
+    onCreated: (locality) => {
+      form.setValue('localityId', locality.id, { shouldDirty: true, shouldValidate: true });
+      form.setValue('venueIds', [], { shouldDirty: true, shouldValidate: true });
+    },
+  });
+
+  const quickVenueCreation = useAdminQuickVenueCreation({
+    localityId,
+    localities,
+    venues,
+    onCreated: (venue) => {
+      form.setValue('venueIds', [...form.getValues('venueIds'), venue.id], {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    },
+  });
+
+  const canCreateLocality =
+    countries.some((country) => country.iso === countryIso) &&
+    !localitiesQuery.isPending &&
+    !localitiesQuery.isError;
+
+  const canCreateVenue =
+    !localitiesQuery.isPending && !localitiesQuery.isError && !venuesQuery.isError;
 
   return (
     <>
@@ -56,6 +108,7 @@ export default function GigFormFields(props: GigFormFieldsProps) {
             <Input
               {...field}
               id="gig-title"
+              disabled={isDisabled}
               required
               maxLength={GIG_TITLE_MAX_LENGTH}
               aria-invalid={fieldState.invalid}
@@ -90,7 +143,7 @@ export default function GigFormFields(props: GigFormFieldsProps) {
               emptyText="No communities found."
               ariaLabelledBy="gig-communities-label"
               isRequired
-              isDisabled={isSubmitting || Boolean(isLoading)}
+              isDisabled={isDisabled}
               isInvalid={fieldState.invalid}
               triggerRef={field.ref}
               onBlur={field.onBlur}
@@ -124,7 +177,7 @@ export default function GigFormFields(props: GigFormFieldsProps) {
                 emptyText="No countries found."
                 ariaLabelledBy="gig-country-label"
                 isRequired
-                isDisabled={isSubmitting || Boolean(isLoading)}
+                isDisabled={isDisabled}
                 isInvalid={fieldState.invalid}
                 triggerRef={field.ref}
                 onBlur={field.onBlur}
@@ -160,13 +213,14 @@ export default function GigFormFields(props: GigFormFieldsProps) {
                 placeholder={localitiesQuery.isPending ? 'Loading localities…' : 'Select locality'}
                 searchPlaceholder="Search localities"
                 emptyText="No localities found."
+                action={{
+                  getLabel: (search) =>
+                    search.trim().length > 0 ? `New locality "${search.trim()}"` : 'New locality',
+                  onSelect: quickLocalityCreation.open,
+                  isDisabled: !canCreateLocality,
+                }}
                 ariaLabelledBy="gig-locality-label"
-                isDisabled={
-                  isSubmitting ||
-                  Boolean(isLoading) ||
-                  countryIso.length === 0 ||
-                  localitiesQuery.isPending
-                }
+                isDisabled={isDisabled || countryIso.length === 0 || localitiesQuery.isPending}
                 isRequired
                 isInvalid={fieldState.invalid || localitiesQuery.isError}
                 triggerRef={field.ref}
@@ -186,90 +240,63 @@ export default function GigFormFields(props: GigFormFieldsProps) {
         />
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
-        <Controller
-          control={form.control}
-          name="date"
-          render={({ field, fieldState }) => (
-            <Field
-              className="min-w-0"
-              data-invalid={fieldState.invalid}
-            >
-              <FieldLabel htmlFor="gig-date">
-                Date:
-                <RequiredIndicator />
-              </FieldLabel>
-              <DateInput
-                {...field}
-                id="gig-date"
-                required
-                clearLabel="Clear Date"
-                onClear={() => field.onChange('')}
-                aria-invalid={fieldState.invalid}
-                value={field.value ?? ''}
-              />
-              <FieldError errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
-
-        <Controller
-          control={form.control}
-          name="endDate"
-          render={({ field, fieldState }) => (
-            <Field
-              className="min-w-0"
-              data-invalid={fieldState.invalid}
-            >
-              <FieldLabel htmlFor="gig-end-date">End Date:</FieldLabel>
-              <DateInput
-                {...field}
-                id="gig-end-date"
-                clearLabel="Clear End Date"
-                onClear={() => field.onChange('')}
-                aria-invalid={fieldState.invalid}
-                value={field.value ?? ''}
-              />
-              <FieldError errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
-      </div>
+      <GigDateFields
+        isDisabled={isDisabled}
+        date={{
+          ...dateField.field,
+          id: 'gig-date',
+          required: true,
+          clearLabel: 'Clear Date',
+          onClear: () => dateField.field.onChange(''),
+        }}
+        endDate={{
+          ...endDateField.field,
+          id: 'gig-end-date',
+          clearLabel: 'Clear End Date',
+          onClear: () => endDateField.field.onChange(''),
+        }}
+        dateError={dateField.fieldState.error}
+        endDateError={endDateField.fieldState.error}
+        multipleDaysId="gig-multiple-days"
+        isEndDateEnabled={isEndDateEnabled}
+        onEndDateToggle={async (isEnabled) => {
+          setIsEndDateEnabled(isEnabled);
+          if (!isEnabled) {
+            const hasDateErrors =
+              form.getFieldState('date').invalid || form.getFieldState('endDate').invalid;
+            form.setValue('endDate', '', { shouldDirty: true });
+            if (hasDateErrors) {
+              await form.trigger(['date', 'endDate']);
+            }
+          }
+        }}
+      />
 
       <Controller
         control={form.control}
         name="venueIds"
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
-            <FieldLabel
-              id="gig-venues-label"
-              htmlFor="gig-venues"
-            >
-              Venues:
-              <RequiredIndicator />
-            </FieldLabel>
-            <SearchableSelect
+            <GigVenuesField
+              key={localityId}
               id="gig-venues"
               name={field.name}
-              selectionMode="multiple"
               value={field.value}
               options={venueOptions}
               placeholder={
                 localityId.length === 0
-                  ? 'Select a locality first'
+                  ? 'Select a city or area first'
                   : venuesQuery.isPending
                     ? 'Loading venues…'
-                    : 'Select venues'
+                    : 'Select a venue'
               }
-              searchPlaceholder="Search venues"
-              emptyText="No venues found."
-              ariaLabelledBy="gig-venues-label"
-              isDisabled={
-                isSubmitting ||
-                Boolean(isLoading) ||
-                localityId.length === 0 ||
-                venuesQuery.isPending
-              }
+              action={{
+                getLabel: (search) =>
+                  search.trim().length > 0 ? `New venue "${search.trim()}"` : 'New venue',
+                onSelect: quickVenueCreation.open,
+                isDisabled: !canCreateVenue,
+              }}
+              isDisabled={isDisabled || localityId.length === 0 || venuesQuery.isPending}
               isRequired
               isInvalid={fieldState.invalid || venuesQuery.isError}
               triggerRef={field.ref}
@@ -296,6 +323,7 @@ export default function GigFormFields(props: GigFormFieldsProps) {
             <Input
               {...field}
               id="gig-tickets-url"
+              disabled={isDisabled}
               required
               aria-invalid={fieldState.invalid}
               placeholder="e.g. https://www.ticketmaster.es/event/..."
@@ -305,6 +333,28 @@ export default function GigFormFields(props: GigFormFieldsProps) {
           </Field>
         )}
       />
+      {quickLocalityCreation.creationContext ? (
+        <AdminLocalityFormDialog
+          value={null}
+          countries={[quickLocalityCreation.creationContext.country]}
+          fixedCountryIso={quickLocalityCreation.creationContext.country.iso}
+          initialName={quickLocalityCreation.creationContext.name}
+          isSaving={quickLocalityCreation.isSaving}
+          onSubmit={quickLocalityCreation.create}
+          onOpenChange={quickLocalityCreation.close}
+        />
+      ) : null}
+      {quickVenueCreation.creationContext ? (
+        <AdminVenueFormDialog
+          value={null}
+          localities={[quickVenueCreation.creationContext.locality]}
+          fixedLocalityId={quickVenueCreation.creationContext.locality.id}
+          initialName={quickVenueCreation.creationContext.name}
+          isSaving={quickVenueCreation.isSaving}
+          onSubmit={quickVenueCreation.create}
+          onOpenChange={quickVenueCreation.close}
+        />
+      ) : null}
     </>
   );
 }

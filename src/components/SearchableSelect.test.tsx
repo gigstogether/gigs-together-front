@@ -41,7 +41,280 @@ function renderModalSelect() {
   return { trigger, onOpenChange, onValueChange };
 }
 
+interface ActionSelectTestParams {
+  isActionDisabled?: boolean;
+  isDisabled?: boolean;
+}
+
+function renderActionSelect(params: ActionSelectTestParams = {}) {
+  const onAction = vi.fn();
+  const onValueChange = vi.fn();
+  render(
+    <div>
+      <span id="venue-label">Venue</span>
+      <SearchableSelect
+        id="venue"
+        value="sala-apolo"
+        options={[{ value: 'sala-apolo', label: 'Sala Apolo' }]}
+        placeholder="Select venue"
+        searchPlaceholder="Search venues"
+        emptyText="No venues found."
+        ariaLabelledBy="venue-label"
+        isDisabled={params.isDisabled}
+        onValueChange={onValueChange}
+        action={{
+          getLabel: (search) => (search.length > 0 ? `Create "${search}"` : 'Create venue'),
+          onSelect: onAction,
+          isDisabled: params.isActionDisabled,
+        }}
+      />
+    </div>,
+  );
+
+  const trigger = screen.getByRole('combobox', { name: 'Venue' });
+  fireEvent.click(trigger);
+  return { trigger, onAction, onValueChange };
+}
+
 describe('SearchableSelect', () => {
+  it('should request state changes when opening is controlled by its parent', async () => {
+    const onOpenChange = vi.fn();
+    const onCloseAutoFocus = vi.fn<(event: Event) => void>();
+    function renderSelect(isOpen: boolean) {
+      return (
+        <div>
+          <span id="venue-label">Venue</span>
+          <SearchableSelect
+            id="venue"
+            value=""
+            isOpen={isOpen}
+            onOpenChange={onOpenChange}
+            onCloseAutoFocus={onCloseAutoFocus}
+            options={[{ value: 'venue-1', label: 'Razzmatazz' }]}
+            placeholder="Select venue"
+            searchPlaceholder="Search venues"
+            emptyText="No venues found."
+            ariaLabelledBy="venue-label"
+            onValueChange={vi.fn()}
+          />
+        </div>
+      );
+    }
+    const { rerender } = render(renderSelect(false));
+    const trigger = screen.getByRole('combobox', { name: 'Venue' });
+
+    fireEvent.click(trigger);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    rerender(renderSelect(true));
+    expect(screen.getByRole('textbox', { name: 'Search venues' })).toHaveFocus();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+      target: { value: 'Razz' },
+    });
+    rerender(renderSelect(false));
+    await waitFor(() => expect(onCloseAutoFocus).toHaveBeenCalledOnce());
+    rerender(renderSelect(true));
+    expect(screen.getByRole('textbox', { name: 'Search venues' })).toHaveValue('');
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search venues' }), { key: 'Escape' });
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(screen.getByRole('listbox')).toBeVisible();
+    rerender(renderSelect(false));
+
+    await waitFor(() => expect(onCloseAutoFocus).toHaveBeenCalledTimes(2));
+    expect(trigger).toHaveFocus();
+  });
+
+  it('should close an open search and clear it when the selector becomes disabled', () => {
+    const onValueChange = vi.fn();
+    function renderSelect(isDisabled: boolean) {
+      return (
+        <div>
+          <span id="country-label">Country</span>
+          <SearchableSelect
+            id="country"
+            value="ES"
+            options={[{ value: 'ES', label: 'Spain' }]}
+            placeholder="Select country"
+            searchPlaceholder="Search countries"
+            emptyText="No countries found."
+            ariaLabelledBy="country-label"
+            isDisabled={isDisabled}
+            onValueChange={onValueChange}
+          />
+        </div>
+      );
+    }
+    const { rerender } = render(renderSelect(false));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Country' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search countries' }), {
+      target: { value: 'France' },
+    });
+
+    rerender(renderSelect(true));
+
+    expect(screen.getByRole('combobox', { name: 'Country' })).toBeDisabled();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(onValueChange).not.toHaveBeenCalled();
+    rerender(renderSelect(false));
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Country' }));
+    expect(screen.getByRole('textbox', { name: 'Search countries' })).toHaveValue('');
+    expect(screen.getByRole('option', { name: 'Spain' })).toBeEnabled();
+  });
+
+  it.each([
+    { condition: 'the search is empty', search: '', label: 'Create venue', hasMatches: true },
+    {
+      condition: 'the search has matches',
+      search: 'Sala',
+      label: 'Create "Sala"',
+      hasMatches: true,
+    },
+    {
+      condition: 'the search has no matches',
+      search: 'New venue',
+      label: 'Create "New venue"',
+      hasMatches: false,
+    },
+  ])('should show the action when $condition', ({ search, label, hasMatches }) => {
+    renderActionSelect();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+      target: { value: search },
+    });
+
+    const action = screen.getByRole('button', { name: label });
+    expect(action).toBeEnabled();
+    expect(screen.getByRole('listbox')).not.toContainElement(action);
+    expect(screen.queryAllByRole('option')).toHaveLength(hasMatches ? 1 : 0);
+    expect(screen.queryByText('No venues found.')).not.toBeInTheDocument();
+  });
+
+  it('should remove the empty list padding when only the action remains after filtering', async () => {
+    renderActionSelect();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+      target: { value: 'New venue' },
+    });
+    const listbox = screen.getByRole('listbox');
+    // Compile the rendered utilities: JSDOM does not load the application stylesheet.
+    const { css } = await postcss([
+      tailwindcss({
+        content: [{ raw: document.body.innerHTML, extension: 'html' }],
+        corePlugins: ['padding'],
+      }),
+    ]).process('@tailwind utilities;', { from: undefined });
+    const stylesheet = document.createElement('style');
+    stylesheet.textContent = css;
+    document.head.append(stylesheet);
+
+    try {
+      expect(getComputedStyle(listbox).paddingBottom).toBe('0px');
+    } finally {
+      stylesheet.remove();
+    }
+  });
+
+  it.each(['', '  New venue  '])(
+    'should pass the current search "%s" to the action without changing the selection',
+    async (search) => {
+      const { trigger, onAction, onValueChange } = renderActionSelect();
+      fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+        target: { value: search },
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /Create/ }));
+
+      await waitFor(() => expect(onAction).toHaveBeenCalledExactlyOnceWith(search));
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(trigger).toHaveTextContent('Sala Apolo');
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      await waitFor(() => expect(trigger).toHaveFocus());
+      fireEvent.click(trigger);
+      expect(screen.getByRole('textbox', { name: 'Search venues' })).toHaveValue('');
+    },
+  );
+
+  it('should close the search and preserve selected values when the action is used in multiple selection mode', async () => {
+    const onAction = vi.fn();
+    const onValueChange = vi.fn();
+    render(
+      <div>
+        <span id="venues-label">Venues</span>
+        <SearchableSelect
+          id="venues"
+          selectionMode="multiple"
+          value={['sala-apolo']}
+          options={[{ value: 'sala-apolo', label: 'Sala Apolo' }]}
+          placeholder="Select venues"
+          searchPlaceholder="Search venues"
+          emptyText="No venues found."
+          ariaLabelledBy="venues-label"
+          onValueChange={onValueChange}
+          action={{ getLabel: () => 'Create venue', onSelect: onAction }}
+        />
+      </div>,
+    );
+    const trigger = screen.getByRole('combobox', { name: 'Venues' });
+    fireEvent.click(trigger);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+      target: { value: 'Sala' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create venue' }));
+
+    await waitFor(() => expect(onAction).toHaveBeenCalledExactlyOnceWith('Sala'));
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(trigger).toHaveTextContent('Sala Apolo');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('should leave the action available when an existing option is selected', () => {
+    const { trigger, onAction, onValueChange } = renderActionSelect();
+
+    fireEvent.click(screen.getByRole('option', { name: 'Sala Apolo' }));
+
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('sala-apolo');
+    expect(onAction).not.toHaveBeenCalled();
+    fireEvent.click(trigger);
+    expect(screen.getByRole('button', { name: 'Create venue' })).toBeEnabled();
+  });
+
+  it('should disable only the action when the action is unavailable', () => {
+    const { onAction, onValueChange } = renderActionSelect({ isActionDisabled: true });
+    const action = screen.getByRole('button', { name: 'Create venue' });
+
+    fireEvent.click(action);
+
+    expect(action).toBeDisabled();
+    expect(onAction).not.toHaveBeenCalled();
+    expect(screen.getByRole('option', { name: 'Sala Apolo' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('option', { name: 'Sala Apolo' }));
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('sala-apolo');
+  });
+
+  it('should prevent opening the action when the selector is disabled', () => {
+    const { trigger, onAction } = renderActionSelect({ isDisabled: true });
+
+    expect(trigger).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Create venue' })).not.toBeInTheDocument();
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('should return focus to the trigger without running the action when Escape is pressed on the action', async () => {
+    const { trigger, onAction } = renderActionSelect();
+    const action = screen.getByRole('button', { name: 'Create venue' });
+    action.focus();
+    expect(action).toHaveFocus();
+    expect(action).toHaveAttribute('type', 'button');
+    expect(action.tabIndex).toBe(0);
+
+    fireEvent.keyDown(action, { key: 'Escape' });
+
+    expect(onAction).not.toHaveBeenCalled();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
   it.each<'default' | 'inline'>(['default', 'inline'])(
     'should notify on every opening of the %s selector without notifying on close',
     (variant) => {
@@ -214,6 +487,83 @@ describe('SearchableSelect', () => {
 
     expect(screen.getByRole('textbox', { name: 'Search countries' })).toHaveValue('');
   });
+
+  it.each([
+    { search: '1', expectedLabels: ['Test 1'] },
+    { search: '2', expectedLabels: ['Paral·lel 62', 'La (2) de Apolo'] },
+    { search: '4', expectedLabels: ['Test 4'] },
+    { search: 'bcf', expectedLabels: [] },
+  ])(
+    'should filter by visible labels when the search is "$search"',
+    ({ search, expectedLabels }) => {
+      render(
+        <div>
+          <span id="venue-label">Venue</span>
+          <SearchableSelect
+            id="venue"
+            value=""
+            options={[
+              { value: '507f1f77bcf86cd799439014', label: 'Test 4' },
+              { value: '507f1f77bcf86cd799439012', label: 'Test' },
+              { value: '507f1f77bcf86cd799439015', label: 'Paral·lel 62' },
+              { value: '507f1f77bcf86cd799439016', label: 'La (2) de Apolo' },
+              { value: '507f1f77bcf86cd799439017', label: 'Test 1' },
+            ]}
+            placeholder="Select venue"
+            searchPlaceholder="Search venues"
+            emptyText="No venues found."
+            ariaLabelledBy="venue-label"
+            onValueChange={vi.fn()}
+          />
+        </div>,
+      );
+      fireEvent.click(screen.getByRole('combobox', { name: 'Venue' }));
+
+      fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+        target: { value: search },
+      });
+
+      expect(screen.queryAllByRole('option').map((option) => option.textContent)).toEqual(
+        expectedLabels,
+      );
+    },
+  );
+
+  it.each(['LOFT', 'le petit', '4'])(
+    'should select the canonical option when a search term matches "%s"',
+    (search) => {
+      const onValueChange = vi.fn();
+      render(
+        <div>
+          <span id="venue-label">Venue</span>
+          <SearchableSelect
+            id="venue"
+            value=""
+            options={[
+              { value: 'venue-1', label: 'Razzmatazz', searchTerms: ['The Loft', 'Le Pétit 4'] },
+              { value: 'venue-4', label: 'Sala Apolo' },
+            ]}
+            placeholder="Select venue"
+            searchPlaceholder="Search venues"
+            emptyText="No venues found."
+            ariaLabelledBy="venue-label"
+            onValueChange={onValueChange}
+          />
+        </div>,
+      );
+      fireEvent.click(screen.getByRole('combobox', { name: 'Venue' }));
+
+      fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+        target: { value: search },
+      });
+
+      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+        'Razzmatazz',
+      ]);
+      fireEvent.click(screen.getByRole('option', { name: 'Razzmatazz' }));
+      expect(onValueChange).toHaveBeenCalledExactlyOnceWith('venue-1');
+    },
+  );
 
   it('should filter options and select a matching value', () => {
     const onValueChange = vi.fn();

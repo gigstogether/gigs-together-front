@@ -16,7 +16,7 @@ export default function AdminGigDetailBackLink(props: AdminGigDetailBackLinkProp
   return (
     <Link
       href={href}
-      className="mb-4 inline-block shrink-0 text-sm text-muted-foreground hover:text-foreground"
+      className="inline-block shrink-0 text-sm text-muted-foreground hover:text-foreground"
     >
       ← Gigs
     </Link>

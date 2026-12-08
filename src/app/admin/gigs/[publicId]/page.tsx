@@ -13,7 +13,7 @@ export default async function AdminGigDetailPage(props: AdminGigDetailPageProps)
   const { publicId } = await props.params;
 
   return (
-    <div className="mx-auto w-full max-w-md">
+    <div className="mx-auto w-full max-w-md space-y-4">
       <AdminGigDetailBackLink />
       <AdminGigDetailPageClient publicId={publicId} />
     </div>

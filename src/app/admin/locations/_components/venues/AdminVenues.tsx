@@ -6,8 +6,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
 import { adminKeys } from '@/app/admin/_lib/adminKeys';
-import AdminVenueFormDialog from './AdminVenueFormDialog';
-import type { AdminVenueFormSubmission } from './AdminVenueFormDialog';
+import AdminVenueFormDialog from '@/app/admin/_components/AdminVenueFormDialog';
+import type { AdminVenueFormSubmission } from '@/app/admin/_components/AdminVenueFormDialog';
 import AdminVenuesCatalog from './AdminVenuesCatalog';
 import AdminLocationCatalogControls from '../shared/AdminLocationCatalogControls';
 import AdminLocationDeleteDialog from '../shared/AdminLocationDeleteDialog';

@@ -20,8 +20,12 @@ import type {
 import { buildVersionedAdminPosterUrl } from '@/app/admin/_lib/admin-poster-url';
 import { adminKeys } from '@/app/admin/_lib/adminKeys';
 import { useAdminLocationCatalog } from '@/app/admin/_hooks/useAdminLocationCatalog';
+import { useAdminQuickVenueCreation } from '@/app/admin/_hooks/useAdminQuickVenueCreation';
+import { useAdminQuickLocalityCreation } from '@/app/admin/_hooks/useAdminQuickLocalityCreation';
+import AdminLocalityFormDialog from '@/app/admin/_components/AdminLocalityFormDialog';
+import AdminVenueFormDialog from '@/app/admin/_components/AdminVenueFormDialog';
 import AdminGigCandidateOriginalMessage from '@/app/admin/gig-candidates/_components/AdminGigCandidateOriginalMessage';
-import type { AdminLocality, AdminVenue } from '@/app/admin/locations/_lib/admin-locations-api';
+import type { AdminLocality } from '@/app/admin/locations/_lib/admin-locations-api';
 import type {
   AdminGigCandidate,
   AdminGigCandidateLookupResult,
@@ -49,7 +53,6 @@ import type { CommunityGeographyOption } from '@/lib/community/community-display
 import { ApiError } from '@/lib/api-errors';
 import { buildAdminGigCandidateRoute } from '@/lib/admin-gig-candidate-paths';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
-import { toSearchKey } from '@/lib/search-text';
 
 interface AdminGigCandidateFormProps {
   communityOptions: CommunityGeographyOption[];
@@ -66,7 +69,6 @@ interface UseGigCandidateLookupParams {
   form: UseFormReturn<AdminGigCandidateFormValues>;
   countries: CountryDisplayOption[];
   localities: AdminLocality[];
-  venues: AdminVenue[];
   setPosterFile: (file: File | null) => void;
   setPosterUrl: (url: string) => void;
   setLocationHintText: (value: string) => void;
@@ -80,7 +82,6 @@ function useGigCandidateLookup(params: UseGigCandidateLookupParams): UseGigCandi
     form,
     countries,
     localities,
-    venues,
     setPosterFile,
     setPosterUrl,
     setLocationHintText,
@@ -92,7 +93,7 @@ function useGigCandidateLookup(params: UseGigCandidateLookupParams): UseGigCandi
   });
 
   function applyGigCandidateLookupResult(result: AdminGigCandidateLookupResult) {
-    const { gigDraft, locationHint } = result;
+    const { gigDraft, locationHint, locationMatch } = result;
 
     form.setValue('date', gigDraft.date, { shouldDirty: true });
     for (const fieldName of GIG_CANDIDATE_LOOKUP_OPTIONAL_FORM_FIELDS) {
@@ -111,33 +112,18 @@ function useGigCandidateLookup(params: UseGigCandidateLookupParams): UseGigCandi
     ].filter((part) => part.length > 0);
     setLocationHintText(locationHintParts.join(' · '));
 
-    if (locationHint.country) {
-      const countryIso = locationHint.country.toUpperCase();
-      const localitySearchKey = toSearchKey(locationHint.locality);
-      const locality = localities.find(
-        (candidate) =>
-          candidate.countryIso === countryIso &&
-          [candidate.name, ...candidate.aliases].some(
-            (name) => toSearchKey(name) === localitySearchKey,
-          ),
+    if (locationMatch !== null) {
+      form.setValue('countryIso', locationMatch.countryIso, { shouldDirty: true });
+      form.setValue('localityId', locationMatch.localityId, { shouldDirty: true });
+      form.setValue(
+        'venueIds',
+        locationMatch.venueId === undefined ? [] : [locationMatch.venueId],
+        {
+          shouldDirty: true,
+        },
       );
-      if (locality === undefined) {
-        return;
-      }
-
-      form.setValue('countryIso', countryIso, { shouldDirty: true });
-      form.setValue('localityId', locality.id, { shouldDirty: true });
-      const venueSearchKey = toSearchKey(locationHint.venue);
-      const venue = venues.find(
-        (candidate) =>
-          candidate.isActive &&
-          candidate.localityId === locality.id &&
-          [candidate.name, ...candidate.aliases].some(
-            (name) => toSearchKey(name) === venueSearchKey,
-          ),
-      );
-      if (venue !== undefined) {
-        form.setValue('venueIds', [venue.id], { shouldDirty: true });
+      if (locationMatch.venueId !== undefined) {
+        setLocationHintText('');
       }
     }
     if (gigDraft.posterUrl) {
@@ -262,12 +248,43 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
     form,
     countries,
     localities,
-    venues,
     setPosterFile,
     setPosterUrl,
     setLocationHintText,
     setIsEndDateEnabled,
   });
+
+  const quickLocalityCreation = useAdminQuickLocalityCreation({
+    countryIso,
+    countries,
+    localities,
+    onCreated: (locality) => {
+      form.setValue('localityId', locality.id, { shouldDirty: true, shouldValidate: true });
+      form.setValue('venueIds', [], { shouldDirty: true, shouldValidate: true });
+    },
+  });
+
+  const quickVenueCreation = useAdminQuickVenueCreation({
+    localityId,
+    localities,
+    venues,
+    onCreated: (venue) => {
+      form.setValue('venueIds', [...form.getValues('venueIds'), venue.id], {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    },
+  });
+
+  const canCreateLocality =
+    !isLookingUp &&
+    countries.some((country) => country.iso === countryIso) &&
+    !localitiesQuery.isPending &&
+    !localitiesQuery.isError;
+
+  const canCreateVenue =
+    !isLookingUp && !localitiesQuery.isPending && !localitiesQuery.isError && !venuesQuery.isError;
+
   let existingPosterUrl = gigCandidate?.gigDraft.posterUrl;
   if (existingPosterUrl !== undefined && gigCandidate !== undefined) {
     existingPosterUrl = buildVersionedAdminPosterUrl(existingPosterUrl, gigCandidate.version);
@@ -347,7 +364,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
       >
         <div
           data-slot="gig-form-scroll"
-          className="min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable_both-edges]"
+          className="relative min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable_both-edges]"
         >
           <CardHeader className="px-6 sm:px-2">
             <CardTitle id="gig-candidate-heading">
@@ -371,6 +388,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                   <Input
                     {...field}
                     id="gig-candidate-title"
+                    disabled={saveMutation.isPending}
                     required={!gigCandidate}
                     maxLength={GIG_TITLE_MAX_LENGTH}
                     aria-invalid={fieldState.invalid}
@@ -403,6 +421,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                     searchPlaceholder="Search communities"
                     emptyText="No communities found."
                     ariaLabelledBy="gig-candidate-communities-label"
+                    isDisabled={saveMutation.isPending}
                     isRequired
                     isInvalid={fieldState.invalid}
                     triggerRef={field.ref}
@@ -437,6 +456,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                       searchPlaceholder="Search countries"
                       emptyText="No countries found."
                       ariaLabelledBy="gig-candidate-country-label"
+                      isDisabled={saveMutation.isPending}
                       isRequired={!gigCandidate}
                       isInvalid={fieldState.invalid}
                       triggerRef={field.ref}
@@ -474,8 +494,20 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                       }
                       searchPlaceholder="Search localities"
                       emptyText="No localities found."
+                      action={{
+                        getLabel: (search) =>
+                          search.trim().length > 0
+                            ? `New locality "${search.trim()}"`
+                            : 'New locality',
+                        onSelect: quickLocalityCreation.open,
+                        isDisabled: !canCreateLocality,
+                      }}
                       ariaLabelledBy="gig-candidate-locality-label"
-                      isDisabled={countryIso.length === 0 || localitiesQuery.isPending}
+                      isDisabled={
+                        saveMutation.isPending ||
+                        countryIso.length === 0 ||
+                        localitiesQuery.isPending
+                      }
                       isRequired={!gigCandidate}
                       isInvalid={fieldState.invalid || localitiesQuery.isError}
                       triggerRef={field.ref}
@@ -518,6 +550,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
             </div>
 
             <GigDateFields
+              isDisabled={saveMutation.isPending}
               date={{
                 ...dateField.field,
                 id: 'gig-candidate-date',
@@ -560,6 +593,12 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                     name={field.name}
                     value={field.value}
                     options={venueOptions}
+                    action={{
+                      getLabel: (search) =>
+                        search.trim().length > 0 ? `New venue "${search.trim()}"` : 'New venue',
+                      onSelect: quickVenueCreation.open,
+                      isDisabled: !canCreateVenue,
+                    }}
                     placeholder={
                       localityId.length === 0
                         ? 'Select a city or area first'
@@ -567,7 +606,9 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                           ? 'Loading venues…'
                           : 'Select a venue'
                     }
-                    isDisabled={localityId.length === 0 || venuesQuery.isPending}
+                    isDisabled={
+                      saveMutation.isPending || localityId.length === 0 || venuesQuery.isPending
+                    }
                     isInvalid={fieldState.invalid || venuesQuery.isError}
                     triggerRef={field.ref}
                     onBlur={field.onBlur}
@@ -590,6 +631,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                   <Input
                     {...field}
                     id="gig-candidate-tickets-url"
+                    disabled={saveMutation.isPending}
                     aria-invalid={fieldState.invalid}
                     placeholder="e.g. https://www.ticketmaster.es/event/..."
                   />
@@ -598,6 +640,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
               )}
             />
             <PosterField
+              isDisabled={saveMutation.isPending}
               variant={gigCandidate ? 'edit' : 'create'}
               posterFile={posterFile}
               onPosterFileChange={setPosterFile}
@@ -626,6 +669,28 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
           </Button>
         </div>
       </form>
+      {quickLocalityCreation.creationContext ? (
+        <AdminLocalityFormDialog
+          value={null}
+          countries={[quickLocalityCreation.creationContext.country]}
+          fixedCountryIso={quickLocalityCreation.creationContext.country.iso}
+          initialName={quickLocalityCreation.creationContext.name}
+          isSaving={quickLocalityCreation.isSaving}
+          onSubmit={quickLocalityCreation.create}
+          onOpenChange={quickLocalityCreation.close}
+        />
+      ) : null}
+      {quickVenueCreation.creationContext ? (
+        <AdminVenueFormDialog
+          value={null}
+          localities={[quickVenueCreation.creationContext.locality]}
+          fixedLocalityId={quickVenueCreation.creationContext.locality.id}
+          initialName={quickVenueCreation.creationContext.name}
+          isSaving={quickVenueCreation.isSaving}
+          onSubmit={quickVenueCreation.create}
+          onOpenChange={quickVenueCreation.close}
+        />
+      ) : null}
     </Card>
   );
 }

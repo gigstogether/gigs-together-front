@@ -135,6 +135,13 @@ export interface AdminGigCandidateLookupLocationHint {
 export interface AdminGigCandidateLookupResult {
   gigDraft: AdminGigCandidateLookupGigDraft;
   locationHint: AdminGigCandidateLookupLocationHint;
+  locationMatch: AdminGigCandidateLookupLocationMatch | null;
+}
+
+export interface AdminGigCandidateLookupLocationMatch {
+  countryIso: string;
+  localityId: string;
+  venueId?: string;
 }
 
 export enum AdminGigCandidatesSortBy {

@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import postcss from 'postcss';
+import tailwindcss from 'tailwindcss';
 
 import type {
   createAdminGigCandidate,
@@ -8,6 +10,9 @@ import type {
   updateAdminGigCandidateGigDraft,
 } from '@/app/admin/_lib/admin-api';
 import type {
+  AdminLocality,
+  createAdminLocality,
+  createAdminVenue,
   fetchAdminLocalities,
   fetchAdminVenues,
 } from '@/app/admin/locations/_lib/admin-locations-api';
@@ -15,12 +20,15 @@ import AdminGigCandidateForm from '@/app/admin/gig-candidates/_components/AdminG
 import type { AdminGigCandidate } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate';
 import { GigCandidateStatusAPI } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate';
 import { ApiError } from '@/lib/api-errors';
+import { adminKeys } from '@/app/admin/_lib/adminKeys';
 import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import { createQueryClientWrapper, createTestQueryClient } from '@/test/react-query-client';
 import { stubResizeObserver } from '@/test/moderator-telegram-session-mock';
 
 const {
   createGigCandidateMock,
+  createLocalityMock,
+  createVenueMock,
   fetchLocalitiesMock,
   fetchVenuesMock,
   lookupGigDetailsMock,
@@ -29,6 +37,8 @@ const {
   updateGigCandidateGigDraftMock,
 } = vi.hoisted(() => ({
   createGigCandidateMock: vi.fn<typeof createAdminGigCandidate>(),
+  createLocalityMock: vi.fn<typeof createAdminLocality>(),
+  createVenueMock: vi.fn<typeof createAdminVenue>(),
   fetchLocalitiesMock: vi.fn<typeof fetchAdminLocalities>(),
   fetchVenuesMock: vi.fn<typeof fetchAdminVenues>(),
   lookupGigDetailsMock: vi.fn<typeof lookupAdminGigDetails>(),
@@ -47,6 +57,8 @@ vi.mock('@/app/admin/_lib/admin-api', () => ({
   updateAdminGigCandidateGigDraft: updateGigCandidateGigDraftMock,
 }));
 vi.mock('@/app/admin/locations/_lib/admin-locations-api', () => ({
+  createAdminLocality: createLocalityMock,
+  createAdminVenue: createVenueMock,
   fetchAdminLocalities: fetchLocalitiesMock,
   fetchAdminVenues: fetchVenuesMock,
 }));
@@ -127,15 +139,296 @@ function renderForm(gigCandidate?: AdminGigCandidate, options = communityOptions
 }
 
 async function selectOption(selectName: RegExp, optionName: string): Promise<void> {
-  const select = screen.getByRole('combobox', { name: selectName });
+  const select = await screen.findByRole('combobox', { name: selectName });
   await waitFor(() => expect(select).not.toBeDisabled());
-  fireEvent.click(select);
+  if (select.getAttribute('aria-expanded') !== 'true') fireEvent.click(select);
   fireEvent.click(await screen.findByRole('option', { name: optionName }));
   const search = screen.queryByRole('textbox', { name: /Search/ });
   if (search !== null) fireEvent.keyDown(search, { key: 'Escape' });
 }
 
+async function openLocalityCreation(search: string): Promise<HTMLElement> {
+  const trigger = screen.getByRole('combobox', { name: 'Locality:' });
+  await waitFor(() => expect(trigger).toBeEnabled());
+  fireEvent.click(trigger);
+  fireEvent.change(screen.getByRole('textbox', { name: 'Search localities' }), {
+    target: { value: search },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /^New locality/ }));
+  return screen.findByRole('dialog', { name: 'New locality' });
+}
+
+function selectMadridTimeZone(dialog: HTMLElement): void {
+  fireEvent.click(within(dialog).getByRole('combobox', { name: 'Time zone:' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Search time zones' }), {
+    target: { value: 'Madrid' },
+  });
+  fireEvent.click(screen.getByRole('option', { name: 'Europe/Madrid' }));
+}
+
 describe('AdminGigCandidateForm', () => {
+  it('should preserve a created locality when an older catalog request completes', async () => {
+    const locality: AdminLocality = {
+      id: 'new-locality',
+      countryIso: 'ES',
+      name: 'New City',
+      aliases: [],
+      timeZone: 'Europe/Madrid',
+    };
+    createLocalityMock.mockResolvedValueOnce(locality);
+    const { queryClient } = renderForm();
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Locality:' })).toBeEnabled());
+    const originalCatalog = queryClient.getQueryData<AdminLocality[]>(adminKeys.localities());
+    if (originalCatalog === undefined) throw new Error('The locality catalog must be loaded.');
+    let completeFetch: ((catalog: AdminLocality[]) => void) | undefined;
+    fetchLocalitiesMock.mockImplementationOnce(
+      () =>
+        new Promise<AdminLocality[]>((complete) => {
+          completeFetch = complete;
+        }),
+    );
+    let refresh: Promise<void> | undefined;
+    act(() => {
+      refresh = queryClient.refetchQueries({ queryKey: adminKeys.localities() });
+    });
+    await waitFor(() => expect(fetchLocalitiesMock).toHaveBeenCalledTimes(2));
+    const dialog = await openLocalityCreation('New City');
+    selectMadridTimeZone(dialog);
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create and select' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'New locality' })).not.toBeInTheDocument(),
+    );
+    await act(async () => {
+      if (completeFetch === undefined || refresh === undefined)
+        throw new Error('The older catalog request must have started.');
+      completeFetch(originalCatalog);
+      await refresh;
+    });
+
+    const trigger = screen.getByRole('combobox', { name: 'Locality:' });
+    expect(trigger).toHaveTextContent('New City');
+    fireEvent.click(trigger);
+    expect(screen.getByRole('option', { name: 'Barcelona' })).toBeEnabled();
+    expect(screen.getByRole('option', { name: 'New City' })).toBeEnabled();
+  });
+
+  it.each(['create', 'edit'])(
+    'should select a created locality and clear previous venues without saving the candidate in %s mode',
+    async (mode) => {
+      const candidate = createReviewingGigCandidate();
+      candidate.gigDraft.venueIds = [SALA_APOLO_VENUE_ID];
+      createLocalityMock.mockResolvedValueOnce({
+        id: 'new-locality',
+        countryIso: 'ES',
+        name: 'New City',
+        aliases: [],
+        timeZone: 'Europe/Madrid',
+      });
+      renderForm(mode === 'edit' ? candidate : undefined);
+      if (mode === 'create') await selectOption(/Venue:/, 'Sala Apolo');
+      fireEvent.change(screen.getByLabelText(/Title:/), { target: { value: 'Unsaved band' } });
+      const localityTrigger = screen.getByRole('combobox', { name: 'Locality:' });
+      const dialog = await openLocalityCreation('New City');
+      expect(within(dialog).getByRole('combobox', { name: 'Country:' })).toBeDisabled();
+      expect(within(dialog).getByRole('combobox', { name: 'Country:' })).toHaveTextContent('Spain');
+      selectMadridTimeZone(dialog);
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Create and select' }));
+
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: 'New locality' })).not.toBeInTheDocument(),
+      );
+      expect(createLocalityMock).toHaveBeenCalledExactlyOnceWith({
+        countryIso: 'ES',
+        name: 'New City',
+        aliases: [],
+        timeZone: 'Europe/Madrid',
+      });
+      expect(localityTrigger).toHaveTextContent('New City');
+      expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Select a venue');
+      expect(screen.getByLabelText(/Title:/)).toHaveValue('Unsaved band');
+      expect(createGigCandidateMock).not.toHaveBeenCalled();
+      expect(updateGigCandidateGigDraftMock).not.toHaveBeenCalled();
+      await waitFor(() => expect(localityTrigger).toHaveFocus());
+    },
+  );
+
+  it.each(['create', 'edit'])(
+    'should find a venue by its alias when filtering in %s mode',
+    async (mode) => {
+      renderForm(mode === 'edit' ? createReviewingGigCandidate() : undefined);
+      const trigger = screen.getByRole('combobox', { name: 'Venue:' });
+      await waitFor(() => expect(trigger).toBeEnabled());
+      fireEvent.click(trigger);
+
+      fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+        target: { value: '4' },
+      });
+
+      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+        'Razzmatazz',
+      ]);
+      fireEvent.click(await screen.findByRole('option', { name: 'Razzmatazz' }));
+      expect(trigger).toHaveTextContent('Razzmatazz');
+    },
+  );
+
+  it.each(['create', 'edit'])(
+    'should create and select a venue without saving the candidate in %s mode',
+    async (mode) => {
+      const candidate = createReviewingGigCandidate();
+      candidate.gigDraft.venueIds = [SALA_APOLO_VENUE_ID];
+      fetchVenuesMock.mockResolvedValueOnce([
+        {
+          id: SALA_APOLO_VENUE_ID,
+          localityId: BARCELONA_LOCALITY_ID,
+          name: 'Sala Apolo',
+          aliases: [],
+          isActive: true,
+        },
+      ]);
+      createVenueMock.mockResolvedValueOnce({
+        id: 'new-venue',
+        localityId: BARCELONA_LOCALITY_ID,
+        name: 'New Hall',
+        aliases: [],
+        isActive: true,
+      });
+      renderForm(mode === 'edit' ? candidate : undefined);
+      const firstVenue = screen.getByRole('combobox', { name: 'Venue:' });
+      await waitFor(() => expect(firstVenue).toBeEnabled());
+      fireEvent.change(screen.getByLabelText(/Title:/), { target: { value: 'Unsaved band' } });
+      if (mode === 'edit')
+        fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
+      const trigger =
+        mode === 'edit' ? screen.getByRole('combobox', { name: 'Venue 2' }) : firstVenue;
+      if (trigger.getAttribute('aria-expanded') !== 'true') fireEvent.click(trigger);
+      fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+        target: { value: 'New Hall' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'New venue "New Hall"' }));
+      const dialog = await screen.findByRole('dialog', { name: 'New venue' });
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Create and select' }));
+
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: 'New venue' })).not.toBeInTheDocument(),
+      );
+      expect(trigger).toHaveTextContent('New Hall');
+      if (mode === 'edit') expect(firstVenue).toHaveTextContent('Sala Apolo');
+      expect(screen.queryByRole('combobox', { name: 'Venue 3' })).not.toBeInTheDocument();
+      expect(screen.getByLabelText(/Title:/)).toHaveValue('Unsaved band');
+      expect(createVenueMock).toHaveBeenCalledExactlyOnceWith({
+        localityId: BARCELONA_LOCALITY_ID,
+        name: 'New Hall',
+        aliases: [],
+        isActive: true,
+      });
+      expect(createGigCandidateMock).not.toHaveBeenCalled();
+      expect(updateGigCandidateGigDraftMock).not.toHaveBeenCalled();
+      await waitFor(() => expect(trigger).toHaveFocus());
+    },
+  );
+
+  it.each(['create', 'edit'])(
+    'should disable every editable field during saving and restore the draft after failure in %s mode',
+    async (mode) => {
+      let rejectSaving: ((e: Error) => void) | undefined;
+      const request = new Promise<AdminGigCandidate>((_, reject) => {
+        rejectSaving = reject;
+      });
+      if (mode === 'create') createGigCandidateMock.mockReturnValueOnce(request);
+      else updateGigCandidateGigDraftMock.mockReturnValueOnce(request);
+      renderForm(mode === 'edit' ? createReviewingGigCandidate() : undefined);
+      fireEvent.change(screen.getByLabelText(/Title:/), { target: { value: 'Unsaved band' } });
+      fireEvent.change(screen.getByLabelText(/Date:/), { target: { value: '2026-09-20' } });
+      fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+      fireEvent.change(screen.getByLabelText('End Date:'), { target: { value: '2026-09-21' } });
+      fireEvent.change(screen.getByLabelText('Tickets URL:'), {
+        target: { value: 'https://tickets.example/gig' },
+      });
+      fireEvent.change(screen.getByLabelText('Poster URL'), {
+        target: { value: 'https://images.example/poster.jpg' },
+      });
+      await selectOption(/Venue:/, 'Sala Apolo');
+
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: mode === 'create' ? 'Create Gig Candidate' : 'Save changes',
+        }),
+      );
+
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled());
+      expect(screen.getByLabelText(/Title:/)).toBeDisabled();
+      expect(screen.getByLabelText(/^Date:/)).toBeDisabled();
+      expect(screen.getByLabelText('End Date:')).toBeDisabled();
+      expect(screen.getByLabelText('Tickets URL:')).toBeDisabled();
+      expect(screen.getByLabelText('Poster:')).toBeDisabled();
+      expect(screen.getByLabelText('Poster URL')).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
+      expect(screen.getByRole('switch', { name: 'Multi-day event' })).toBeDisabled();
+      expect(screen.queryByRole('button', { name: 'Clear Date' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Clear End Date' })).not.toBeInTheDocument();
+      for (const select of screen.getAllByRole('combobox')) expect(select).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Remove venue 1' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Add another venue' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Find info with AI' })).toBeDisabled();
+
+      act(() => {
+        if (rejectSaving === undefined) throw new Error('Saving must have started');
+        rejectSaving(new Error('Save failed'));
+      });
+
+      await waitFor(() => expect(screen.getByLabelText(/Title:/)).toBeEnabled());
+      expect(screen.getByLabelText(/Title:/)).toHaveValue('Unsaved band');
+      expect(screen.getByLabelText('End Date:')).toHaveValue('2026-09-21');
+      expect(screen.getByLabelText('Poster URL')).toHaveValue('https://images.example/poster.jpg');
+      expect(screen.getByLabelText('Poster:')).toBeEnabled();
+      expect(screen.getByLabelText('Poster URL')).toBeEnabled();
+      expect(screen.getByLabelText(/^Date:/)).toBeEnabled();
+      expect(screen.getByLabelText('End Date:')).toBeEnabled();
+      expect(screen.getByLabelText('Tickets URL:')).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Clear' })).toBeEnabled();
+      expect(screen.getByRole('switch', { name: 'Multi-day event' })).toBeEnabled();
+      for (const select of screen.getAllByRole('combobox')) expect(select).toBeEnabled();
+      expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Sala Apolo');
+      expect(pushMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('should contain the native switch input in the scroll area when editing a candidate', async () => {
+    renderForm(createReviewingGigCandidate());
+    const scrollArea = screen.getByRole('switch').closest('[data-slot="gig-form-scroll"]');
+    const nativeInput = screen.getByRole('checkbox', { hidden: true });
+    // JSDOM has no layout engine; compile position utilities to verify the containing block.
+    const { css } = await postcss([
+      tailwindcss({
+        content: [{ raw: document.body.innerHTML, extension: 'html' }],
+        corePlugins: ['position'],
+      }),
+    ]).process('@tailwind utilities;', { from: undefined });
+    const stylesheet = document.createElement('style');
+    stylesheet.textContent = css;
+    document.head.append(stylesheet);
+
+    try {
+      let containingBlock = nativeInput.parentElement;
+      while (
+        containingBlock !== null &&
+        !['relative', 'absolute', 'fixed', 'sticky'].includes(
+          getComputedStyle(containingBlock).position,
+        )
+      ) {
+        containingBlock = containingBlock.parentElement;
+      }
+
+      expect(containingBlock).toBe(scrollArea);
+    } finally {
+      stylesheet.remove();
+    }
+  });
+
   it.each([undefined, createReviewingGigCandidate()])(
     'should keep the submit button outside the scroll area when rendering %s',
     (gigCandidate) => {
@@ -350,6 +643,8 @@ describe('AdminGigCandidateForm', () => {
   beforeEach(() => {
     stubResizeObserver();
     vi.clearAllMocks();
+    createLocalityMock.mockReset();
+    createVenueMock.mockReset();
     fetchLocalitiesMock.mockResolvedValue([
       {
         id: BARCELONA_LOCALITY_ID,
@@ -379,7 +674,7 @@ describe('AdminGigCandidateForm', () => {
         id: RAZZMATAZZ_VENUE_ID,
         localityId: BARCELONA_LOCALITY_ID,
         name: 'Razzmatazz',
-        aliases: [],
+        aliases: ['The Loft 4'],
         isActive: true,
       },
     ]);
@@ -551,11 +846,10 @@ describe('AdminGigCandidateForm', () => {
 
     await selectOption(/Venue:/, 'Sala Apolo');
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
-    fireEvent.click(screen.getByRole('combobox', { name: 'Venue 2' }));
 
     expect(screen.queryByRole('option', { name: 'Sala Apolo' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('option', { name: 'Razzmatazz' }));
-    expect(screen.queryByRole('button', { name: 'Add another venue' })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('option', { name: 'Razzmatazz' }));
+    expect(screen.getByRole('button', { name: 'Add another venue' })).toBeEnabled();
   });
 
   it('should save only the remaining venue when the first row is removed', async () => {
@@ -602,7 +896,7 @@ describe('AdminGigCandidateForm', () => {
     await selectOption(/Venue:/, 'Sala Apolo');
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove venue 2' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove venue 2' }));
 
     expect(screen.queryByRole('combobox', { name: 'Venue 2' })).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Sala Apolo');
@@ -685,7 +979,7 @@ describe('AdminGigCandidateForm', () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
-  it('should map lookup location text to catalog identifiers', async () => {
+  it('should apply catalog identifiers returned by the lookup without matching hint text', async () => {
     lookupGigDetailsMock.mockResolvedValueOnce({
       gigDraft: {
         title: 'Looked-up Band',
@@ -694,9 +988,14 @@ describe('AdminGigCandidateForm', () => {
         ticketsUrl: 'https://tickets.example/looked-up-band',
       },
       locationHint: {
-        locality: 'Barcelona',
+        locality: 'A name absent from the local catalog',
         country: 'es',
-        venue: 'Sala Apolo',
+        venue: 'A venue name absent from the local catalog',
+      },
+      locationMatch: {
+        countryIso: 'ES',
+        localityId: BARCELONA_LOCALITY_ID,
+        venueId: SALA_APOLO_VENUE_ID,
       },
     });
     renderForm();
@@ -709,13 +1008,108 @@ describe('AdminGigCandidateForm', () => {
     expect(screen.getByRole('switch', { name: 'Multi-day event' })).toBeChecked();
     expect(screen.getByLabelText('End Date:')).toHaveValue('2026-09-22');
     expect(screen.getByRole('combobox', { name: /Venue:/ })).toHaveTextContent('Sala Apolo');
-    expect(
-      screen.getByText('AI suggested location: Sala Apolo · Barcelona · es'),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/AI suggested location:/)).not.toBeInTheDocument();
     expect(lookupGigDetailsMock).toHaveBeenCalledWith({
       title: 'Band',
       location: 'Barcelona, Spain',
     });
     expect(createGigCandidateMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { locality: 'Unknown locality', country: 'ES', venue: 'Sala Apolo' },
+    { locality: 'Barcelona', country: 'ES', venue: 'Unknown venue' },
+    { locality: 'Madrid', country: 'ES', venue: 'Sala Apolo' },
+    { locality: 'Barcelona', country: '', venue: 'Sala Apolo' },
+  ])(
+    'should retain the lookup hint when the location is not fully matched: %j',
+    async (locationHint) => {
+      lookupGigDetailsMock.mockResolvedValueOnce({
+        gigDraft: { title: 'Band', date: '2026-09-20', ticketsUrl: '' },
+        locationHint,
+        locationMatch: null,
+      });
+      renderForm();
+      fireEvent.change(screen.getByLabelText('Title:*'), { target: { value: 'Band' } });
+      await selectOption(/Locality/, 'Barcelona');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Find info with AI' }));
+
+      const hintText = [locationHint.venue, locationHint.locality, locationHint.country]
+        .filter(Boolean)
+        .join(' · ');
+      expect(await screen.findByText(`AI suggested location: ${hintText}`)).toBeVisible();
+    },
+  );
+
+  it('should clear a previous lookup hint when a subsequent lookup matches the catalog', async () => {
+    lookupGigDetailsMock
+      .mockResolvedValueOnce({
+        gigDraft: { title: 'Band', date: '2026-09-20', ticketsUrl: '' },
+        locationHint: { locality: 'Barcelona', country: 'ES', venue: 'Unknown venue' },
+        locationMatch: null,
+      })
+      .mockResolvedValueOnce({
+        gigDraft: { title: 'Band', date: '2026-09-20', ticketsUrl: '' },
+        locationHint: { locality: 'Barcelona', country: 'ES', venue: 'The Loft 4' },
+        locationMatch: {
+          countryIso: 'ES',
+          localityId: BARCELONA_LOCALITY_ID,
+          venueId: RAZZMATAZZ_VENUE_ID,
+        },
+      });
+    renderForm();
+    fireEvent.change(screen.getByLabelText('Title:*'), { target: { value: 'Band' } });
+    await selectOption(/Locality/, 'Barcelona');
+    fireEvent.click(screen.getByRole('button', { name: 'Find info with AI' }));
+    expect(
+      await screen.findByText('AI suggested location: Unknown venue · Barcelona · ES'),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Find info with AI' })).toBeEnabled(),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Find info with AI' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: /Venue:/ })).toHaveTextContent('Razzmatazz'),
+    );
+    expect(screen.queryByText(/AI suggested location:/)).not.toBeInTheDocument();
+  });
+
+  it('should keep the hint and clear old Venues when only the lookup Locality is matched', async () => {
+    lookupGigDetailsMock.mockResolvedValueOnce({
+      gigDraft: { title: 'Band', date: '2026-09-20', ticketsUrl: '' },
+      locationHint: { locality: 'Madrid', country: 'ES', venue: 'Unknown venue' },
+      locationMatch: { countryIso: 'ES', localityId: 'madrid' },
+    });
+    renderForm(createReviewingGigCandidate());
+    await selectOption(/Venue:/, 'Sala Apolo');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Find info with AI' }));
+
+    expect(
+      await screen.findByText('AI suggested location: Unknown venue · Madrid · ES'),
+    ).toBeVisible();
+    expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Madrid');
+    expect(screen.getByRole('combobox', { name: /Venue:/ })).toHaveTextContent('Select a venue');
+  });
+
+  it('should preserve the hint when the server declines a match even if names exist locally', async () => {
+    lookupGigDetailsMock.mockResolvedValueOnce({
+      gigDraft: { title: 'Band', date: '2026-09-20', ticketsUrl: '' },
+      locationHint: { locality: 'Barcelona', country: 'ES', venue: 'Sala Apolo' },
+      locationMatch: null,
+    });
+    renderForm();
+    fireEvent.change(screen.getByLabelText('Title:*'), { target: { value: 'Band' } });
+    await selectOption(/Locality/, 'Barcelona');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Find info with AI' }));
+
+    expect(
+      await screen.findByText('AI suggested location: Sala Apolo · Barcelona · ES'),
+    ).toBeVisible();
+    expect(screen.getByRole('combobox', { name: /Venue:/ })).toHaveTextContent('Select a venue');
   });
 });
