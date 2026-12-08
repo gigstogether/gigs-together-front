@@ -187,8 +187,12 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
   async function handleEndDateToggle(isEnabled: boolean): Promise<void> {
     setIsEndDateEnabled(isEnabled);
     if (!isEnabled) {
-      form.resetField('endDate');
-      await form.trigger(['date', 'endDate']);
+      const hasDateErrors =
+        form.getFieldState('date').invalid || form.getFieldState('endDate').invalid;
+      form.setValue('endDate', '', { shouldDirty: true });
+      if (hasDateErrors) {
+        await form.trigger(['date', 'endDate']);
+      }
     }
   }
 

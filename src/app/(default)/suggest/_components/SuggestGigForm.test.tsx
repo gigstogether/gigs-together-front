@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import SuggestGigForm from './SuggestGigForm';
 import { createQueryClientWrapper, createTestQueryClient } from '@/test/react-query-client';
@@ -596,6 +596,41 @@ describe('SuggestGigForm', () => {
     expect(screen.getByLabelText('Date:')).toHaveValue('2026-08-01');
     expect(screen.getByLabelText('End Date:')).toHaveValue('2026-08-03');
     expect(screen.getByRole('switch', { name: 'Multi-day event' })).toBeChecked();
+  });
+
+  it('should defer date validation when multiple days are disabled without existing date errors', async () => {
+    renderForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+    fireEvent.change(screen.getByLabelText('Date:'), { target: { value: '10000-08-01' } });
+    expect(screen.getByLabelText('Date:')).toHaveValue('10000-08-01');
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+    });
+
+    expect(screen.getByLabelText('Date:')).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.queryByText('Date must be in YYYY-MM-DD format.')).not.toBeInTheDocument();
+  });
+
+  it('should clear an end date error when multiple days are disabled', async () => {
+    renderForm();
+    await fillRequiredFields();
+    fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+    fireEvent.change(screen.getByLabelText('Date:'), { target: { value: '2026-08-03' } });
+    fireEvent.change(screen.getByLabelText('End Date:'), { target: { value: '2026-08-01' } });
+    fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
+    expect(await screen.findByText('End Date must be on or after Date.')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+
+    await waitFor(() =>
+      expect(screen.queryByText('End Date must be on or after Date.')).not.toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByRole('switch', { name: 'Multi-day event' }));
+    expect(screen.getByLabelText('End Date:')).toHaveValue('');
+    expect(screen.getByLabelText('End Date:')).toHaveAttribute('aria-invalid', 'false');
   });
 
   it('should clear the dependent date error when multiple days are disabled', async () => {
