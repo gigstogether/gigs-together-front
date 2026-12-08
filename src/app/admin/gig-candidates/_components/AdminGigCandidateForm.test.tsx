@@ -1003,13 +1003,65 @@ describe('AdminGigCandidateForm', () => {
     expect(screen.getByRole('switch', { name: 'Multi-day event' })).toBeChecked();
     expect(screen.getByLabelText('End Date:')).toHaveValue('2026-09-22');
     expect(screen.getByRole('combobox', { name: /Venue:/ })).toHaveTextContent('Sala Apolo');
-    expect(
-      screen.getByText('AI suggested location: Sala Apolo · Barcelona · es'),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/AI suggested location:/)).not.toBeInTheDocument();
     expect(lookupGigDetailsMock).toHaveBeenCalledWith({
       title: 'Band',
       location: 'Barcelona, Spain',
     });
     expect(createGigCandidateMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { locality: 'Unknown locality', country: 'ES', venue: 'Sala Apolo' },
+    { locality: 'Barcelona', country: 'ES', venue: 'Unknown venue' },
+    { locality: 'Madrid', country: 'ES', venue: 'Sala Apolo' },
+    { locality: 'Barcelona', country: '', venue: 'Sala Apolo' },
+  ])(
+    'should retain the lookup hint when the location is not fully matched: %j',
+    async (locationHint) => {
+      lookupGigDetailsMock.mockResolvedValueOnce({
+        gigDraft: { title: 'Band', date: '2026-09-20', ticketsUrl: '' },
+        locationHint,
+      });
+      renderForm();
+      fireEvent.change(screen.getByLabelText('Title:*'), { target: { value: 'Band' } });
+      await selectOption(/Locality/, 'Barcelona');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Find info with AI' }));
+
+      const hintText = [locationHint.venue, locationHint.locality, locationHint.country]
+        .filter(Boolean)
+        .join(' · ');
+      expect(await screen.findByText(`AI suggested location: ${hintText}`)).toBeVisible();
+    },
+  );
+
+  it('should clear a previous lookup hint when a subsequent lookup matches the catalog', async () => {
+    lookupGigDetailsMock
+      .mockResolvedValueOnce({
+        gigDraft: { title: 'Band', date: '2026-09-20', ticketsUrl: '' },
+        locationHint: { locality: 'Barcelona', country: 'ES', venue: 'Unknown venue' },
+      })
+      .mockResolvedValueOnce({
+        gigDraft: { title: 'Band', date: '2026-09-20', ticketsUrl: '' },
+        locationHint: { locality: 'Barcelona', country: 'ES', venue: 'The Loft 4' },
+      });
+    renderForm();
+    fireEvent.change(screen.getByLabelText('Title:*'), { target: { value: 'Band' } });
+    await selectOption(/Locality/, 'Barcelona');
+    fireEvent.click(screen.getByRole('button', { name: 'Find info with AI' }));
+    expect(
+      await screen.findByText('AI suggested location: Unknown venue · Barcelona · ES'),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Find info with AI' })).toBeEnabled(),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Find info with AI' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: /Venue:/ })).toHaveTextContent('Razzmatazz'),
+    );
+    expect(screen.queryByText(/AI suggested location:/)).not.toBeInTheDocument();
   });
 });

@@ -142,6 +142,7 @@ function useGigCandidateLookup(params: UseGigCandidateLookupParams): UseGigCandi
       );
       if (venue !== undefined) {
         form.setValue('venueIds', [venue.id], { shouldDirty: true });
+        setLocationHintText('');
       }
     }
     if (gigDraft.posterUrl) {
