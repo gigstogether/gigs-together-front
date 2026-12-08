@@ -20,6 +20,8 @@ import type {
 import { buildVersionedAdminPosterUrl } from '@/app/admin/_lib/admin-poster-url';
 import { adminKeys } from '@/app/admin/_lib/adminKeys';
 import { useAdminLocationCatalog } from '@/app/admin/_hooks/useAdminLocationCatalog';
+import { useAdminQuickVenueCreation } from '@/app/admin/_hooks/useAdminQuickVenueCreation';
+import AdminVenueFormDialog from '@/app/admin/_components/AdminVenueFormDialog';
 import AdminGigCandidateOriginalMessage from '@/app/admin/gig-candidates/_components/AdminGigCandidateOriginalMessage';
 import type { AdminLocality, AdminVenue } from '@/app/admin/locations/_lib/admin-locations-api';
 import type {
@@ -268,6 +270,22 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
     setLocationHintText,
     setIsEndDateEnabled,
   });
+
+  const quickVenueCreation = useAdminQuickVenueCreation({
+    localityId,
+    localities,
+    venues,
+    onCreated: (venue) => {
+      form.setValue('venueIds', [...form.getValues('venueIds'), venue.id], {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    },
+  });
+
+  const canCreateVenue =
+    !isLookingUp && !localitiesQuery.isPending && !localitiesQuery.isError && !venuesQuery.isError;
+
   let existingPosterUrl = gigCandidate?.gigDraft.posterUrl;
   if (existingPosterUrl !== undefined && gigCandidate !== undefined) {
     existingPosterUrl = buildVersionedAdminPosterUrl(existingPosterUrl, gigCandidate.version);
@@ -578,7 +596,8 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                     action={{
                       getLabel: (search) =>
                         search.trim().length > 0 ? `Add venue "${search.trim()}"` : 'Add venue',
-                      onSelect: () => undefined,
+                      onSelect: quickVenueCreation.open,
+                      isDisabled: !canCreateVenue,
                     }}
                     placeholder={
                       localityId.length === 0
@@ -650,6 +669,17 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
           </Button>
         </div>
       </form>
+      {quickVenueCreation.creationContext ? (
+        <AdminVenueFormDialog
+          value={null}
+          localities={[quickVenueCreation.creationContext.locality]}
+          fixedLocalityId={quickVenueCreation.creationContext.locality.id}
+          initialName={quickVenueCreation.creationContext.name}
+          isSaving={quickVenueCreation.isSaving}
+          onSubmit={quickVenueCreation.create}
+          onOpenChange={quickVenueCreation.close}
+        />
+      ) : null}
     </Card>
   );
 }

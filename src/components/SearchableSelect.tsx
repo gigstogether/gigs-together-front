@@ -1,7 +1,7 @@
 'use client';
 
 import { Check, ChevronDown, ChevronUp, Plus, Search } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type { FocusEventHandler, Ref } from 'react';
 
 import type { SelectOption } from '@/components/Select';
@@ -74,6 +74,13 @@ function SearchableSelect(props: SearchableSelectProps) {
 
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const internalTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const pendingActionRef = useRef<(() => void) | null>(null);
+  useImperativeHandle(triggerRef, () => {
+    const trigger = internalTriggerRef.current;
+    if (trigger === null) throw new Error('The select trigger must be mounted.');
+    return trigger;
+  });
   if (isDisabled && isOpen) {
     setIsOpen(false);
     setSearch('');
@@ -121,7 +128,7 @@ function SearchableSelect(props: SearchableSelectProps) {
 
   const trigger = (
     <Button
-      ref={triggerRef}
+      ref={internalTriggerRef}
       id={id}
       name={name}
       title={title}
@@ -183,9 +190,9 @@ function SearchableSelect(props: SearchableSelectProps) {
             disabled={action.isDisabled}
             className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
             onClick={() => {
+              pendingActionRef.current = () => action.onSelect(search);
               setIsOpen(false);
               setSearch('');
-              action.onSelect(search);
             }}
           >
             <Plus
@@ -257,6 +264,15 @@ function SearchableSelect(props: SearchableSelectProps) {
     >
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
+        onCloseAutoFocus={(event) => {
+          const pendingAction = pendingActionRef.current;
+          if (pendingAction === null) return;
+          // Close the search focus scope before an action opens a dialog.
+          event.preventDefault();
+          pendingActionRef.current = null;
+          internalTriggerRef.current?.focus();
+          pendingAction();
+        }}
         align="start"
         collisionPadding={16}
         className={cn(

@@ -41,6 +41,15 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
   } = props;
 
   const [isAddingVenue, setIsAddingVenue] = useState(false);
+  const [previousVenueIds, setPreviousVenueIds] = useState(() => [...value]);
+  if (
+    value.length !== previousVenueIds.length ||
+    value.some((venueId, index) => venueId !== previousVenueIds[index])
+  ) {
+    // A created venue fills the unfinished row through the controlled selection.
+    setPreviousVenueIds([...value]);
+    setIsAddingVenue(false);
+  }
   const venueIds = value.length === 0 ? [''] : [...value];
   if (isAddingVenue && value.length > 0) {
     venueIds.push('');

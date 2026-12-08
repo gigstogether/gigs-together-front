@@ -1,15 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import {
   getAdminCountryOptionLabel,
   getAdminLocationAliasesError,
   getAdminLocationSaveError,
   parseAdminLocationAliases,
-} from '../shared/admin-location-form';
-import { getAdminLocalityLabel } from '../shared/admin-location-display';
-import type { AdminLocality, AdminVenue } from '../../_lib/admin-locations-api';
+} from '@/app/admin/locations/_components/shared/admin-location-form';
+import { getAdminLocalityLabel } from '@/app/admin/locations/_components/shared/admin-location-display';
+import type { AdminLocality, AdminVenue } from '@/app/admin/locations/_lib/admin-locations-api';
+import { ApiError, ApiRequestError } from '@/lib/api-errors';
 import RequiredIndicator from '@/components/RequiredIndicator';
 import { SearchableSelect } from '@/components/SearchableSelect';
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,8 @@ interface AdminVenueFormDialogProps {
   value: AdminVenue | null;
   localities: AdminLocality[];
   isSaving: boolean;
+  initialName?: string;
+  fixedLocalityId?: string;
   onOpenChange: (open: boolean) => void;
   onSubmit: (submission: AdminVenueFormSubmission) => Promise<void>;
 }
@@ -40,13 +43,21 @@ function getLocalityOptionLabel(locality: AdminLocality): string {
 }
 
 export default function AdminVenueFormDialog(props: AdminVenueFormDialogProps) {
-  const { value, localities, isSaving, onOpenChange, onSubmit } = props;
+  const { value, localities, isSaving, initialName, fixedLocalityId, onOpenChange, onSubmit } =
+    props;
 
-  const [localityId, setLocalityId] = useState(value?.localityId ?? localities[0]?.id ?? '');
-  const [name, setName] = useState(value?.name ?? '');
+  const [localityId, setLocalityId] = useState(
+    fixedLocalityId ?? value?.localityId ?? localities[0]?.id ?? '',
+  );
+  const [name, setName] = useState(value?.name ?? initialName ?? '');
   const [aliasesText, setAliasesText] = useState(value?.aliases.join(', ') ?? '');
   const [isActive, setIsActive] = useState(value?.isActive ?? true);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const isSubmittingRef = useRef(false);
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const isQuickCreate = fixedLocalityId !== undefined;
 
   const aliases = parseAdminLocationAliases(aliasesText);
   const aliasesError = getAdminLocationAliasesError(name, aliases);
@@ -59,10 +70,12 @@ export default function AdminVenueFormDialog(props: AdminVenueFormDialogProps) {
   }));
 
   const handleSubmit = async () => {
-    if (!canSubmit) {
+    if (!canSubmit || isSubmittingRef.current) {
       return;
     }
 
+    // Prevent repeated submit events before the saving prop updates.
+    isSubmittingRef.current = true;
     setSubmitError(null);
     try {
       await onSubmit({
@@ -70,22 +83,45 @@ export default function AdminVenueFormDialog(props: AdminVenueFormDialogProps) {
         localityId,
         name: name.trim(),
         aliases,
-        isActive,
+        isActive: isQuickCreate ? true : isActive,
       });
     } catch (e) {
-      setSubmitError(getAdminLocationSaveError(e));
+      if (
+        isQuickCreate &&
+        (e instanceof ApiError || e instanceof ApiRequestError) &&
+        e.statusCode === 409
+      ) {
+        setSubmitError(
+          'A venue with this name already exists in this locality. Select it from the list or enter a different name.',
+        );
+      } else {
+        setSubmitError(getAdminLocationSaveError(e));
+      }
+    } finally {
+      isSubmittingRef.current = false;
     }
   };
 
   return (
     <Dialog
       open
-      onOpenChange={onOpenChange}
+      onOpenChange={(isOpen) => {
+        if (!isSaving && !isSubmittingRef.current) onOpenChange(isOpen);
+      }}
     >
       <DialogContent
         className="max-w-lg"
         aria-describedby={undefined}
-        onCloseAutoFocus={(event) => event.preventDefault()}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          returnFocusRef.current =
+            document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          nameInputRef.current?.focus();
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          returnFocusRef.current?.focus();
+        }}
       >
         <DialogHeader className="mb-6">
           <DialogTitle>{isCreateMode ? 'New venue' : 'Edit venue'}</DialogTitle>
@@ -94,6 +130,8 @@ export default function AdminVenueFormDialog(props: AdminVenueFormDialogProps) {
           className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
+            // Portalled form events still bubble through an enclosing gig form in React.
+            event.stopPropagation();
             void handleSubmit();
           }}
         >
@@ -113,7 +151,7 @@ export default function AdminVenueFormDialog(props: AdminVenueFormDialogProps) {
               searchPlaceholder="Search localities"
               emptyText="No localities found."
               ariaLabelledBy="location-form-parent-label"
-              isDisabled={isSaving || !isCreateMode}
+              isDisabled={isSaving || !isCreateMode || isQuickCreate}
               isRequired
               onValueChange={setLocalityId}
             />
@@ -127,11 +165,11 @@ export default function AdminVenueFormDialog(props: AdminVenueFormDialogProps) {
               <RequiredIndicator />
             </FieldLabel>
             <Input
+              ref={nameInputRef}
               id="location-form-name"
               value={name}
               disabled={isSaving}
               required
-              autoFocus
               onChange={(event) => setName(event.target.value)}
             />
           </Field>
@@ -149,26 +187,32 @@ export default function AdminVenueFormDialog(props: AdminVenueFormDialogProps) {
             />
             <FieldError errors={aliasesError ? [{ message: aliasesError }] : []} />
           </Field>
-          <div className="flex items-center justify-between gap-3 rounded-md border border-border/70 px-3 py-2">
-            <div>
-              <FieldLabel
-                id="location-form-active-label"
-                htmlFor="location-form-active"
-              >
-                Active:
-              </FieldLabel>
-              <FieldDescription>
-                Inactive venues stay in the catalog but cannot be selected.
-              </FieldDescription>
+          {isQuickCreate ? (
+            <FieldDescription>
+              The active venue is saved to the shared catalog, even if you do not save this gig.
+            </FieldDescription>
+          ) : (
+            <div className="flex items-center justify-between gap-3 rounded-md border border-border/70 px-3 py-2">
+              <div>
+                <FieldLabel
+                  id="location-form-active-label"
+                  htmlFor="location-form-active"
+                >
+                  Active:
+                </FieldLabel>
+                <FieldDescription>
+                  Inactive venues stay in the catalog but cannot be selected.
+                </FieldDescription>
+              </div>
+              <Switch
+                id="location-form-active"
+                checked={isActive}
+                disabled={isSaving}
+                aria-labelledby="location-form-active-label"
+                onCheckedChange={setIsActive}
+              />
             </div>
-            <Switch
-              id="location-form-active"
-              checked={isActive}
-              disabled={isSaving}
-              aria-labelledby="location-form-active-label"
-              onCheckedChange={setIsActive}
-            />
-          </div>
+          )}
           {submitError ? <p className="text-sm text-destructive">{submitError}</p> : null}
           <div className="flex justify-end gap-2 pt-2">
             <Button
@@ -183,7 +227,7 @@ export default function AdminVenueFormDialog(props: AdminVenueFormDialogProps) {
               type="submit"
               disabled={!canSubmit}
             >
-              {isCreateMode ? 'Create venue' : 'Save changes'}
+              {isQuickCreate ? 'Create and select' : isCreateMode ? 'Create venue' : 'Save changes'}
             </Button>
           </div>
         </form>

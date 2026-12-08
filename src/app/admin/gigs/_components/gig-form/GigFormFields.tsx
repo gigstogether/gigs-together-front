@@ -15,6 +15,8 @@ import type { CountryDisplayOption } from '@/lib/i18n/country-display-name';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
 import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import { useAdminLocationCatalog } from '@/app/admin/_hooks/useAdminLocationCatalog';
+import { useAdminQuickVenueCreation } from '@/app/admin/_hooks/useAdminQuickVenueCreation';
+import AdminVenueFormDialog from '@/app/admin/_components/AdminVenueFormDialog';
 
 interface GigFormFieldsProps {
   form: UseFormReturn<GigFormValues>;
@@ -44,14 +46,36 @@ export default function GigFormFields(props: GigFormFieldsProps) {
   const countryIso = useWatch({ control: form.control, name: 'countryIso' });
   const localityId = useWatch({ control: form.control, name: 'localityId' });
   const selectedVenueIds = useWatch({ control: form.control, name: 'venueIds' });
-  const { localitiesQuery, venuesQuery, countryOptions, localityOptions, venueOptions } =
-    useAdminLocationCatalog({
-      countries,
-      countryIso,
-      localityId,
-      selectedVenueIds,
-      coverageLocalityIds,
-    });
+  const {
+    localitiesQuery,
+    venuesQuery,
+    localities,
+    venues,
+    countryOptions,
+    localityOptions,
+    venueOptions,
+  } = useAdminLocationCatalog({
+    countries,
+    countryIso,
+    localityId,
+    selectedVenueIds,
+    coverageLocalityIds,
+  });
+
+  const quickVenueCreation = useAdminQuickVenueCreation({
+    localityId,
+    localities,
+    venues,
+    onCreated: (venue) => {
+      form.setValue('venueIds', [...form.getValues('venueIds'), venue.id], {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    },
+  });
+
+  const canCreateVenue =
+    !localitiesQuery.isPending && !localitiesQuery.isError && !venuesQuery.isError;
 
   return (
     <>
@@ -251,7 +275,8 @@ export default function GigFormFields(props: GigFormFieldsProps) {
               action={{
                 getLabel: (search) =>
                   search.trim().length > 0 ? `Add venue "${search.trim()}"` : 'Add venue',
-                onSelect: () => undefined,
+                onSelect: quickVenueCreation.open,
+                isDisabled: !canCreateVenue,
               }}
               isDisabled={isDisabled || localityId.length === 0 || venuesQuery.isPending}
               isRequired
@@ -290,6 +315,17 @@ export default function GigFormFields(props: GigFormFieldsProps) {
           </Field>
         )}
       />
+      {quickVenueCreation.creationContext ? (
+        <AdminVenueFormDialog
+          value={null}
+          localities={[quickVenueCreation.creationContext.locality]}
+          fixedLocalityId={quickVenueCreation.creationContext.locality.id}
+          initialName={quickVenueCreation.creationContext.name}
+          isSaving={quickVenueCreation.isSaving}
+          onSubmit={quickVenueCreation.create}
+          onOpenChange={quickVenueCreation.close}
+        />
+      ) : null}
     </>
   );
 }

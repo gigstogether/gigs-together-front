@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import AdminLocalityFormDialog from './localities/AdminLocalityFormDialog';
-import AdminVenueFormDialog from './venues/AdminVenueFormDialog';
+import AdminVenueFormDialog from '@/app/admin/_components/AdminVenueFormDialog';
 import { stubResizeObserver } from '@/test/moderator-telegram-session-mock';
 
 const originalGetTimeZonesDescriptor = Object.getOwnPropertyDescriptor(

@@ -153,7 +153,7 @@ describe('SearchableSelect', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /Create/ }));
 
-      expect(onAction).toHaveBeenCalledExactlyOnceWith(search);
+      await waitFor(() => expect(onAction).toHaveBeenCalledExactlyOnceWith(search));
       expect(onValueChange).not.toHaveBeenCalled();
       expect(trigger).toHaveTextContent('Sala Apolo');
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
@@ -163,7 +163,7 @@ describe('SearchableSelect', () => {
     },
   );
 
-  it('should close the search and preserve selected values when the action is used in multiple selection mode', () => {
+  it('should close the search and preserve selected values when the action is used in multiple selection mode', async () => {
     const onAction = vi.fn();
     const onValueChange = vi.fn();
     render(
@@ -191,7 +191,7 @@ describe('SearchableSelect', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Create venue' }));
 
-    expect(onAction).toHaveBeenCalledExactlyOnceWith('Sala');
+    await waitFor(() => expect(onAction).toHaveBeenCalledExactlyOnceWith('Sala'));
     expect(onValueChange).not.toHaveBeenCalled();
     expect(trigger).toHaveTextContent('Sala Apolo');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();

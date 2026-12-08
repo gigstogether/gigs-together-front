@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import postcss from 'postcss';
 import tailwindcss from 'tailwindcss';
 
@@ -10,6 +10,7 @@ import type {
   updateAdminGigCandidateGigDraft,
 } from '@/app/admin/_lib/admin-api';
 import type {
+  createAdminVenue,
   fetchAdminLocalities,
   fetchAdminVenues,
 } from '@/app/admin/locations/_lib/admin-locations-api';
@@ -23,6 +24,7 @@ import { stubResizeObserver } from '@/test/moderator-telegram-session-mock';
 
 const {
   createGigCandidateMock,
+  createVenueMock,
   fetchLocalitiesMock,
   fetchVenuesMock,
   lookupGigDetailsMock,
@@ -31,6 +33,7 @@ const {
   updateGigCandidateGigDraftMock,
 } = vi.hoisted(() => ({
   createGigCandidateMock: vi.fn<typeof createAdminGigCandidate>(),
+  createVenueMock: vi.fn<typeof createAdminVenue>(),
   fetchLocalitiesMock: vi.fn<typeof fetchAdminLocalities>(),
   fetchVenuesMock: vi.fn<typeof fetchAdminVenues>(),
   lookupGigDetailsMock: vi.fn<typeof lookupAdminGigDetails>(),
@@ -49,6 +52,7 @@ vi.mock('@/app/admin/_lib/admin-api', () => ({
   updateAdminGigCandidateGigDraft: updateGigCandidateGigDraftMock,
 }));
 vi.mock('@/app/admin/locations/_lib/admin-locations-api', () => ({
+  createAdminVenue: createVenueMock,
   fetchAdminLocalities: fetchLocalitiesMock,
   fetchAdminVenues: fetchVenuesMock,
 }));
@@ -138,6 +142,54 @@ async function selectOption(selectName: RegExp, optionName: string): Promise<voi
 }
 
 describe('AdminGigCandidateForm', () => {
+  it.each(['create', 'edit'])(
+    'should create and select a venue without saving the candidate in %s mode',
+    async (mode) => {
+      const candidate = createReviewingGigCandidate();
+      candidate.gigDraft.venueIds = [SALA_APOLO_VENUE_ID];
+      createVenueMock.mockResolvedValueOnce({
+        id: 'new-venue',
+        localityId: BARCELONA_LOCALITY_ID,
+        name: 'New Hall',
+        aliases: [],
+        isActive: true,
+      });
+      renderForm(mode === 'edit' ? candidate : undefined);
+      const firstVenue = screen.getByRole('combobox', { name: 'Venue:' });
+      await waitFor(() => expect(firstVenue).toBeEnabled());
+      fireEvent.change(screen.getByLabelText(/Title:/), { target: { value: 'Unsaved band' } });
+      if (mode === 'edit')
+        fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
+      const trigger =
+        mode === 'edit' ? screen.getByRole('combobox', { name: 'Venue 2' }) : firstVenue;
+      fireEvent.click(trigger);
+      fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+        target: { value: 'New Hall' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Add venue "New Hall"' }));
+      const dialog = await screen.findByRole('dialog', { name: 'New venue' });
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Create and select' }));
+
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: 'New venue' })).not.toBeInTheDocument(),
+      );
+      expect(trigger).toHaveTextContent('New Hall');
+      if (mode === 'edit') expect(firstVenue).toHaveTextContent('Sala Apolo');
+      expect(screen.queryByRole('combobox', { name: 'Venue 3' })).not.toBeInTheDocument();
+      expect(screen.getByLabelText(/Title:/)).toHaveValue('Unsaved band');
+      expect(createVenueMock).toHaveBeenCalledExactlyOnceWith({
+        localityId: BARCELONA_LOCALITY_ID,
+        name: 'New Hall',
+        aliases: [],
+        isActive: true,
+      });
+      expect(createGigCandidateMock).not.toHaveBeenCalled();
+      expect(updateGigCandidateGigDraftMock).not.toHaveBeenCalled();
+      await waitFor(() => expect(trigger).toHaveFocus());
+    },
+  );
+
   it.each(['create', 'edit'])(
     'should disable every editable field during saving and restore the draft after failure in %s mode',
     async (mode) => {
@@ -450,6 +502,7 @@ describe('AdminGigCandidateForm', () => {
   beforeEach(() => {
     stubResizeObserver();
     vi.clearAllMocks();
+    createVenueMock.mockReset();
     fetchLocalitiesMock.mockResolvedValue([
       {
         id: BARCELONA_LOCALITY_ID,
