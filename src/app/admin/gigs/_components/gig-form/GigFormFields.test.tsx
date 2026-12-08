@@ -9,7 +9,9 @@ import { defaultGigFormValues, gigFormSchema } from '@/app/admin/gigs/_lib/gig-f
 import type { GigFormValues } from '@/app/admin/gigs/_lib/gig-form.shared';
 import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import type {
+  AdminLocality,
   AdminVenue,
+  createAdminLocality,
   createAdminVenue,
   fetchAdminLocalities,
   fetchAdminVenues,
@@ -18,13 +20,17 @@ import { createQueryClientWrapper, createTestQueryClient } from '@/test/react-qu
 import { stubResizeObserver } from '@/test/moderator-telegram-session-mock';
 import { ApiError } from '@/lib/api-errors';
 
-const { createVenueMock, fetchLocalitiesMock, fetchVenuesMock } = vi.hoisted(() => ({
-  createVenueMock: vi.fn<typeof createAdminVenue>(),
-  fetchLocalitiesMock: vi.fn<typeof fetchAdminLocalities>(),
-  fetchVenuesMock: vi.fn<typeof fetchAdminVenues>(),
-}));
+const { createLocalityMock, createVenueMock, fetchLocalitiesMock, fetchVenuesMock } = vi.hoisted(
+  () => ({
+    createLocalityMock: vi.fn<typeof createAdminLocality>(),
+    createVenueMock: vi.fn<typeof createAdminVenue>(),
+    fetchLocalitiesMock: vi.fn<typeof fetchAdminLocalities>(),
+    fetchVenuesMock: vi.fn<typeof fetchAdminVenues>(),
+  }),
+);
 
 vi.mock('@/app/admin/locations/_lib/admin-locations-api', () => ({
+  createAdminLocality: createLocalityMock,
   createAdminVenue: createVenueMock,
   fetchAdminLocalities: fetchLocalitiesMock,
   fetchAdminVenues: fetchVenuesMock,
@@ -147,7 +153,203 @@ async function openVenueCreation(search: string): Promise<HTMLElement> {
   return screen.findByRole('dialog', { name: 'New venue' });
 }
 
+const createdLocality: AdminLocality = {
+  id: 'new-locality',
+  countryIso: 'ES',
+  name: 'New City',
+  qualifier: 'County',
+  aliases: ['Nova'],
+  timeZone: 'Europe/Madrid',
+};
+
+async function openLocalityCreation(search: string): Promise<HTMLElement> {
+  const trigger = screen.getByRole('combobox', { name: 'Locality:' });
+  await waitFor(() => expect(trigger).toBeEnabled());
+  fireEvent.click(trigger);
+  fireEvent.change(screen.getByRole('textbox', { name: 'Search localities' }), {
+    target: { value: search },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /^New locality/ }));
+  return screen.findByRole('dialog', { name: 'New locality' });
+}
+
+function selectMadridTimeZone(dialog: HTMLElement): void {
+  fireEvent.click(within(dialog).getByRole('combobox', { name: 'Time zone:' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Search time zones' }), {
+    target: { value: 'Madrid' },
+  });
+  fireEvent.click(screen.getByRole('option', { name: 'Europe/Madrid' }));
+}
+
 describe('GigFormFields', () => {
+  it('should open locality creation when the selected country has no localities', async () => {
+    fetchLocalitiesMock.mockResolvedValueOnce([]);
+    renderFields({ localityId: '', venueIds: [] });
+
+    const dialog = await openLocalityCreation('New City');
+
+    expect(within(dialog).getByLabelText('Canonical name:*')).toHaveValue('New City');
+    expect(within(dialog).getByRole('combobox', { name: 'Country:' })).toHaveTextContent('Spain');
+  });
+
+  it.each(['', 'Barce', '  New City  '])(
+    'should prefill locality creation when the search is "%s"',
+    async (search) => {
+      renderFields(validValues);
+
+      const dialog = await openLocalityCreation(search);
+
+      expect(within(dialog).getByLabelText('Canonical name:*')).toHaveValue(search.trim());
+      expect(within(dialog).getByRole('combobox', { name: 'Country:' })).toBeDisabled();
+      expect(within(dialog).getByRole('combobox', { name: 'Country:' })).toHaveTextContent('Spain');
+      await waitFor(() => expect(within(dialog).getByLabelText('Canonical name:*')).toHaveFocus());
+      expect(within(dialog).getByText(/even if you do not save this gig/)).toBeVisible();
+    },
+  );
+
+  it('should select a created locality and allow venue creation there without submitting the gig', async () => {
+    createLocalityMock.mockResolvedValueOnce(createdLocality);
+    createVenueMock.mockResolvedValueOnce({ ...createdVenue, localityId: createdLocality.id });
+    renderFields(validValues);
+    const dialog = await openLocalityCreation('New City');
+    fireEvent.change(within(dialog).getByLabelText('Qualifier:'), {
+      target: { value: ' County ' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Aliases:'), { target: { value: ' Nova ' } });
+    selectMadridTimeZone(dialog);
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create and select' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'New locality' })).not.toBeInTheDocument(),
+    );
+    expect(createLocalityMock).toHaveBeenCalledExactlyOnceWith({
+      countryIso: 'ES',
+      name: 'New City',
+      qualifier: 'County',
+      aliases: ['Nova'],
+      timeZone: 'Europe/Madrid',
+    });
+    const localityTrigger = screen.getByRole('combobox', { name: 'Locality:' });
+    expect(localityTrigger).toHaveTextContent('New City (County)');
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Select a venue');
+    expect(screen.getByLabelText('Title:*')).toHaveValue('Band');
+    expect(submitMock).not.toHaveBeenCalled();
+    await waitFor(() => expect(localityTrigger).toHaveFocus());
+    fireEvent.click(localityTrigger);
+    expect(screen.getByRole('option', { name: 'Barcelona' })).toBeEnabled();
+    expect(screen.getByRole('option', { name: 'New City (County)' })).toBeEnabled();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search localities' }), {
+      target: { value: 'Nova' },
+    });
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'New City (County)',
+    ]);
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search localities' }), {
+      key: 'Escape',
+    });
+    await waitFor(() => expect(localityTrigger).toHaveFocus());
+
+    const venueDialog = await openVenueCreation('New Hall');
+    expect(within(venueDialog).getByRole('combobox', { name: 'Locality:' })).toHaveTextContent(
+      'New City (County)',
+    );
+    fireEvent.click(within(venueDialog).getByRole('button', { name: 'Create and select' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'New venue' })).not.toBeInTheDocument(),
+    );
+    expect(createVenueMock).toHaveBeenCalledExactlyOnceWith({
+      localityId: createdLocality.id,
+      name: 'New Hall',
+      aliases: [],
+      isActive: true,
+    });
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('New Hall');
+    expect(submitMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(submitMock).toHaveBeenCalledWith(
+        expect.objectContaining({ localityId: createdLocality.id, venueIds: [createdVenue.id] }),
+      ),
+    );
+  });
+
+  it('should preserve the gig and restore focus when locality creation is cancelled', async () => {
+    renderFields(validValues);
+    const dialog = await openLocalityCreation('New City');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'New locality' })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole('combobox', { name: 'Locality:' })).toHaveTextContent('Barcelona');
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Razzmatazz');
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Locality:' })).toHaveFocus());
+    expect(createLocalityMock).not.toHaveBeenCalled();
+    expect(submitMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { status: 409, message: /already exists in this country/ },
+    { status: 503, message: /Service unavailable/ },
+  ])(
+    'should retain the locality draft when creation fails with status $status',
+    async ({ status, message }) => {
+      createLocalityMock.mockRejectedValueOnce(new ApiError('Service unavailable', status));
+      renderFields(validValues);
+      const dialog = await openLocalityCreation('New City');
+      fireEvent.change(within(dialog).getByLabelText('Qualifier:'), {
+        target: { value: 'County' },
+      });
+      selectMadridTimeZone(dialog);
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Create and select' }));
+
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(message);
+      expect(within(dialog).getByLabelText('Canonical name:*')).toHaveValue('New City');
+      expect(within(dialog).getByLabelText('Qualifier:')).toHaveValue('County');
+      expect(within(dialog).getByRole('combobox', { name: 'Time zone:' })).toHaveTextContent(
+        'Europe/Madrid',
+      );
+      expect(submitMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('should prevent duplicate submits and closing while locality creation is pending', async () => {
+    let completeCreation: ((locality: AdminLocality) => void) | undefined;
+    createLocalityMock.mockImplementationOnce(
+      () =>
+        new Promise<AdminLocality>((complete) => {
+          completeCreation = complete;
+        }),
+    );
+    renderFields(validValues);
+    const dialog = await openLocalityCreation('New City');
+    selectMadridTimeZone(dialog);
+    const dialogForm = within(dialog)
+      .getByRole('button', { name: 'Create and select' })
+      .closest('form');
+    if (dialogForm === null) throw new Error('The locality form must be mounted.');
+
+    fireEvent.submit(dialogForm);
+    fireEvent.submit(dialogForm);
+
+    await waitFor(() => expect(createLocalityMock).toHaveBeenCalledOnce());
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(dialog).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    expect(within(dialog).getByLabelText('Canonical name:*')).toBeDisabled();
+    act(() => {
+      if (completeCreation === undefined) throw new Error('Locality creation must have started.');
+      completeCreation(createdLocality);
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'New locality' })).not.toBeInTheDocument(),
+    );
+    expect(submitMock).not.toHaveBeenCalled();
+  });
+
   it('should open venue creation from another row when the only existing venue is selected', async () => {
     fetchVenuesMock.mockResolvedValueOnce([
       {
@@ -529,6 +731,7 @@ describe('GigFormFields', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    createLocalityMock.mockReset();
     createVenueMock.mockReset();
     stubResizeObserver();
     fetchLocalitiesMock.mockResolvedValue([

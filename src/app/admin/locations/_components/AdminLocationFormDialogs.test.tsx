@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import AdminLocalityFormDialog from './localities/AdminLocalityFormDialog';
+import AdminLocalityFormDialog from '@/app/admin/_components/AdminLocalityFormDialog';
 import AdminVenueFormDialog from '@/app/admin/_components/AdminVenueFormDialog';
 import { stubResizeObserver } from '@/test/moderator-telegram-session-mock';
 

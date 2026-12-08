@@ -10,6 +10,8 @@ import type {
   updateAdminGigCandidateGigDraft,
 } from '@/app/admin/_lib/admin-api';
 import type {
+  AdminLocality,
+  createAdminLocality,
   createAdminVenue,
   fetchAdminLocalities,
   fetchAdminVenues,
@@ -18,12 +20,14 @@ import AdminGigCandidateForm from '@/app/admin/gig-candidates/_components/AdminG
 import type { AdminGigCandidate } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate';
 import { GigCandidateStatusAPI } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate';
 import { ApiError } from '@/lib/api-errors';
+import { adminKeys } from '@/app/admin/_lib/adminKeys';
 import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import { createQueryClientWrapper, createTestQueryClient } from '@/test/react-query-client';
 import { stubResizeObserver } from '@/test/moderator-telegram-session-mock';
 
 const {
   createGigCandidateMock,
+  createLocalityMock,
   createVenueMock,
   fetchLocalitiesMock,
   fetchVenuesMock,
@@ -33,6 +37,7 @@ const {
   updateGigCandidateGigDraftMock,
 } = vi.hoisted(() => ({
   createGigCandidateMock: vi.fn<typeof createAdminGigCandidate>(),
+  createLocalityMock: vi.fn<typeof createAdminLocality>(),
   createVenueMock: vi.fn<typeof createAdminVenue>(),
   fetchLocalitiesMock: vi.fn<typeof fetchAdminLocalities>(),
   fetchVenuesMock: vi.fn<typeof fetchAdminVenues>(),
@@ -52,6 +57,7 @@ vi.mock('@/app/admin/_lib/admin-api', () => ({
   updateAdminGigCandidateGigDraft: updateGigCandidateGigDraftMock,
 }));
 vi.mock('@/app/admin/locations/_lib/admin-locations-api', () => ({
+  createAdminLocality: createLocalityMock,
   createAdminVenue: createVenueMock,
   fetchAdminLocalities: fetchLocalitiesMock,
   fetchAdminVenues: fetchVenuesMock,
@@ -141,7 +147,113 @@ async function selectOption(selectName: RegExp, optionName: string): Promise<voi
   if (search !== null) fireEvent.keyDown(search, { key: 'Escape' });
 }
 
+async function openLocalityCreation(search: string): Promise<HTMLElement> {
+  const trigger = screen.getByRole('combobox', { name: 'Locality:' });
+  await waitFor(() => expect(trigger).toBeEnabled());
+  fireEvent.click(trigger);
+  fireEvent.change(screen.getByRole('textbox', { name: 'Search localities' }), {
+    target: { value: search },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /^New locality/ }));
+  return screen.findByRole('dialog', { name: 'New locality' });
+}
+
+function selectMadridTimeZone(dialog: HTMLElement): void {
+  fireEvent.click(within(dialog).getByRole('combobox', { name: 'Time zone:' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Search time zones' }), {
+    target: { value: 'Madrid' },
+  });
+  fireEvent.click(screen.getByRole('option', { name: 'Europe/Madrid' }));
+}
+
 describe('AdminGigCandidateForm', () => {
+  it('should preserve a created locality when an older catalog request completes', async () => {
+    const locality: AdminLocality = {
+      id: 'new-locality',
+      countryIso: 'ES',
+      name: 'New City',
+      aliases: [],
+      timeZone: 'Europe/Madrid',
+    };
+    createLocalityMock.mockResolvedValueOnce(locality);
+    const { queryClient } = renderForm();
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Locality:' })).toBeEnabled());
+    const originalCatalog = queryClient.getQueryData<AdminLocality[]>(adminKeys.localities());
+    if (originalCatalog === undefined) throw new Error('The locality catalog must be loaded.');
+    let completeFetch: ((catalog: AdminLocality[]) => void) | undefined;
+    fetchLocalitiesMock.mockImplementationOnce(
+      () =>
+        new Promise<AdminLocality[]>((complete) => {
+          completeFetch = complete;
+        }),
+    );
+    let refresh: Promise<void> | undefined;
+    act(() => {
+      refresh = queryClient.refetchQueries({ queryKey: adminKeys.localities() });
+    });
+    await waitFor(() => expect(fetchLocalitiesMock).toHaveBeenCalledTimes(2));
+    const dialog = await openLocalityCreation('New City');
+    selectMadridTimeZone(dialog);
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create and select' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'New locality' })).not.toBeInTheDocument(),
+    );
+    await act(async () => {
+      if (completeFetch === undefined || refresh === undefined)
+        throw new Error('The older catalog request must have started.');
+      completeFetch(originalCatalog);
+      await refresh;
+    });
+
+    const trigger = screen.getByRole('combobox', { name: 'Locality:' });
+    expect(trigger).toHaveTextContent('New City');
+    fireEvent.click(trigger);
+    expect(screen.getByRole('option', { name: 'Barcelona' })).toBeEnabled();
+    expect(screen.getByRole('option', { name: 'New City' })).toBeEnabled();
+  });
+
+  it.each(['create', 'edit'])(
+    'should select a created locality and clear previous venues without saving the candidate in %s mode',
+    async (mode) => {
+      const candidate = createReviewingGigCandidate();
+      candidate.gigDraft.venueIds = [SALA_APOLO_VENUE_ID];
+      createLocalityMock.mockResolvedValueOnce({
+        id: 'new-locality',
+        countryIso: 'ES',
+        name: 'New City',
+        aliases: [],
+        timeZone: 'Europe/Madrid',
+      });
+      renderForm(mode === 'edit' ? candidate : undefined);
+      if (mode === 'create') await selectOption(/Venue:/, 'Sala Apolo');
+      fireEvent.change(screen.getByLabelText(/Title:/), { target: { value: 'Unsaved band' } });
+      const localityTrigger = screen.getByRole('combobox', { name: 'Locality:' });
+      const dialog = await openLocalityCreation('New City');
+      expect(within(dialog).getByRole('combobox', { name: 'Country:' })).toBeDisabled();
+      expect(within(dialog).getByRole('combobox', { name: 'Country:' })).toHaveTextContent('Spain');
+      selectMadridTimeZone(dialog);
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Create and select' }));
+
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: 'New locality' })).not.toBeInTheDocument(),
+      );
+      expect(createLocalityMock).toHaveBeenCalledExactlyOnceWith({
+        countryIso: 'ES',
+        name: 'New City',
+        aliases: [],
+        timeZone: 'Europe/Madrid',
+      });
+      expect(localityTrigger).toHaveTextContent('New City');
+      expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Select a venue');
+      expect(screen.getByLabelText(/Title:/)).toHaveValue('Unsaved band');
+      expect(createGigCandidateMock).not.toHaveBeenCalled();
+      expect(updateGigCandidateGigDraftMock).not.toHaveBeenCalled();
+      await waitFor(() => expect(localityTrigger).toHaveFocus());
+    },
+  );
+
   it.each(['create', 'edit'])(
     'should find a venue by its alias when filtering in %s mode',
     async (mode) => {
@@ -531,6 +643,7 @@ describe('AdminGigCandidateForm', () => {
   beforeEach(() => {
     stubResizeObserver();
     vi.clearAllMocks();
+    createLocalityMock.mockReset();
     createVenueMock.mockReset();
     fetchLocalitiesMock.mockResolvedValue([
       {

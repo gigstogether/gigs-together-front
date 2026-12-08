@@ -29,7 +29,7 @@ export interface UseAdminLocationCatalogResult {
   localities: AdminLocality[];
   venues: AdminVenue[];
   countryOptions: SelectOption[];
-  localityOptions: SelectOption[];
+  localityOptions: SearchableSelectOption[];
   venueOptions: SearchableSelectOption[];
 }
 
@@ -55,7 +55,11 @@ export function useAdminLocationCatalog(
   const localityOptions = sortLocalitiesForCommunity({
     localities: localities.filter((locality) => locality.countryIso === countryIso),
     coverageLocalityIds,
-  }).map((locality) => ({ value: locality.id, label: formatLocalityName(locality) }));
+  }).map((locality) => ({
+    value: locality.id,
+    label: formatLocalityName(locality),
+    searchTerms: locality.aliases,
+  }));
   const venueOptions = venues
     .filter(
       (venue) =>

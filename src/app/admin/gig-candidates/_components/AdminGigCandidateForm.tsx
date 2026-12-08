@@ -21,6 +21,8 @@ import { buildVersionedAdminPosterUrl } from '@/app/admin/_lib/admin-poster-url'
 import { adminKeys } from '@/app/admin/_lib/adminKeys';
 import { useAdminLocationCatalog } from '@/app/admin/_hooks/useAdminLocationCatalog';
 import { useAdminQuickVenueCreation } from '@/app/admin/_hooks/useAdminQuickVenueCreation';
+import { useAdminQuickLocalityCreation } from '@/app/admin/_hooks/useAdminQuickLocalityCreation';
+import AdminLocalityFormDialog from '@/app/admin/_components/AdminLocalityFormDialog';
 import AdminVenueFormDialog from '@/app/admin/_components/AdminVenueFormDialog';
 import AdminGigCandidateOriginalMessage from '@/app/admin/gig-candidates/_components/AdminGigCandidateOriginalMessage';
 import type { AdminLocality, AdminVenue } from '@/app/admin/locations/_lib/admin-locations-api';
@@ -271,6 +273,16 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
     setIsEndDateEnabled,
   });
 
+  const quickLocalityCreation = useAdminQuickLocalityCreation({
+    countryIso,
+    countries,
+    localities,
+    onCreated: (locality) => {
+      form.setValue('localityId', locality.id, { shouldDirty: true, shouldValidate: true });
+      form.setValue('venueIds', [], { shouldDirty: true, shouldValidate: true });
+    },
+  });
+
   const quickVenueCreation = useAdminQuickVenueCreation({
     localityId,
     localities,
@@ -282,6 +294,12 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
       });
     },
   });
+
+  const canCreateLocality =
+    !isLookingUp &&
+    countries.some((country) => country.iso === countryIso) &&
+    !localitiesQuery.isPending &&
+    !localitiesQuery.isError;
 
   const canCreateVenue =
     !isLookingUp && !localitiesQuery.isPending && !localitiesQuery.isError && !venuesQuery.isError;
@@ -498,9 +516,10 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                       action={{
                         getLabel: (search) =>
                           search.trim().length > 0
-                            ? `Add locality "${search.trim()}"`
-                            : 'Add locality',
-                        onSelect: () => undefined,
+                            ? `New locality "${search.trim()}"`
+                            : 'New locality',
+                        onSelect: quickLocalityCreation.open,
+                        isDisabled: !canCreateLocality,
                       }}
                       ariaLabelledBy="gig-candidate-locality-label"
                       isDisabled={
@@ -669,6 +688,17 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
           </Button>
         </div>
       </form>
+      {quickLocalityCreation.creationContext ? (
+        <AdminLocalityFormDialog
+          value={null}
+          countries={[quickLocalityCreation.creationContext.country]}
+          fixedCountryIso={quickLocalityCreation.creationContext.country.iso}
+          initialName={quickLocalityCreation.creationContext.name}
+          isSaving={quickLocalityCreation.isSaving}
+          onSubmit={quickLocalityCreation.create}
+          onOpenChange={quickLocalityCreation.close}
+        />
+      ) : null}
       {quickVenueCreation.creationContext ? (
         <AdminVenueFormDialog
           value={null}

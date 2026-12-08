@@ -16,6 +16,8 @@ import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
 import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import { useAdminLocationCatalog } from '@/app/admin/_hooks/useAdminLocationCatalog';
 import { useAdminQuickVenueCreation } from '@/app/admin/_hooks/useAdminQuickVenueCreation';
+import { useAdminQuickLocalityCreation } from '@/app/admin/_hooks/useAdminQuickLocalityCreation';
+import AdminLocalityFormDialog from '@/app/admin/_components/AdminLocalityFormDialog';
 import AdminVenueFormDialog from '@/app/admin/_components/AdminVenueFormDialog';
 
 interface GigFormFieldsProps {
@@ -62,6 +64,16 @@ export default function GigFormFields(props: GigFormFieldsProps) {
     coverageLocalityIds,
   });
 
+  const quickLocalityCreation = useAdminQuickLocalityCreation({
+    countryIso,
+    countries,
+    localities,
+    onCreated: (locality) => {
+      form.setValue('localityId', locality.id, { shouldDirty: true, shouldValidate: true });
+      form.setValue('venueIds', [], { shouldDirty: true, shouldValidate: true });
+    },
+  });
+
   const quickVenueCreation = useAdminQuickVenueCreation({
     localityId,
     localities,
@@ -73,6 +85,11 @@ export default function GigFormFields(props: GigFormFieldsProps) {
       });
     },
   });
+
+  const canCreateLocality =
+    countries.some((country) => country.iso === countryIso) &&
+    !localitiesQuery.isPending &&
+    !localitiesQuery.isError;
 
   const canCreateVenue =
     !localitiesQuery.isPending && !localitiesQuery.isError && !venuesQuery.isError;
@@ -198,8 +215,9 @@ export default function GigFormFields(props: GigFormFieldsProps) {
                 emptyText="No localities found."
                 action={{
                   getLabel: (search) =>
-                    search.trim().length > 0 ? `Add locality "${search.trim()}"` : 'Add locality',
-                  onSelect: () => undefined,
+                    search.trim().length > 0 ? `New locality "${search.trim()}"` : 'New locality',
+                  onSelect: quickLocalityCreation.open,
+                  isDisabled: !canCreateLocality,
                 }}
                 ariaLabelledBy="gig-locality-label"
                 isDisabled={isDisabled || countryIso.length === 0 || localitiesQuery.isPending}
@@ -315,6 +333,17 @@ export default function GigFormFields(props: GigFormFieldsProps) {
           </Field>
         )}
       />
+      {quickLocalityCreation.creationContext ? (
+        <AdminLocalityFormDialog
+          value={null}
+          countries={[quickLocalityCreation.creationContext.country]}
+          fixedCountryIso={quickLocalityCreation.creationContext.country.iso}
+          initialName={quickLocalityCreation.creationContext.name}
+          isSaving={quickLocalityCreation.isSaving}
+          onSubmit={quickLocalityCreation.create}
+          onOpenChange={quickLocalityCreation.close}
+        />
+      ) : null}
       {quickVenueCreation.creationContext ? (
         <AdminVenueFormDialog
           value={null}

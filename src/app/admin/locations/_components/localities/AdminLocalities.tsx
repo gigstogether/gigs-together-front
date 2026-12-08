@@ -7,8 +7,8 @@ import { useMemo, useState } from 'react';
 
 import { adminKeys } from '@/app/admin/_lib/adminKeys';
 import AdminLocalitiesCatalog from './AdminLocalitiesCatalog';
-import AdminLocalityFormDialog from './AdminLocalityFormDialog';
-import type { AdminLocalityFormSubmission } from './AdminLocalityFormDialog';
+import AdminLocalityFormDialog from '@/app/admin/_components/AdminLocalityFormDialog';
+import type { AdminLocalityFormSubmission } from '@/app/admin/_components/AdminLocalityFormDialog';
 import AdminLocationCatalogControls from '../shared/AdminLocationCatalogControls';
 import AdminLocationDeleteDialog from '../shared/AdminLocationDeleteDialog';
 import {
