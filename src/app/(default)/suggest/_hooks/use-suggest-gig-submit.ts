@@ -40,9 +40,14 @@ function buildPayload(params: BuildPayloadParams): GigCandidateCreatePayload {
   if (values.date.length > 0) {
     payload.date = values.date;
   }
-  if (values.venueIds.length > 0) {
-    payload.venueIds = [...values.venueIds];
+  const venueIds: string[] = [];
+  const suggestedVenueNames: string[] = [];
+  for (const venue of values.venues) {
+    if (venue.kind === 'existing') venueIds.push(venue.id);
+    else if (venue.text.trim().length > 0) suggestedVenueNames.push(venue.text.trim());
   }
+  if (venueIds.length > 0) payload.venueIds = venueIds;
+  if (suggestedVenueNames.length > 0) payload.suggestedVenueNames = suggestedVenueNames;
   if (values.endDate.length > 0) {
     payload.endDate = values.endDate;
   }

@@ -6,7 +6,7 @@ import type { SearchableSelectAction, SearchableSelectOption } from '@/component
 import GigVenuesField from '@/components/GigVenuesField';
 import type { GigVenueFieldRow } from '@/components/GigVenuesField';
 
-interface GigVenuesSelectFieldProps {
+interface AdminGigVenuesFieldProps {
   id: string;
   value: string[];
   options: SearchableSelectOption[];
@@ -21,7 +21,7 @@ interface GigVenuesSelectFieldProps {
   onValueChange: (value: string[]) => void;
 }
 
-export default function GigVenuesSelectField(props: GigVenuesSelectFieldProps) {
+export default function AdminGigVenuesField(props: AdminGigVenuesFieldProps) {
   const {
     id,
     value,

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import GigVenuesSelectField from './GigVenuesSelectField';
+import AdminGigVenuesField from './AdminGigVenuesField';
 
 const FIELD_PROPS = {
   id: 'gig-venue',
@@ -13,12 +13,12 @@ const FIELD_PROPS = {
   isInvalid: false,
 };
 
-describe('GigVenuesSelectField', () => {
+describe('AdminGigVenuesField', () => {
   it('should offer venue creation when the only catalog option is already selected', async () => {
     const onAction = vi.fn();
     const onValueChange = vi.fn();
     render(
-      <GigVenuesSelectField
+      <AdminGigVenuesField
         {...FIELD_PROPS}
         options={[{ value: 'venue-1', label: 'Razzmatazz' }]}
         value={['venue-1']}
@@ -51,7 +51,7 @@ describe('GigVenuesSelectField', () => {
     'should hide another venue addition when the catalog is exhausted and creation is $condition',
     ({ hasAction }) => {
       render(
-        <GigVenuesSelectField
+        <AdminGigVenuesField
           {...FIELD_PROPS}
           options={[{ value: 'venue-1', label: 'Razzmatazz' }]}
           value={['venue-1']}
@@ -71,7 +71,7 @@ describe('GigVenuesSelectField', () => {
   it('should open the new selector and focus its search when another venue is added', async () => {
     const onValueChange = vi.fn();
     render(
-      <GigVenuesSelectField
+      <AdminGigVenuesField
         {...FIELD_PROPS}
         value={['venue-1']}
         onValueChange={onValueChange}
@@ -102,7 +102,7 @@ describe('GigVenuesSelectField', () => {
       vi.useFakeTimers();
       try {
         render(
-          <GigVenuesSelectField
+          <AdminGigVenuesField
             {...FIELD_PROPS}
             value={['venue-1']}
             onValueChange={vi.fn()}
@@ -134,7 +134,7 @@ describe('GigVenuesSelectField', () => {
     vi.useFakeTimers();
     try {
       render(
-        <GigVenuesSelectField
+        <AdminGigVenuesField
           {...FIELD_PROPS}
           value={['venue-1']}
           onValueChange={vi.fn()}
@@ -162,7 +162,7 @@ describe('GigVenuesSelectField', () => {
     try {
       const onValueChange = vi.fn();
       const { rerender } = render(
-        <GigVenuesSelectField
+        <AdminGigVenuesField
           {...FIELD_PROPS}
           value={['venue-1']}
           onValueChange={onValueChange}
@@ -173,7 +173,7 @@ describe('GigVenuesSelectField', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
 
       rerender(
-        <GigVenuesSelectField
+        <AdminGigVenuesField
           {...FIELD_PROPS}
           value={[]}
           onValueChange={onValueChange}
@@ -198,7 +198,7 @@ describe('GigVenuesSelectField', () => {
     vi.useFakeTimers();
     try {
       render(
-        <GigVenuesSelectField
+        <AdminGigVenuesField
           {...FIELD_PROPS}
           value={['venue-1', 'venue-2']}
           onValueChange={vi.fn()}
@@ -224,7 +224,7 @@ describe('GigVenuesSelectField', () => {
     try {
       const onValueChange = vi.fn();
       const { rerender } = render(
-        <GigVenuesSelectField
+        <AdminGigVenuesField
           {...FIELD_PROPS}
           value={['venue-1']}
           onValueChange={onValueChange}
@@ -234,7 +234,7 @@ describe('GigVenuesSelectField', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
 
       rerender(
-        <GigVenuesSelectField
+        <AdminGigVenuesField
           {...FIELD_PROPS}
           value={['venue-1']}
           isDisabled
@@ -245,7 +245,7 @@ describe('GigVenuesSelectField', () => {
         await vi.runAllTimersAsync();
       });
       rerender(
-        <GigVenuesSelectField
+        <AdminGigVenuesField
           {...FIELD_PROPS}
           value={['venue-1']}
           onValueChange={onValueChange}
@@ -267,7 +267,7 @@ describe('GigVenuesSelectField', () => {
     try {
       const onValueChange = vi.fn();
       const { rerender } = render(
-        <GigVenuesSelectField
+        <AdminGigVenuesField
           {...FIELD_PROPS}
           value={['venue-1', 'venue-2']}
           onValueChange={onValueChange}
@@ -276,7 +276,7 @@ describe('GigVenuesSelectField', () => {
       fireEvent.click(screen.getByRole('combobox', { name: 'Venue 2' }));
       fireEvent.click(screen.getByRole('button', { name: 'Remove venue 2' }));
       rerender(
-        <GigVenuesSelectField
+        <AdminGigVenuesField
           {...FIELD_PROPS}
           value={['venue-1']}
           onValueChange={onValueChange}
@@ -298,7 +298,7 @@ describe('GigVenuesSelectField', () => {
   it('should keep the added selector closed after Escape when the same selection is rendered again', async () => {
     const onValueChange = vi.fn();
     const { rerender } = render(
-      <GigVenuesSelectField
+      <AdminGigVenuesField
         {...FIELD_PROPS}
         value={['venue-1']}
         onValueChange={onValueChange}
@@ -312,7 +312,7 @@ describe('GigVenuesSelectField', () => {
     fireEvent.keyDown(search, { key: 'Escape' });
     await waitFor(() => expect(trigger).toHaveFocus());
     rerender(
-      <GigVenuesSelectField
+      <AdminGigVenuesField
         {...FIELD_PROPS}
         value={['venue-1']}
         onValueChange={onValueChange}
@@ -329,7 +329,7 @@ describe('GigVenuesSelectField', () => {
   it('should offer a removed venue again when the controlled selection is updated', () => {
     const onValueChange = vi.fn();
     const { rerender } = render(
-      <GigVenuesSelectField
+      <AdminGigVenuesField
         {...FIELD_PROPS}
         value={['venue-1', 'venue-2']}
         onValueChange={onValueChange}
@@ -339,7 +339,7 @@ describe('GigVenuesSelectField', () => {
     expect(onValueChange).toHaveBeenCalledWith(['venue-2']);
 
     rerender(
-      <GigVenuesSelectField
+      <AdminGigVenuesField
         {...FIELD_PROPS}
         value={['venue-2']}
         onValueChange={onValueChange}
@@ -353,7 +353,7 @@ describe('GigVenuesSelectField', () => {
   it('should display one empty selector when the controlled selection is cleared while adding a venue', () => {
     const onValueChange = vi.fn();
     const { rerender } = render(
-      <GigVenuesSelectField
+      <AdminGigVenuesField
         {...FIELD_PROPS}
         value={['venue-1']}
         onValueChange={onValueChange}
@@ -362,7 +362,7 @@ describe('GigVenuesSelectField', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
 
     rerender(
-      <GigVenuesSelectField
+      <AdminGigVenuesField
         {...FIELD_PROPS}
         value={[]}
         onValueChange={onValueChange}
