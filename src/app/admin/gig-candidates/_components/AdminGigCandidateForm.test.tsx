@@ -167,11 +167,20 @@ function selectMadridTimeZone(dialog: HTMLElement): void {
 }
 
 describe('AdminGigCandidateForm', () => {
-  async function chooseSuggestedVenue(name: string, venueName: string): Promise<void> {
+  async function chooseSuggestedVenue(
+    name: string,
+    venueName: string,
+    isKeyboard = false,
+  ): Promise<void> {
     const trigger = screen.getByRole('combobox', { name: `Replace suggested venue ${name}` });
     await waitFor(() => expect(trigger).toBeEnabled());
     fireEvent.change(trigger, { target: { value: venueName } });
-    fireEvent.click(await screen.findByRole('option', { name: venueName }));
+    if (isKeyboard) {
+      fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+      fireEvent.keyDown(trigger, { key: 'Enter' });
+    } else {
+      fireEvent.click(await screen.findByRole('option', { name: venueName }));
+    }
   }
 
   it('should save replacements and removals while preserving unmatched suggestions', async () => {
@@ -188,6 +197,7 @@ describe('AdminGigCandidateForm', () => {
     });
     await waitFor(() => expect(otherSuggestion).toBeEnabled());
     fireEvent.change(otherSuggestion, { target: { value: 'Razz' } });
+    fireEvent.blur(otherSuggestion);
     fireEvent.click(screen.getByRole('button', { name: 'Remove suggested venue Old Hall' }));
 
     await chooseSuggestedVenue('New Hall', 'Sala Apolo');
@@ -197,7 +207,7 @@ describe('AdminGigCandidateForm', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole('combobox', { name: 'Replace suggested venue Other Hall' }),
-    ).toHaveValue('Razz');
+    ).toHaveValue('Other Hall');
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveFocus());
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() =>
@@ -247,7 +257,7 @@ describe('AdminGigCandidateForm', () => {
   );
 
   it.each(['Edited Hall', 'Sala Apolo', ''])(
-    'should save other fields without changing the suggestion when its search text is "%s" and no Venue is selected',
+    'should restore the original name and save other fields when search text "%s" loses focus without a selection',
     async (searchText) => {
       const gigCandidate = createReviewingGigCandidate();
       gigCandidate.gigDraft.venueIds = [RAZZMATAZZ_VENUE_ID];
@@ -259,6 +269,8 @@ describe('AdminGigCandidateForm', () => {
       expect(input).toHaveValue('New Hall');
 
       fireEvent.change(input, { target: { value: searchText } });
+      fireEvent.blur(input, { relatedTarget: screen.getByLabelText('Title:') });
+      expect(input).toHaveValue('New Hall');
       fireEvent.change(screen.getByLabelText('Title:'), { target: { value: 'Edited Band' } });
       fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
@@ -320,24 +332,30 @@ describe('AdminGigCandidateForm', () => {
     );
   });
 
-  it('should restore a suggestion when its selected replacement Venue is removed', async () => {
-    const gigCandidate = createReviewingGigCandidate();
-    gigCandidate.suggestedVenueNames = ['New Hall'];
-    updateGigCandidateGigDraftMock.mockResolvedValueOnce({ ...gigCandidate, version: 5 });
-    renderForm(gigCandidate);
-    await chooseSuggestedVenue('New Hall', 'Sala Apolo');
+  it.each([
+    { selection: 'pointer', isKeyboard: false },
+    { selection: 'keyboard', isKeyboard: true },
+  ])(
+    'should restore the original suggestion name when its replacement is removed after $selection selection',
+    async ({ isKeyboard }) => {
+      const gigCandidate = createReviewingGigCandidate();
+      gigCandidate.suggestedVenueNames = ['New Hall'];
+      updateGigCandidateGigDraftMock.mockResolvedValueOnce({ ...gigCandidate, version: 5 });
+      renderForm(gigCandidate);
+      await chooseSuggestedVenue('New Hall', 'Sala Apolo', isKeyboard);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove venue 1' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Remove venue 1' }));
 
-    expect(
-      screen.getByRole('combobox', { name: 'Replace suggested venue New Hall' }),
-    ).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(updateGigCandidateGigDraftMock).toHaveBeenCalled());
-    expect(updateGigCandidateGigDraftMock.mock.calls[0]?.[0]).not.toHaveProperty(
-      'venueSuggestionReplacements',
-    );
-  });
+      expect(
+        screen.getByRole('combobox', { name: 'Replace suggested venue New Hall' }),
+      ).toHaveValue('New Hall');
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+      await waitFor(() => expect(updateGigCandidateGigDraftMock).toHaveBeenCalled());
+      expect(updateGigCandidateGigDraftMock.mock.calls[0]?.[0]).not.toHaveProperty(
+        'venueSuggestionReplacements',
+      );
+    },
+  );
 
   it('should keep a suggestion pending when returning to its locality and re-adding its removed replacement', async () => {
     const gigCandidate = createReviewingGigCandidate();
@@ -428,8 +446,8 @@ describe('AdminGigCandidateForm', () => {
     renderForm(gigCandidate);
     const trigger = screen.getByRole('combobox', { name: 'Replace suggested venue New Hall' });
     await waitFor(() => expect(trigger).toBeEnabled());
-    fireEvent.click(trigger);
-    fireEvent.click(screen.getByRole('option', { name: 'New venue "New Hall"' }));
+    fireEvent.change(trigger, { target: { value: 'Corrected Hall' } });
+    fireEvent.click(screen.getByRole('option', { name: 'New venue "Corrected Hall"' }));
     const dialog = await screen.findByRole('dialog', { name: 'New venue' });
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
@@ -437,9 +455,9 @@ describe('AdminGigCandidateForm', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'New venue' })).not.toBeInTheDocument(),
     );
-    expect(
-      screen.getByRole('combobox', { name: 'Replace suggested venue New Hall' }),
-    ).toBeVisible();
+    expect(screen.getByRole('combobox', { name: 'Replace suggested venue New Hall' })).toHaveValue(
+      'New Hall',
+    );
     expect(createVenueMock).not.toHaveBeenCalled();
   });
 

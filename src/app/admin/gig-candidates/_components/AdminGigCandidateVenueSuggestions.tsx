@@ -42,6 +42,14 @@ export default function AdminGigCandidateVenueSuggestions(
   // Search text is local UI state; draft changes require an explicit selection or removal.
   const [searchTexts, setSearchTexts] = useState(() => new Map<string, string>());
 
+  function resetSearchText(name: string): void {
+    setSearchTexts((current) => {
+      const next = new Map(current);
+      next.delete(name);
+      return next;
+    });
+  }
+
   if (suggestedVenueNames === undefined) return null;
 
   if (props.mode === 'edit') {
@@ -80,12 +88,19 @@ export default function AdminGigCandidateVenueSuggestions(
                 onValueChange={(value) => {
                   setSearchTexts((current) => new Map(current).set(name, value));
                 }}
-                onOptionSelect={(option) => props.onVenueSelect(name, option.value)}
+                onBlur={() => resetSearchText(name)}
+                onOptionSelect={(option) => {
+                  resetSearchText(name);
+                  props.onVenueSelect(name, option.value);
+                }}
                 action={
                   props.canCreate
                     ? {
                         label: `New venue "${creationName}"`,
-                        onSelect: () => props.onVenueCreate(name, creationName),
+                        onSelect: () => {
+                          resetSearchText(name);
+                          props.onVenueCreate(name, creationName);
+                        },
                       }
                     : undefined
                 }
