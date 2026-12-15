@@ -72,12 +72,11 @@ describe('AdminGigCard', () => {
     );
   });
 
-  it('should truncate the location and ticket link', () => {
+  it('should truncate the ticket link', () => {
     const ticketsUrl = 'https://tickets.example/a-very-long-ticket-path';
 
     render(<AdminGigCard gig={{ ...gig, ticketsUrl }} />);
 
-    expect(screen.getByTitle('Venue')).toHaveClass('block', 'min-w-0', 'truncate');
     expect(screen.getByRole('link', { name: ticketsUrl })).toHaveClass(
       'block',
       'min-w-0',
@@ -85,12 +84,23 @@ describe('AdminGigCard', () => {
     );
   });
 
-  it('should link the location to Google Maps', () => {
+  it('should show the locality and country beside Venue map links', () => {
     render(<AdminGigCard gig={gig} />);
 
+    expect(screen.getByText('Barcelona, Spain').parentElement).toHaveTextContent(
+      'Venue · Barcelona, Spain',
+    );
     expect(screen.getByRole('link', { name: 'Open Venue in Google Maps' })).toHaveAttribute(
       'href',
       'https://www.google.com/maps/search/?api=1&query=Venue%20Barcelona%20Spain',
     );
+  });
+
+  it('should include the locality qualifier in the displayed context', () => {
+    render(
+      <AdminGigCard gig={{ ...gig, locality: { ...gig.locality, qualifier: 'Catalonia' } }} />,
+    );
+
+    expect(screen.getByText('Barcelona (Catalonia), Spain')).toBeVisible();
   });
 });

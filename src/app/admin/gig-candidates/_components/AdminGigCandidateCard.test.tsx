@@ -74,7 +74,9 @@ describe('AdminGigCandidateCard', () => {
     const suggestions = screen.getByRole('group', { name: 'Suggested venues' });
     expect(within(suggestions).getByText('<b>Sala & Nueva</b>')).toBeVisible();
     expect(suggestions.querySelector('b')).toBeNull();
-    expect(suggestions.parentElement).toHaveTextContent('Razzmatazz, <b>Sala & Nueva</b>');
+    expect(suggestions.parentElement).toHaveTextContent(
+      'Razzmatazz, <b>Sala & Nueva</b> · Barcelona, Spain',
+    );
     expect(screen.queryByRole('heading', { name: 'Suggested venues:' })).not.toBeInTheDocument();
     expect(screen.queryByText(/Approval is blocked while/)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Razzmatazz/ })).toBeInTheDocument();
@@ -147,7 +149,7 @@ describe('AdminGigCandidateCard', () => {
     );
   });
 
-  it('should truncate the location and ticket link', () => {
+  it('should truncate the ticket link', () => {
     const ticketsUrl = 'https://tickets.example/a-very-long-ticket-path';
 
     renderCard({
@@ -158,7 +160,6 @@ describe('AdminGigCandidateCard', () => {
       },
     });
 
-    expect(screen.getByTitle('Razzmatazz')).toHaveClass('block', 'min-w-0', 'truncate');
     expect(screen.getByRole('link', { name: ticketsUrl })).toHaveClass(
       'block',
       'min-w-0',
@@ -166,11 +167,13 @@ describe('AdminGigCandidateCard', () => {
     );
   });
 
-  it('should link the location to Google Maps', () => {
+  it('should show the locality and country beside selected Venue map links', () => {
     renderCard();
 
     expect(screen.getByText('Razzmatazz')).toBeInTheDocument();
-    expect(screen.queryByText('Barcelona, Spain')).not.toBeInTheDocument();
+    expect(screen.getByText('Barcelona, Spain').parentElement).toHaveTextContent(
+      'Razzmatazz · Barcelona, Spain',
+    );
     expect(screen.getByRole('link', { name: 'Open Razzmatazz in Google Maps' })).toHaveAttribute(
       'href',
       'https://www.google.com/maps/search/?api=1&query=Razzmatazz%20Barcelona%20Spain',

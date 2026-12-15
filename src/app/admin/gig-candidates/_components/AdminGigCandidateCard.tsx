@@ -98,9 +98,7 @@ export default function AdminGigCandidateCard(props: AdminGigCandidateCardProps)
                     venues={venues}
                     locality={gigCandidate.locality}
                     locale={DEFAULT_LOCALE_ISO}
-                    className={
-                      gigCandidate.suggestedVenueNames === undefined ? 'block' : 'whitespace-normal'
-                    }
+                    className="whitespace-normal"
                   />
                 ) : null}
                 {gigCandidate.suggestedVenueNames !== undefined ? (
@@ -112,9 +110,11 @@ export default function AdminGigCandidateCard(props: AdminGigCandidateCardProps)
                     />
                   </>
                 ) : null}
-                {!hasSelectedVenues && locationContext !== '' ? (
+                {locationContext !== '' ? (
                   <>
-                    {gigCandidate.suggestedVenueNames !== undefined ? ' · ' : null}
+                    {hasSelectedVenues || gigCandidate.suggestedVenueNames !== undefined
+                      ? ' · '
+                      : null}
                     <span>{locationContext}</span>
                   </>
                 ) : null}

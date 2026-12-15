@@ -16,6 +16,7 @@ import AdminPreviewMetaRow from '@/app/admin/_components/AdminPreviewMetaRow';
 import AdminGigPreviewTitleRow from '@/app/admin/gigs/_components/AdminGigPreviewTitleRow';
 import { VenueMapLinks } from '@/components/VenueMapLinks';
 import { buildAdminGigEditRoute, buildAdminGigPublicIdPath } from '@/lib/admin-gig-paths';
+import { getCountryDisplayName } from '@/lib/i18n/country-display-name';
 
 interface AdminGigCardProps {
   gig: AdminGigDetail | AdminGigFormData;
@@ -29,6 +30,10 @@ export default function AdminGigCard(props: AdminGigCardProps) {
   const dateLabel = formatAdminGigEventDate(gig.date, gig.endDate);
   const feedHref = buildAdminGigPublicHref(gig);
   const hasPublicLinks = gig.isVisible && !!(feedHref || gig.mainPostUrl);
+  const localityName = gig.locality.qualifier
+    ? `${gig.locality.name} (${gig.locality.qualifier})`
+    : gig.locality.name;
+  const locationContext = `${localityName}, ${getCountryDisplayName(gig.locality.countryIso, DEFAULT_LOCALE_ISO)}`;
 
   return (
     <article className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border bg-card shadow-sm">
@@ -58,12 +63,16 @@ export default function AdminGigCard(props: AdminGigCardProps) {
               />
             }
           >
-            <VenueMapLinks
-              venues={gig.venues}
-              locality={gig.locality}
-              locale={DEFAULT_LOCALE_ISO}
-              className="block"
-            />
+            <span className="min-w-0 break-words">
+              <VenueMapLinks
+                venues={gig.venues}
+                locality={gig.locality}
+                locale={DEFAULT_LOCALE_ISO}
+                className="whitespace-normal"
+              />
+              {gig.venues.length > 0 ? ' · ' : null}
+              <span>{locationContext}</span>
+            </span>
           </AdminPreviewMetaRow>
           {gig.ticketsUrl ? (
             <AdminPreviewMetaRow
