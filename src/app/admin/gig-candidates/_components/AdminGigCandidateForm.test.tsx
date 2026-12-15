@@ -291,6 +291,10 @@ describe('AdminGigCandidateForm', () => {
     renderForm(gigCandidate);
 
     await chooseSuggestedVenue('New Hall', 'Sala Apolo');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Replace suggested venue Other Hall' }), {
+      target: { value: '' },
+    });
+    expect(screen.queryByRole('option', { name: 'Sala Apolo' })).not.toBeInTheDocument();
     await chooseSuggestedVenue('Other Hall', 'Razzmatazz');
 
     expect(screen.queryByRole('group', { name: 'Suggested venues' })).not.toBeInTheDocument();
@@ -310,12 +314,21 @@ describe('AdminGigCandidateForm', () => {
     );
   });
 
-  it('should keep selected IDs unique when a suggestion matches an already selected Venue', async () => {
+  it('should exclude already selected Venues from suggestion options and offer them after removal', async () => {
     const gigCandidate = createReviewingGigCandidate();
     gigCandidate.gigDraft.venueIds = [SALA_APOLO_VENUE_ID];
     gigCandidate.suggestedVenueNames = ['New Hall'];
     updateGigCandidateGigDraftMock.mockResolvedValueOnce({ ...gigCandidate, version: 5 });
     renderForm(gigCandidate);
+    const input = screen.getByRole('combobox', { name: 'Replace suggested venue New Hall' });
+    await waitFor(() => expect(input).toBeEnabled());
+
+    fireEvent.change(input, { target: { value: '' } });
+
+    expect(screen.getByRole('option', { name: 'Razzmatazz' })).toBeVisible();
+    expect(screen.queryByRole('option', { name: 'Sala Apolo' })).not.toBeInTheDocument();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove venue 1' }));
 
     await chooseSuggestedVenue('New Hall', 'Sala Apolo');
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));

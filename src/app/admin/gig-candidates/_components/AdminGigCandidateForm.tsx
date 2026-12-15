@@ -230,7 +230,9 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
   });
   const selectedLocality = localities.find((locality) => locality.id === localityId);
   const activeVenueIds = new Set(venues.filter((venue) => venue.isActive).map((venue) => venue.id));
-  const suggestionVenueOptions = venueOptions.filter((option) => activeVenueIds.has(option.value));
+  const suggestionVenueOptions = venueOptions.filter(
+    (option) => activeVenueIds.has(option.value) && !selectedVenueIds.includes(option.value),
+  );
   const pendingVenueSuggestions = gigCandidate?.suggestedVenueNames?.filter(
     (name) =>
       !removedVenueSuggestionNames.includes(name) &&
