@@ -19,7 +19,7 @@ import {
 } from '@/lib/community/community-locality-options';
 import type { SuggestGigFormValues } from '@/app/(default)/suggest/_lib/suggest-form.shared';
 import GigDateFields from '@/components/GigDateFields';
-import GigVenuesField from '@/components/GigVenuesField';
+import GigVenuesSelectField from '@/components/GigVenuesSelectField';
 import RequiredIndicator from '@/components/RequiredIndicator';
 import PosterField from '@/components/PosterField';
 import { SearchableSelect } from '@/components/SearchableSelect';
@@ -559,7 +559,7 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
                     {/* Reset the unfinished venue row when the locality changes. */}
-                    <GigVenuesField
+                    <GigVenuesSelectField
                       id="suggest-gig-venue"
                       key={localityId}
                       name={field.name}

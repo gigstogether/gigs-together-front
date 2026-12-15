@@ -40,7 +40,7 @@ import {
 import type { AdminGigCandidateFormValues } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate-form';
 import PosterField from '@/components/PosterField';
 import GigDateFields from '@/components/GigDateFields';
-import GigVenuesField from '@/components/GigVenuesField';
+import GigVenuesSelectField from '@/components/GigVenuesSelectField';
 import RequiredIndicator from '@/components/RequiredIndicator';
 import { SearchableSelect } from '@/components/SearchableSelect';
 import { Button } from '@/components/ui/button';
@@ -587,7 +587,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   {/* Reset the unfinished venue row when the locality changes. */}
-                  <GigVenuesField
+                  <GigVenuesSelectField
                     key={localityId}
                     id="gig-candidate-venues"
                     name={field.name}

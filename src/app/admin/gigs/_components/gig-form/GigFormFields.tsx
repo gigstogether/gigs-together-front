@@ -5,7 +5,7 @@ import { Controller, useController, useWatch } from 'react-hook-form';
 import type { UseFormReturn } from 'react-hook-form';
 
 import GigDateFields from '@/components/GigDateFields';
-import GigVenuesField from '@/components/GigVenuesField';
+import GigVenuesSelectField from '@/components/GigVenuesSelectField';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import RequiredIndicator from '@/components/RequiredIndicator';
@@ -277,7 +277,7 @@ export default function GigFormFields(props: GigFormFieldsProps) {
         name="venueIds"
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
-            <GigVenuesField
+            <GigVenuesSelectField
               key={localityId}
               id="gig-venues"
               name={field.name}
