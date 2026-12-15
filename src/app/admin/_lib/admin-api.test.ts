@@ -586,6 +586,30 @@ describe('fetchAdminGigCandidateById', () => {
     mockApiRequest.mockReset();
   });
 
+  it('should preserve venue suggestions separately from selected Venues', async () => {
+    mockApiRequest.mockResolvedValue({
+      ...createGigCandidateApiPayload(),
+      suggestedVenueNames: ['Sala Nueva'],
+    });
+
+    const gigCandidate = await fetchAdminGigCandidateById({ gigCandidateId: 'gigCandidate-id' });
+
+    expect(gigCandidate.suggestedVenueNames).toEqual(['Sala Nueva']);
+    expect(gigCandidate.venues).toEqual([{ id: 'venue-id', name: 'Razzmatazz' }]);
+    expect(gigCandidate.gigDraft).not.toHaveProperty('suggestedVenueNames');
+  });
+
+  it.each([null, [], [1]])(
+    'should reject malformed venue suggestions in the response when they are %j',
+    async (suggestedVenueNames) => {
+      mockApiRequest.mockResolvedValue({ ...createGigCandidateApiPayload(), suggestedVenueNames });
+
+      await expect(
+        fetchAdminGigCandidateById({ gigCandidateId: 'gigCandidate-id' }),
+      ).rejects.toThrow('Invalid admin Gig Candidate response');
+    },
+  );
+
   it('should request and parse a GigCandidate by encoded id', async () => {
     mockApiRequest.mockResolvedValue({
       ...createGigCandidateApiPayload({ id: 'gigCandidate/id', status: 'Approved' }),

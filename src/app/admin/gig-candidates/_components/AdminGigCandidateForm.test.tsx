@@ -167,6 +167,37 @@ function selectMadridTimeZone(dialog: HTMLElement): void {
 }
 
 describe('AdminGigCandidateForm', () => {
+  it('should show the original venue suggestions when editing a GigCandidate', async () => {
+    const gigCandidate = createReviewingGigCandidate();
+    gigCandidate.suggestedVenueNames = ['Sala Nueva'];
+
+    renderForm(gigCandidate);
+
+    expect(screen.getByRole('group', { name: 'Suggested venues' })).toHaveTextContent('Sala Nueva');
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: /Locality/ })).toHaveTextContent('Barcelona'),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('link', { name: 'Open Sala Nueva in Google Maps' })).toHaveAttribute(
+        'href',
+        'https://www.google.com/maps/search/?api=1&query=Sala%20Nueva%20Barcelona%20Spain',
+      ),
+    );
+  });
+
+  it('should update suggested venue map searches when the selected locality changes', async () => {
+    const gigCandidate = createReviewingGigCandidate();
+    gigCandidate.suggestedVenueNames = ['Sala Nueva'];
+    renderForm(gigCandidate);
+
+    await selectOption(/Locality/, 'Girona');
+
+    expect(screen.getByRole('link', { name: 'Open Sala Nueva in Google Maps' })).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/search/?api=1&query=Sala%20Nueva%20Girona%20Spain',
+    );
+  });
+
   it('should preserve a created locality when an older catalog request completes', async () => {
     const locality: AdminLocality = {
       id: 'new-locality',

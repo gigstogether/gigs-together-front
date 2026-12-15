@@ -238,6 +238,7 @@ const v1AdminGigCandidateSchema = z
       )
       .optional(),
     gigDraft: v1AdminGigCandidateGigDraftSchema,
+    suggestedVenueNames: z.array(z.string().min(1)).min(1).optional(),
     status: z.nativeEnum(GigCandidateStatusAPI),
     version: z.number().int().nonnegative(),
     originalMessage: v1AdminGigCandidateOriginalMessageSchema.optional(),

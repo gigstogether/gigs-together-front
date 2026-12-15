@@ -101,6 +101,7 @@ export interface AdminGigCandidate {
   source: GigCandidateSourceForAdminView;
   locality?: AdminGigCandidateLocality;
   venues?: AdminGigCandidateVenue[];
+  suggestedVenueNames?: string[];
   gigDraft: AdminGigCandidateGigDraft;
   status: GigCandidateStatusAPI;
   version: number;

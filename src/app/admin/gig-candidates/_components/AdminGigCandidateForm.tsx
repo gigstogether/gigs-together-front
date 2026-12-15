@@ -41,6 +41,7 @@ import type { AdminGigCandidateFormValues } from '@/app/admin/gig-candidates/_li
 import PosterField from '@/components/PosterField';
 import GigDateFields from '@/components/GigDateFields';
 import AdminGigVenuesField from '@/app/admin/_components/AdminGigVenuesField';
+import AdminGigCandidateVenueSuggestions from './AdminGigCandidateVenueSuggestions';
 import RequiredIndicator from '@/components/RequiredIndicator';
 import { SearchableSelect } from '@/components/SearchableSelect';
 import { Button } from '@/components/ui/button';
@@ -226,6 +227,7 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
     selectedVenueIds,
     coverageLocalityIds,
   });
+  const selectedLocality = localities.find((locality) => locality.id === localityId);
   function handleCreateCommunitiesChange(nextIds: string[]): void {
     const previousPrimaryId = form.getValues('communityIds')[0];
     const community = communityOptions.find((option) => option.value === nextIds[0]);
@@ -618,6 +620,10 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                   {venuesQuery.isError ? (
                     <p className="text-sm text-destructive">Could not load venues.</p>
                   ) : null}
+                  <AdminGigCandidateVenueSuggestions
+                    suggestedVenueNames={gigCandidate?.suggestedVenueNames}
+                    locality={selectedLocality}
+                  />
                 </Field>
               )}
             />

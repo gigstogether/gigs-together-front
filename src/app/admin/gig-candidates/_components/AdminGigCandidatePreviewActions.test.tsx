@@ -56,8 +56,24 @@ describe('AdminGigCandidatePreviewActions', () => {
       `/admin/gig-candidates/${gigCandidate.id}/edit`,
     );
     expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled();
     expect(actionLabels).toEqual(['Approve', 'Edit', 'Reject']);
+  });
+
+  it('should disable approval while leaving edit and reject available when venue suggestions remain', () => {
+    render(
+      <AdminGigCandidatePreviewActions
+        gigCandidate={{
+          ...gigCandidate,
+          status: GigCandidateStatusAPI.Reviewing,
+          suggestedVenueNames: ['Sala Nueva'],
+        }}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Reject' })).toBeEnabled();
+    expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
   });
 
   it('should render no actions for terminal status', () => {
