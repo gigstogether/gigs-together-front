@@ -154,6 +154,43 @@ describe('EditableCombobox interactions', () => {
     });
   });
 
+  it.each(['pointer', 'keyboard'])(
+    'should invoke an action without selecting a value when it is chosen by %s',
+    (interaction) => {
+      const onSelect = vi.fn();
+      const { onValueChange, onOptionSelect } = renderField({
+        value: 'New Hall',
+        action: { label: 'New venue "New Hall"', onSelect },
+      });
+      const input = screen.getByRole('combobox');
+
+      if (interaction === 'pointer') {
+        fireEvent.click(input);
+        fireEvent.click(screen.getByRole('option', { name: 'New venue "New Hall"' }));
+      } else {
+        fireEvent.keyDown(input, { key: 'ArrowDown' });
+        fireEvent.keyDown(input, { key: 'Enter' });
+      }
+
+      expect(onSelect).toHaveBeenCalledOnce();
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(onOptionSelect).not.toHaveBeenCalled();
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    },
+  );
+
+  it('should offer the action when the input exactly matches an existing option', () => {
+    renderField({
+      value: 'Razzmatazz',
+      action: { label: 'New venue "Razzmatazz"', onSelect: vi.fn() },
+    });
+
+    fireEvent.click(screen.getByRole('combobox'));
+
+    expect(screen.getByRole('option', { name: 'Razzmatazz' })).toBeVisible();
+    expect(screen.getByRole('option', { name: 'New venue "Razzmatazz"' })).toBeVisible();
+  });
+
   it('should select a suggestion when ArrowDown and Enter are pressed', () => {
     const { onOptionSelect } = renderField();
     const input = screen.getByRole('combobox');

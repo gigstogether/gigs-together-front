@@ -1,15 +1,19 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { FocusEventHandler, Ref } from 'react';
+import type { FocusEventHandler, ReactNode, Ref } from 'react';
 
 import { SearchableSelect } from '@/components/SearchableSelect';
 import type { SearchableSelectAction, SearchableSelectOption } from '@/components/SearchableSelect';
 import GigVenuesField from '@/components/GigVenuesField';
 import type { GigVenueFieldRow } from '@/components/GigVenuesField';
+import { VenueMapLinks } from '@/components/VenueMapLinks';
+import type { AdminLocality } from '@/app/admin/locations/_lib/admin-locations-api';
+import { DEFAULT_LOCALE_ISO } from '@/lib/i18n/locale.constants';
 
 interface AdminGigVenuesFieldProps {
   id: string;
   value: string[];
   options: SearchableSelectOption[];
+  locality?: AdminLocality;
   placeholder: string;
   isDisabled: boolean;
   isInvalid: boolean;
@@ -19,6 +23,7 @@ interface AdminGigVenuesFieldProps {
   triggerRef?: Ref<HTMLButtonElement>;
   onBlur?: FocusEventHandler<HTMLButtonElement>;
   onValueChange: (value: string[]) => void;
+  children?: ReactNode;
 }
 
 export default function AdminGigVenuesField(props: AdminGigVenuesFieldProps) {
@@ -26,6 +31,7 @@ export default function AdminGigVenuesField(props: AdminGigVenuesFieldProps) {
     id,
     value,
     options,
+    locality,
     placeholder,
     isDisabled,
     isInvalid,
@@ -35,6 +41,7 @@ export default function AdminGigVenuesField(props: AdminGigVenuesFieldProps) {
     triggerRef,
     onBlur,
     onValueChange,
+    children,
   } = props;
 
   const [isAddingVenue, setIsAddingVenue] = useState(false);
@@ -96,45 +103,61 @@ export default function AdminGigVenuesField(props: AdminGigVenuesFieldProps) {
           onValueChange(value.filter((_, venueIndex) => venueIndex !== index));
         if (index >= value.length || value.length === 1) setIsAddingVenue(false);
       }}
-      renderInput={(input) => (
-        <SearchableSelect
-          id={input.id}
-          name={name}
-          value={venueIds[input.index]}
-          isOpen={openVenueIndex === input.index}
-          onOpenChange={(isNextOpen) => {
-            if (isNextOpen) setOpenVenueIndex(input.index);
-            else
-              setOpenVenueIndex((currentIndex) =>
-                currentIndex === input.index ? null : currentIndex,
-              );
-          }}
-          onCloseAutoFocus={(event) => {
-            // Radix FocusScope defers trigger focus restoration with setTimeout(..., 0).
-            // This historical React unmount workaround still exists in Radix 1.3.4.
-            // Its delayed callback can steal focus from an already opened or reopened selector.
-            // Suppress it while a popup is open; Escape can restore the trigger when all are closed.
-            if (openVenueIndexRef.current !== null) event.preventDefault();
-          }}
-          options={input.options}
-          placeholder={placeholder}
-          searchPlaceholder="Search venues"
-          emptyText="No venues found."
-          action={action}
-          ariaLabelledBy={input.labelId}
-          isDisabled={isDisabled}
-          isRequired={isRequired && input.index === 0}
-          isInvalid={isInvalid}
-          triggerRef={input.index === 0 ? triggerRef : undefined}
-          onBlur={onBlur}
-          onValueChange={(venueId) => {
-            const nextVenueIds = [...value];
-            nextVenueIds[input.index] = venueId;
-            onValueChange(nextVenueIds);
-            if (input.index === value.length) setIsAddingVenue(false);
-          }}
-        />
-      )}
-    />
+      renderInput={(input) => {
+        const venue = options.find((option) => option.value === venueIds[input.index]);
+        return (
+          <>
+            <SearchableSelect
+              id={input.id}
+              name={name}
+              value={venueIds[input.index]}
+              isOpen={openVenueIndex === input.index}
+              onOpenChange={(isNextOpen) => {
+                if (isNextOpen) setOpenVenueIndex(input.index);
+                else
+                  setOpenVenueIndex((currentIndex) =>
+                    currentIndex === input.index ? null : currentIndex,
+                  );
+              }}
+              onCloseAutoFocus={(event) => {
+                // Radix FocusScope defers trigger focus restoration with setTimeout(..., 0).
+                // This historical React unmount workaround still exists in Radix 1.3.4.
+                // Its delayed callback can steal focus from an already opened or reopened selector.
+                // Suppress it while a popup is open; Escape can restore the trigger when all are closed.
+                if (openVenueIndexRef.current !== null) event.preventDefault();
+              }}
+              options={input.options}
+              placeholder={placeholder}
+              searchPlaceholder="Search venues"
+              emptyText="No venues found."
+              action={action}
+              ariaLabelledBy={input.labelId}
+              isDisabled={isDisabled}
+              isRequired={isRequired && input.index === 0}
+              isInvalid={isInvalid}
+              triggerRef={input.index === 0 ? triggerRef : undefined}
+              onBlur={onBlur}
+              onValueChange={(venueId) => {
+                const nextVenueIds = [...value];
+                nextVenueIds[input.index] = venueId;
+                onValueChange(nextVenueIds);
+                if (input.index === value.length) setIsAddingVenue(false);
+              }}
+            />
+            {venue !== undefined ? (
+              <VenueMapLinks
+                venues={[{ id: venue.value, name: venue.label }]}
+                locality={locality}
+                locale={DEFAULT_LOCALE_ISO}
+                isIconOnly
+                className="shrink-0"
+              />
+            ) : null}
+          </>
+        );
+      }}
+    >
+      {children}
+    </GigVenuesField>
   );
 }

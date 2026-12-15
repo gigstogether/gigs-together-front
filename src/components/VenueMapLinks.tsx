@@ -1,3 +1,5 @@
+import { ExternalLink } from 'lucide-react';
+
 import { buildGoogleMapsSearchUrl } from '@/lib/google-maps';
 import { getCountryDisplayName } from '@/lib/i18n/country-display-name';
 import { cn } from '@/lib/utils';
@@ -20,10 +22,11 @@ interface VenueMapLinksProps {
   locale: string;
   className?: string;
   linkClassName?: string;
+  isIconOnly?: boolean;
 }
 
 export function VenueMapLinks(props: VenueMapLinksProps) {
-  const { venues, locality, locale, className, linkClassName } = props;
+  const { venues, locality, locale, className, linkClassName, isIconOnly = false } = props;
 
   const localityName = locality?.qualifier
     ? `${locality.name} (${locality.qualifier})`
@@ -54,8 +57,16 @@ export function VenueMapLinks(props: VenueMapLinksProps) {
                 linkClassName,
               )}
               aria-label={`Open ${venue.name} in Google Maps`}
+              title="Google Maps"
             >
-              {venue.name}
+              {isIconOnly ? (
+                <ExternalLink
+                  className="size-4"
+                  aria-hidden
+                />
+              ) : (
+                venue.name
+              )}
             </a>
           </span>
         );

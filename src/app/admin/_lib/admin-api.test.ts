@@ -649,6 +649,44 @@ describe('fetchAdminGigCandidateById', () => {
 });
 
 describe('admin GigCandidate commands', () => {
+  it.each(['json', 'multipart'])(
+    'should send venue suggestion changes with the draft and version using %s',
+    async (format) => {
+      mockApiRequest.mockResolvedValue(createGigCandidateApiPayload());
+      const replacements = [{ suggestedVenueName: 'New Hall', venueId: 'venue-id' }];
+
+      await updateAdminGigCandidateGigDraft({
+        gigCandidateId: 'gigCandidate-id',
+        expectedVersion: 4,
+        localityId: 'locality-id',
+        gigDraft: { communityIds: ['community-id'], venueIds: ['venue-id'] },
+        poster: {
+          file:
+            format === 'multipart'
+              ? new File(['image'], 'poster.png', { type: 'image/png' })
+              : null,
+          url: '',
+        },
+        venueSuggestionReplacements: replacements,
+        removedVenueSuggestionNames: ['Old Hall'],
+      });
+
+      const body: unknown = mockApiRequest.mock.calls[0]?.[2];
+      if (format === 'multipart') {
+        if (!(body instanceof FormData)) throw new Error('Expected a multipart request');
+        expect(body.get('venueSuggestionReplacements')).toBe(JSON.stringify(replacements));
+        expect(body.get('removedVenueSuggestionNames')).toBe('["Old Hall"]');
+        expect(body.get('expectedVersion')).toBe('4');
+      } else {
+        expect(body).toMatchObject({
+          expectedVersion: 4,
+          venueSuggestionReplacements: replacements,
+          removedVenueSuggestionNames: ['Old Hall'],
+        });
+      }
+    },
+  );
+
   beforeEach(() => {
     mockApiRequest.mockReset();
   });

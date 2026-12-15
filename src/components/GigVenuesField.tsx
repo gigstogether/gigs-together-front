@@ -30,6 +30,7 @@ interface GigVenuesFieldProps {
   onAdd: () => void;
   onRemove: (index: number) => void;
   renderInput: (params: GigVenueInputParams) => ReactNode;
+  children?: ReactNode;
 }
 
 export default function GigVenuesField(props: GigVenuesFieldProps) {
@@ -43,6 +44,7 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
     onAdd,
     onRemove,
     renderInput,
+    children,
   } = props;
 
   const selectedVenueIds = new Set(
@@ -99,6 +101,7 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
             </div>
           );
         })}
+        {children}
         {canAdd ? (
           <Button
             type="button"

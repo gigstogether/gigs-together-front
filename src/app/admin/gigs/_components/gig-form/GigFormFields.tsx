@@ -283,6 +283,7 @@ export default function GigFormFields(props: GigFormFieldsProps) {
               name={field.name}
               value={field.value}
               options={venueOptions}
+              locality={localities.find((locality) => locality.id === localityId)}
               placeholder={
                 localityId.length === 0
                   ? 'Select a city or area first'

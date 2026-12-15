@@ -2,7 +2,7 @@
 
 import { useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type { FocusEventHandler, KeyboardEvent, Ref } from 'react';
-import { Check, ChevronDown, ChevronUp } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,7 +27,17 @@ interface CustomComboboxItem {
   label: string;
 }
 
-type ComboboxItem = ExistingComboboxItem | CustomComboboxItem;
+interface EditableComboboxAction {
+  label: string;
+  onSelect: () => void;
+}
+
+interface ActionComboboxItem {
+  kind: 'action';
+  action: EditableComboboxAction;
+}
+
+type ComboboxItem = ExistingComboboxItem | CustomComboboxItem | ActionComboboxItem;
 
 interface EditableComboboxProps {
   id: string;
@@ -47,6 +57,8 @@ interface EditableComboboxProps {
   onValueChange: (value: string) => void;
   onOptionSelect: (option: EditableComboboxOption) => void;
   getCustomValueLabel?: (value: string) => string;
+  action?: EditableComboboxAction;
+  inputClassName?: string;
 }
 
 export default function EditableCombobox(props: EditableComboboxProps) {
@@ -68,6 +80,8 @@ export default function EditableCombobox(props: EditableComboboxProps) {
     onValueChange,
     onOptionSelect,
     getCustomValueLabel,
+    action,
+    inputClassName,
   } = props;
 
   const [isOpen, setIsOpen] = useState(false);
@@ -103,6 +117,7 @@ export default function EditableCombobox(props: EditableComboboxProps) {
   ) {
     items.push({ kind: 'custom', text: trimmedValue, label: getCustomValueLabel(trimmedValue) });
   }
+  if (action !== undefined) items.push({ kind: 'action', action });
   const isExpanded = isOpen && !isDisabled && (items.length > 0 || emptyText !== undefined);
   if (isDisabled && isOpen) {
     setIsOpen(false);
@@ -124,10 +139,12 @@ export default function EditableCombobox(props: EditableComboboxProps) {
   }
 
   function selectItem(item: ComboboxItem): void {
-    if (item.kind === 'existing') onOptionSelect(item.option);
-    else onValueChange(item.text);
     close();
+    // Callers may remove the input or open a dialog, so restore focus before notifying them.
     inputElementRef.current?.focus();
+    if (item.kind === 'existing') onOptionSelect(item.option);
+    else if (item.kind === 'action') item.action.onSelect();
+    else onValueChange(item.text);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
@@ -177,7 +194,7 @@ export default function EditableCombobox(props: EditableComboboxProps) {
         aria-activedescendant={activeOptionId}
         aria-labelledby={ariaLabelledBy}
         aria-invalid={isInvalid}
-        className="h-9 pr-9"
+        className={cn('h-9 pr-9', inputClassName)}
         onClick={open}
         onChange={(event) => {
           onValueChange(event.target.value);
@@ -219,8 +236,15 @@ export default function EditableCombobox(props: EditableComboboxProps) {
           >
             {items.map((item, index) => {
               const isSelected = item.kind === 'existing' && selectedValue === item.option.value;
-              const label = item.kind === 'existing' ? item.option.label : item.label;
-              const itemKey = item.kind === 'existing' ? `existing:${item.option.value}` : 'custom';
+              const label =
+                item.kind === 'existing'
+                  ? item.option.label
+                  : item.kind === 'action'
+                    ? item.action.label
+                    : item.label;
+              const itemKey =
+                item.kind === 'existing' ? `existing:${item.option.value}` : item.kind;
+              const ItemIcon = item.kind === 'action' ? Plus : Check;
 
               return (
                 <li
@@ -240,8 +264,11 @@ export default function EditableCombobox(props: EditableComboboxProps) {
                       activeIndex === index && 'bg-accent text-accent-foreground',
                     )}
                   >
-                    <Check
-                      className={cn('size-3.5 shrink-0', isSelected ? 'opacity-100' : 'opacity-0')}
+                    <ItemIcon
+                      className={cn(
+                        'size-3.5 shrink-0',
+                        isSelected || item.kind === 'action' ? 'opacity-100' : 'opacity-0',
+                      )}
                       aria-hidden
                     />
                     <span>{label}</span>

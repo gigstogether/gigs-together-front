@@ -105,6 +105,7 @@ export default function AdminGigCandidateCard(props: AdminGigCandidateCardProps)
                   <>
                     {hasSelectedVenues ? ', ' : null}
                     <AdminGigCandidateVenueSuggestions
+                      mode="view"
                       suggestedVenueNames={gigCandidate.suggestedVenueNames}
                       locality={gigCandidate.locality}
                     />

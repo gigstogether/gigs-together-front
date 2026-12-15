@@ -3,6 +3,24 @@ import { render, screen } from '@testing-library/react';
 import { VenueMapLinks } from '@/components/VenueMapLinks';
 
 describe('VenueMapLinks', () => {
+  it('should retain an accessible map link without duplicating the name when rendered as an icon', () => {
+    render(
+      <VenueMapLinks
+        venues={[{ name: 'Sala Nueva' }]}
+        locale="en"
+        isIconOnly
+      />,
+    );
+
+    const link = screen.getByRole('link', { name: 'Open Sala Nueva in Google Maps' });
+    expect(link).toHaveAttribute('title', 'Google Maps');
+    expect(link).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/search/?api=1&query=Sala%20Nueva',
+    );
+    expect(screen.queryByText('Sala Nueva')).not.toBeInTheDocument();
+  });
+
   it('should search by name when a venue has no catalog ID or locality', () => {
     render(
       <VenueMapLinks
