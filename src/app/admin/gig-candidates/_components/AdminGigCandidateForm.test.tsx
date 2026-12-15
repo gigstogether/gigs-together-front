@@ -210,6 +210,11 @@ describe('AdminGigCandidateForm', () => {
       screen.getByRole('combobox', { name: 'Replace suggested venue Other Hall' }),
     ).toHaveValue('Other Hall');
     expect(screen.getByRole('combobox', { name: 'Venue:' })).not.toHaveClass('border-green-500');
+    expect(screen.getByRole('button', { name: 'Remove venue 1' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Restore suggested venue 2' })).toHaveAttribute(
+      'title',
+      'Restore suggested venue',
+    );
     expect(screen.getByRole('combobox', { name: 'Venue 2' })).toHaveClass(
       'border-green-500',
       'text-green-700',
@@ -368,7 +373,7 @@ describe('AdminGigCandidateForm', () => {
       renderForm(gigCandidate);
       await chooseSuggestedVenue('New Hall', 'Sala Apolo', isKeyboard);
 
-      fireEvent.click(screen.getByRole('button', { name: 'Remove venue 1' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Restore suggested venue 1' }));
 
       expect(
         screen.getByRole('combobox', { name: 'Replace suggested venue New Hall' }),
@@ -406,7 +411,7 @@ describe('AdminGigCandidateForm', () => {
     renderForm(gigCandidate);
     await chooseSuggestedVenue('New Hall', 'Sala Apolo');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove venue 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Restore suggested venue 1' }));
     await selectOption(/^Venue:$/, 'Sala Apolo');
 
     expect(
@@ -418,6 +423,10 @@ describe('AdminGigCandidateForm', () => {
     expect(request?.gigDraft.venueIds).toEqual([SALA_APOLO_VENUE_ID]);
     expect(request).not.toHaveProperty('venueSuggestionReplacements');
     expect(screen.getByRole('combobox', { name: 'Venue:' })).not.toHaveClass('border-green-500');
+    expect(screen.getByRole('button', { name: 'Remove venue 1' })).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Restore suggested venue 1' }),
+    ).not.toBeInTheDocument();
   });
 
   it('should replace the originating suggestion when a new Venue is created from its row', async () => {

@@ -239,6 +239,10 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
       !venueSuggestionReplacements.some((replacement) => replacement.suggestedVenueName === name),
   );
 
+  function isVenueSuggestionReplacement(venueId: string): boolean {
+    return venueSuggestionReplacements.some((replacement) => replacement.venueId === venueId);
+  }
+
   function setVenueIds(venueIds: string[], options: SetValueConfig = { shouldDirty: true }): void {
     // Discard removed replacements so re-adding a Venue cannot silently process its old suggestions.
     setVenueSuggestionReplacements((replacements) =>
@@ -644,11 +648,12 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                     options={venueOptions}
                     locality={selectedLocality}
                     getInputClassName={(venueId) =>
-                      venueSuggestionReplacements.some(
-                        (replacement) => replacement.venueId === venueId,
-                      )
+                      isVenueSuggestionReplacement(venueId)
                         ? 'border-green-500 text-green-700 hover:text-green-700 focus-visible:ring-green-500 dark:border-green-400 dark:text-green-300 dark:hover:text-green-300'
                         : undefined
+                    }
+                    getRemovalAction={(venueId) =>
+                      isVenueSuggestionReplacement(venueId) ? 'restore' : 'remove'
                     }
                     action={{
                       getLabel: (search) =>

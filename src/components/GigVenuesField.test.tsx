@@ -84,10 +84,31 @@ describe('GigVenuesField', () => {
   });
 
   it('should disable row actions when the field is disabled', () => {
-    renderField({ isDisabled: true, canAdd: true });
+    renderField({
+      isDisabled: true,
+      canAdd: true,
+      rows: [
+        { key: 'restorable', venueId: 'venue-1', canRemove: true, removalAction: 'restore' },
+        { key: 'ordinary', venueId: 'venue-2', canRemove: true },
+      ],
+    });
 
     expect(screen.getByRole('button', { name: 'Add another venue' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Remove venue 1' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Restore suggested venue 1' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Remove venue 2' })).toBeDisabled();
+  });
+
+  it('should notify the owner when a restorable row is returned to its suggestion', () => {
+    const { onRemove } = renderField({
+      rows: [{ key: 'restorable', venueId: 'venue-1', canRemove: true, removalAction: 'restore' }],
+    });
+    const button = screen.getByRole('button', { name: 'Restore suggested venue 1' });
+
+    fireEvent.click(button);
+
+    expect(button).toHaveAttribute('title', 'Restore suggested venue');
+    expect(screen.queryByRole('button', { name: 'Remove venue 1' })).not.toBeInTheDocument();
+    expect(onRemove).toHaveBeenCalledExactlyOnceWith(0);
   });
 
   it('should hide removal when the owner keeps an empty initial row', () => {

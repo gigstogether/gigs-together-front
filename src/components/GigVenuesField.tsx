@@ -1,15 +1,18 @@
 import type { ReactNode } from 'react';
-import { Plus, X } from 'lucide-react';
+import { Plus, Undo2, X } from 'lucide-react';
 
 import type { SearchableSelectOption } from '@/components/SearchableSelect';
 import RequiredIndicator from '@/components/RequiredIndicator';
 import { Button } from '@/components/ui/button';
 import { FieldError, FieldLabel } from '@/components/ui/field';
 
+export type GigVenueRemovalAction = 'remove' | 'restore';
+
 export interface GigVenueFieldRow {
   key: string;
   venueId?: string;
   canRemove: boolean;
+  removalAction?: GigVenueRemovalAction;
   errorMessage?: string;
 }
 
@@ -64,6 +67,8 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
         {rows.map((row, index) => {
           const inputId = index === 0 ? id : `${id}-${index + 1}`;
           const labelId = `${inputId}-label`;
+          const isRestoring = row.removalAction === 'restore';
+          const RemovalIcon = isRestoring ? Undo2 : X;
           const availableOptions = options.filter(
             (option) => option.value === row.venueId || !selectedVenueIds.has(option.value),
           );
@@ -86,11 +91,16 @@ export default function GigVenuesField(props: GigVenuesFieldProps) {
                     variant="ghost"
                     size="icon"
                     className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"
-                    aria-label={`Remove venue ${index + 1}`}
+                    aria-label={
+                      isRestoring
+                        ? `Restore suggested venue ${index + 1}`
+                        : `Remove venue ${index + 1}`
+                    }
+                    title={isRestoring ? 'Restore suggested venue' : 'Remove venue'}
                     disabled={isDisabled}
                     onClick={() => onRemove(index)}
                   >
-                    <X
+                    <RemovalIcon
                       className="size-4"
                       aria-hidden
                     />
