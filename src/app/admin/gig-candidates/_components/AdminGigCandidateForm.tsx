@@ -643,6 +643,13 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                     value={field.value}
                     options={venueOptions}
                     locality={selectedLocality}
+                    getInputClassName={(venueId) =>
+                      venueSuggestionReplacements.some(
+                        (replacement) => replacement.venueId === venueId,
+                      )
+                        ? 'border-green-500 text-green-700 hover:text-green-700 focus-visible:ring-green-500 dark:border-green-400 dark:text-green-300 dark:hover:text-green-300'
+                        : undefined
+                    }
                     action={{
                       getLabel: (search) =>
                         search.trim().length > 0 ? `New venue "${search.trim()}"` : 'New venue',

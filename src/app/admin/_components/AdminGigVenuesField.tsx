@@ -23,6 +23,7 @@ interface AdminGigVenuesFieldProps {
   triggerRef?: Ref<HTMLButtonElement>;
   onBlur?: FocusEventHandler<HTMLButtonElement>;
   onValueChange: (value: string[]) => void;
+  getInputClassName?: (venueId: string) => string | undefined;
   children?: ReactNode;
 }
 
@@ -41,6 +42,7 @@ export default function AdminGigVenuesField(props: AdminGigVenuesFieldProps) {
     triggerRef,
     onBlur,
     onValueChange,
+    getInputClassName,
     children,
   } = props;
 
@@ -111,6 +113,7 @@ export default function AdminGigVenuesField(props: AdminGigVenuesFieldProps) {
               id={input.id}
               name={name}
               value={venueIds[input.index]}
+              className={getInputClassName?.(venueIds[input.index])}
               isOpen={openVenueIndex === input.index}
               onOpenChange={(isNextOpen) => {
                 if (isNextOpen) setOpenVenueIndex(input.index);

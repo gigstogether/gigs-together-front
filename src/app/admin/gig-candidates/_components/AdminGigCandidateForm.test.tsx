@@ -185,6 +185,7 @@ describe('AdminGigCandidateForm', () => {
 
   it('should save replacements and removals while preserving unmatched suggestions', async () => {
     const gigCandidate = createReviewingGigCandidate();
+    gigCandidate.gigDraft.venueIds = [RAZZMATAZZ_VENUE_ID];
     gigCandidate.suggestedVenueNames = ['New Hall', 'Other Hall', 'Old Hall'];
     updateGigCandidateGigDraftMock.mockResolvedValueOnce({
       ...gigCandidate,
@@ -208,13 +209,23 @@ describe('AdminGigCandidateForm', () => {
     expect(
       screen.getByRole('combobox', { name: 'Replace suggested venue Other Hall' }),
     ).toHaveValue('Other Hall');
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).not.toHaveClass('border-green-500');
+    expect(screen.getByRole('combobox', { name: 'Venue 2' })).toHaveClass(
+      'border-green-500',
+      'text-green-700',
+    );
+    expect(
+      screen.getByRole('combobox', { name: 'Replace suggested venue Other Hall' }),
+    ).toHaveClass('border-amber-500');
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveFocus());
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() =>
       expect(updateGigCandidateGigDraftMock).toHaveBeenCalledWith(
         expect.objectContaining({
           expectedVersion: 4,
-          gigDraft: expect.objectContaining({ venueIds: [SALA_APOLO_VENUE_ID] }),
+          gigDraft: expect.objectContaining({
+            venueIds: [RAZZMATAZZ_VENUE_ID, SALA_APOLO_VENUE_ID],
+          }),
           venueSuggestionReplacements: [
             { suggestedVenueName: 'New Hall', venueId: SALA_APOLO_VENUE_ID },
           ],
@@ -406,6 +417,7 @@ describe('AdminGigCandidateForm', () => {
     const request = updateGigCandidateGigDraftMock.mock.calls[0]?.[0];
     expect(request?.gigDraft.venueIds).toEqual([SALA_APOLO_VENUE_ID]);
     expect(request).not.toHaveProperty('venueSuggestionReplacements');
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).not.toHaveClass('border-green-500');
   });
 
   it('should replace the originating suggestion when a new Venue is created from its row', async () => {
