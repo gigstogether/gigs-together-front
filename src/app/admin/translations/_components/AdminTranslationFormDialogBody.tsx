@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import AdminTranslationNamespaceCombobox from '@/app/admin/translations/_components/AdminTranslationNamespaceCombobox';
+import EditableCombobox from '@/components/EditableCombobox';
 import type { AdminTranslationFormValues } from '@/app/admin/translations/_lib/admin-translation-form.types';
 import { Select } from '@/components/Select';
 import { Button } from '@/components/ui/button';
@@ -92,12 +92,23 @@ export default function AdminTranslationFormDialogBody(props: AdminTranslationFo
               Namespace
             </FieldLabel>
             {isCreateMode ? (
-              <AdminTranslationNamespaceCombobox
+              <EditableCombobox
                 id="translation-form-namespace"
                 value={formValues.namespace}
-                namespaces={namespaces}
+                selectedValue={formValues.namespace}
+                options={namespaces.map((namespace) => ({ value: namespace, label: namespace }))}
+                ariaLabelledBy="translation-form-namespace-label"
+                suggestionsLabel="Namespace suggestions"
+                placeholder="about"
+                emptyText="Type a new namespace."
                 isDisabled={isSaving}
-                onChange={(namespace) => setFormValues((current) => ({ ...current, namespace }))}
+                getCustomValueLabel={(value) => `Use "${value}"`}
+                onValueChange={(namespace) =>
+                  setFormValues((current) => ({ ...current, namespace }))
+                }
+                onOptionSelect={(option) =>
+                  setFormValues((current) => ({ ...current, namespace: option.value }))
+                }
               />
             ) : (
               <Input
