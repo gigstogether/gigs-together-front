@@ -229,9 +229,6 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
     coverageLocalityIds,
   });
   const selectedLocality = localities.find((locality) => locality.id === localityId);
-  const visibleVenueSuggestions = gigCandidate?.suggestedVenueNames?.filter(
-    (name) => !removedVenueSuggestionNames.includes(name),
-  );
 
   function isVenueSuggestionReplacement(venueId: string): boolean {
     return venueSuggestionReplacements.some((replacement) => replacement.venueId === venueId);
@@ -296,7 +293,10 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
 
   function removeVenueSuggestion(name: string): void {
     setRemovedVenueSuggestionNames((names) => (names.includes(name) ? names : [...names, name]));
-    form.setFocus('venueIds');
+  }
+
+  function undoVenueSuggestionRemoval(name: string): void {
+    setRemovedVenueSuggestionNames((names) => names.filter((item) => item !== name));
   }
 
   function handleCreateCommunitiesChange(nextIds: string[]): void {
@@ -701,17 +701,19 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                   >
                     <AdminGigCandidateVenueSuggestions
                       mode="edit"
-                      suggestedVenueNames={visibleVenueSuggestions}
+                      suggestedVenueNames={gigCandidate?.suggestedVenueNames}
                       locality={selectedLocality}
                       venueOptions={venueOptions}
                       selectedVenueIds={selectedVenueIds}
                       replacements={venueSuggestionReplacements}
+                      removedVenueSuggestionNames={removedVenueSuggestionNames}
                       isDisabled={saveMutation.isPending || isLookingUp}
                       isSelectionDisabled={localityId.length === 0 || venuesQuery.isPending}
                       isInvalid={fieldState.invalid || venuesQuery.isError}
                       canCreate={canCreateVenue}
                       onVenueSelect={replaceVenueSuggestion}
                       onVenueRemove={removeVenueSuggestion}
+                      onVenueRemovalUndo={undoVenueSuggestionRemoval}
                       onVenueRestore={restoreVenueSuggestion}
                       onVenueCreate={(suggestedVenueName, name) => {
                         quickVenueCreation.open(name, (venue) =>

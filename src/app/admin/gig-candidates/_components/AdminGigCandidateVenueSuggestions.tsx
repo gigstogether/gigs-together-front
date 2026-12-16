@@ -26,6 +26,7 @@ interface AdminGigCandidateVenueSuggestionsEditProps
   venueOptions: EditableComboboxOption[];
   selectedVenueIds: string[];
   replacements: AdminVenueSuggestionReplacement[];
+  removedVenueSuggestionNames: string[];
   isDisabled: boolean;
   isSelectionDisabled: boolean;
   isInvalid: boolean;
@@ -33,6 +34,7 @@ interface AdminGigCandidateVenueSuggestionsEditProps
   onVenueSelect: (suggestedVenueName: string, venueId: string) => void;
   onVenueCreate: (suggestedVenueName: string, name: string) => void;
   onVenueRemove: (suggestedVenueName: string) => void;
+  onVenueRemovalUndo: (suggestedVenueName: string) => void;
   onVenueRestore: (suggestedVenueName: string) => void;
 }
 
@@ -90,6 +92,7 @@ export default function AdminGigCandidateVenueSuggestions(
       >
         {suggestedVenueNames.map((name, index) => {
           const id = `gig-candidate-venue-suggestion-${index}`;
+          const isRemoved = props.removedVenueSuggestionNames.includes(name);
           const searchText = searchTexts.get(name) ?? name;
           const creationName = searchText.trim() || name;
           const replacement = props.replacements.find((item) => item.suggestedVenueName === name);
@@ -102,7 +105,7 @@ export default function AdminGigCandidateVenueSuggestions(
             replacement === undefined
               ? name
               : props.venueOptions.find((option) => option.value === replacement.venueId)?.label;
-          const ActionIcon = replacement === undefined ? X : Undo2;
+          const ActionIcon = isRemoved || replacement !== undefined ? Undo2 : X;
 
           function selectVenue(venueId: string): void {
             resetSearchText(name);
@@ -136,8 +139,12 @@ export default function AdminGigCandidateVenueSuggestions(
                   suggestionsLabel={`Venue matches for ${name}`}
                   emptyText="No venues found."
                   ariaLabelledBy={`${id}-label`}
-                  isDisabled={props.isDisabled || props.isSelectionDisabled}
-                  inputClassName="border-amber-500 text-amber-700 focus-visible:ring-amber-500 dark:border-amber-400 dark:text-amber-300"
+                  isDisabled={isRemoved || props.isDisabled || props.isSelectionDisabled}
+                  inputClassName={
+                    isRemoved
+                      ? 'bg-muted text-muted-foreground line-through'
+                      : 'border-amber-500 text-amber-700 focus-visible:ring-amber-500 dark:border-amber-400 dark:text-amber-300'
+                  }
                   onValueChange={(value) => {
                     setSearchTexts((current) => new Map(current).set(name, value));
                   }}
@@ -191,9 +198,11 @@ export default function AdminGigCandidateVenueSuggestions(
                   locale={DEFAULT_LOCALE_ISO}
                   isIconOnly
                   className={
-                    replacement === undefined
-                      ? 'shrink-0 text-amber-700 dark:text-amber-300'
-                      : 'shrink-0 text-green-700 dark:text-green-300'
+                    isRemoved
+                      ? 'shrink-0 text-muted-foreground'
+                      : replacement === undefined
+                        ? 'shrink-0 text-amber-700 dark:text-amber-300'
+                        : 'shrink-0 text-green-700 dark:text-green-300'
                   }
                   linkClassName="text-inherit"
                 />
@@ -204,16 +213,26 @@ export default function AdminGigCandidateVenueSuggestions(
                 size="icon"
                 className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"
                 aria-label={
-                  replacement === undefined
-                    ? `Remove suggested venue ${name}`
-                    : `Restore suggested venue ${name}`
+                  isRemoved
+                    ? `Restore removed venue ${name}`
+                    : replacement === undefined
+                      ? `Remove suggested venue ${name}`
+                      : `Restore suggested venue ${name}`
                 }
                 title={
-                  replacement === undefined ? 'Remove suggested venue' : 'Restore suggested venue'
+                  isRemoved
+                    ? 'Restore removed venue'
+                    : replacement === undefined
+                      ? 'Remove suggested venue'
+                      : 'Restore suggested venue'
                 }
                 disabled={props.isDisabled}
                 onClick={() => {
-                  if (replacement === undefined) props.onVenueRemove(name);
+                  resetSearchText(name);
+                  if (isRemoved) {
+                    pendingFocus.current = { name, kind: 'suggested' };
+                    props.onVenueRemovalUndo(name);
+                  } else if (replacement === undefined) props.onVenueRemove(name);
                   else {
                     pendingFocus.current = { name, kind: 'suggested' };
                     props.onVenueRestore(name);

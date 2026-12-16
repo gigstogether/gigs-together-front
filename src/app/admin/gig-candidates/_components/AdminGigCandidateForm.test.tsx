@@ -324,20 +324,60 @@ describe('AdminGigCandidateForm', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Remove suggested venue New Hall' }));
 
       expect(
-        screen.queryByRole('combobox', { name: 'Replace suggested venue New Hall' }),
-      ).not.toBeInTheDocument();
+        screen.getByRole('combobox', { name: 'Replace suggested venue New Hall' }),
+      ).toBeDisabled();
+      expect(input).toHaveValue('New Hall');
+      expect(input).toHaveClass('text-muted-foreground', 'line-through');
+      expect(screen.getByRole('button', { name: 'Restore removed venue New Hall' })).toBeEnabled();
       if (names.includes('Other Hall')) {
         expect(
           screen.getByRole('combobox', { name: 'Replace suggested venue Other Hall' }),
         ).toHaveValue('Other Hall');
-      } else {
-        expect(screen.queryByRole('group', { name: 'Suggested venues' })).not.toBeInTheDocument();
       }
       expect(updateGigCandidateGigDraftMock).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
       await waitFor(() => expect(updateGigCandidateGigDraftMock).toHaveBeenCalled());
       const request = updateGigCandidateGigDraftMock.mock.calls[0]?.[0];
       expect(request?.removedVenueSuggestionNames).toEqual(['New Hall']);
+      expect(request).not.toHaveProperty('venueSuggestionReplacements');
+    },
+  );
+
+  it.each([{ otherNames: [] }, { otherNames: ['Other Hall'] }])(
+    'should undo a suggestion removal without undoing other removals for $otherNames',
+    async ({ otherNames }) => {
+      const gigCandidate = createReviewingGigCandidate();
+      gigCandidate.suggestedVenueNames = ['New Hall', ...otherNames];
+      updateGigCandidateGigDraftMock.mockResolvedValueOnce({ ...gigCandidate, version: 5 });
+      renderForm(gigCandidate);
+      const input = screen.getByRole('combobox', { name: 'Replace suggested venue New Hall' });
+      await waitFor(() => expect(input).toBeEnabled());
+      fireEvent.change(input, { target: { value: 'Edited search' } });
+      for (const name of gigCandidate.suggestedVenueNames) {
+        fireEvent.click(screen.getByRole('button', { name: `Remove suggested venue ${name}` }));
+      }
+
+      fireEvent.click(screen.getByRole('button', { name: 'Restore removed venue New Hall' }));
+
+      expect(input).toBeEnabled();
+      expect(input).toHaveValue('New Hall');
+      expect(input).toHaveClass('border-amber-500');
+      expect(input).not.toHaveClass('line-through');
+      await waitFor(() => expect(input).toHaveFocus());
+      for (const name of otherNames) {
+        expect(
+          screen.getByRole('combobox', { name: `Replace suggested venue ${name}` }),
+        ).toBeDisabled();
+      }
+      expect(updateGigCandidateGigDraftMock).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+      await waitFor(() => expect(updateGigCandidateGigDraftMock).toHaveBeenCalled());
+      const request = updateGigCandidateGigDraftMock.mock.calls[0]?.[0];
+      if (otherNames.length > 0) {
+        expect(request?.removedVenueSuggestionNames).toEqual(otherNames);
+      } else {
+        expect(request).not.toHaveProperty('removedVenueSuggestionNames');
+      }
       expect(request).not.toHaveProperty('venueSuggestionReplacements');
     },
   );
