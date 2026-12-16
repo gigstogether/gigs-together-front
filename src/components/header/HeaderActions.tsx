@@ -11,7 +11,8 @@ import { SUGGEST_ROUTE } from '@/lib/suggest-paths';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { clientEnv } from '@/env/client-env';
 import { useTelegramAuth } from '@/hooks/use-telegram-auth';
-import CommunityPopover from '@/components/header/CommunityPopover';
+import CommunityLink from '@/components/header/CommunityLink';
+import type { FeedPath } from '@/lib/feed/feed.routes';
 
 function HeaderMenuDivider() {
   return (
@@ -28,13 +29,14 @@ const headerMenuNavItemClass =
 export interface HeaderActionsProps {
   communityName?: string;
   communityDescription?: string;
+  communityFeedHref?: FeedPath;
 }
 
 const adminHref: Route = '/admin';
 const aboutHref: Route = '/about';
 
 export default function HeaderActions(props: HeaderActionsProps) {
-  const { communityName, communityDescription } = props;
+  const { communityName, communityDescription, communityFeedHref } = props;
 
   const telegramUrl = clientEnv.telegramUrl;
   const githubUrl = clientEnv.githubUrl;
@@ -69,9 +71,10 @@ export default function HeaderActions(props: HeaderActionsProps) {
   return (
     <div className="min-w-0 justify-self-end flex items-center space-x-4">
       <div className="hidden sm:block">
-        <CommunityPopover
+        <CommunityLink
           communityName={communityName}
           description={communityDescription}
+          feedHref={communityFeedHref}
         />
       </div>
 
@@ -180,10 +183,12 @@ export default function HeaderActions(props: HeaderActionsProps) {
               <HeaderAuthActions />
               {showDividerAfterAuthMobile ? <HeaderMenuDivider /> : null}
 
-              <CommunityPopover
+              <CommunityLink
                 communityName={communityName}
                 description={communityDescription}
-                cn="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-muted"
+                feedHref={communityFeedHref}
+                className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-muted"
+                onClick={() => setMobileMenuOpen(false)}
               />
 
               {!!telegramUrl && (

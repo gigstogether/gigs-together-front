@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Header from '@/components/header/Header';
 import { Button } from '@/components/ui/button';
 import { clientEnv } from '@/env/client-env';
-import { DEFAULT_FEED_ROUTE } from '@/lib/feed/feed.routes';
+import { DEFAULT_FEED_PATH } from '@/lib/feed/feed.routes';
 import { SUGGEST_ROUTE } from '@/lib/suggest-paths';
 
 export default function HomePage() {
@@ -15,7 +15,8 @@ export default function HomePage() {
     <>
       <Header
         communityName="Barcelona"
-        communityDescription="Find concert buddies in the Barcelona community."
+        communityDescription="Browse upcoming gigs for the Barcelona community."
+        communityFeedHref={DEFAULT_FEED_PATH}
       />
       <main className="min-h-[calc(100dvh-var(--header-h))] px-6 pb-12 pt-6 text-center sm:pt-8">
         <div className="mx-auto max-w-4xl">
@@ -33,7 +34,7 @@ export default function HomePage() {
               asChild
               className="min-h-11 px-5"
             >
-              <Link href={DEFAULT_FEED_ROUTE}>
+              <Link href={DEFAULT_FEED_PATH}>
                 Browse all gigs
                 <ArrowRight aria-hidden="true" />
               </Link>

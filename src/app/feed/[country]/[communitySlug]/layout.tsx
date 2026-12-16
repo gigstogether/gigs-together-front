@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import Header from '@/components/header/Header';
 import { HeaderConfigProvider } from '@/app/feed/_providers/HeaderConfigProvider';
 import HeaderCalendar from '@/app/feed/_components/HeaderCalendar';
-import { normalizeSegment } from '@/lib/feed/feed.routes';
+import { buildFeedPath, normalizeSegment } from '@/lib/feed/feed.routes';
 import { handleMissingFeedCommunity } from '@/app/feed/_lib/community-feed-navigation.server';
 import { getCommunityByRoute } from '@/lib/community/community.server';
 import { getTranslations } from '@/lib/i18n/translations.server';
@@ -42,12 +42,17 @@ export default async function FeedLayout(props: FeedLayoutProps) {
     namespace: resolved.nameTranslationNamespace,
     key: resolved.community.nameTranslationKey,
   });
+  const communityFeedHref = buildFeedPath({
+    countryIso: resolved.community.countryIso,
+    communitySlug: resolved.community.slug,
+  });
 
   return (
     <HeaderConfigProvider>
       <Header
         communityName={communityName}
         communityDescription={`This feed is curated for the ${communityName} community.`}
+        communityFeedHref={communityFeedHref}
       >
         <HeaderCalendar
           countryIso={normalizedCountryIso}

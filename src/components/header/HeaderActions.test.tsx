@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import HeaderActions from '@/components/header/HeaderActions';
 
@@ -57,24 +57,41 @@ describe('HeaderActions', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Menu' })[0]!);
   }
 
-  it('should show the page description when one is provided for the community', () => {
+  it('should use the page description as the community link title when provided', () => {
     const communityDescription = 'This feed is curated for the Barcelona community.';
     render(
       <HeaderActions
         communityName="Barcelona"
         communityDescription={communityDescription}
+        communityFeedHref="/feed/es/barcelona"
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Community' }));
-
-    expect(screen.getByRole('dialog')).toHaveTextContent(communityDescription);
+    expect(screen.getByRole('link', { name: 'Barcelona' })).toHaveAttribute(
+      'title',
+      communityDescription,
+    );
   });
 
-  it('should show the community name as plain text when no description is provided', () => {
+  it('should show the community name as plain text when no feed link is provided', () => {
     render(<HeaderActions communityName="Barcelona" />);
 
-    expect(screen.getByText('Barcelona').closest('button')).toBeNull();
+    expect(screen.getByText('Barcelona').closest('a')).toBeNull();
+  });
+
+  it('should link to the current community feed when opening the mobile menu', () => {
+    render(
+      <HeaderActions
+        communityName="Madrid"
+        communityFeedHref="/feed/es/madrid"
+      />,
+    );
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Menu' })[1]);
+
+    expect(
+      within(screen.getByRole('dialog')).getByRole('link', { name: 'Madrid' }),
+    ).toHaveAttribute('href', '/feed/es/madrid');
   });
 
   it('should show Admin panel in menu below auth when user is admin', async () => {

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 
 import HomePage from './page';
 
@@ -30,24 +30,23 @@ describe('HomePage', () => {
     clientEnv.telegramUrl = telegramChannelUrl;
   });
 
-  it('should show Barcelona in the header when opening the homepage', () => {
+  it('should link to the Barcelona feed from the community name when opening the homepage', () => {
     render(<HomePage />);
 
     expect(
-      within(screen.getByRole('banner')).getByRole('button', { name: 'Community' }),
-    ).toHaveTextContent('Barcelona');
+      within(screen.getByRole('banner')).getByRole('link', { name: 'Barcelona' }),
+    ).toHaveAttribute('href', '/feed/es/barcelona');
     expect(
       within(screen.getByRole('main')).queryByText(/Barcelona community/i),
     ).not.toBeInTheDocument();
   });
 
-  it('should describe finding concert buddies when opening the homepage community popover', () => {
+  it('should describe the feed destination when showing the homepage community link', () => {
     render(<HomePage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Community' }));
-
-    expect(screen.getByRole('dialog')).toHaveTextContent(
-      'Find concert buddies in the Barcelona community.',
+    expect(screen.getByRole('link', { name: 'Barcelona' })).toHaveAttribute(
+      'title',
+      'Browse upcoming gigs for the Barcelona community.',
     );
   });
 

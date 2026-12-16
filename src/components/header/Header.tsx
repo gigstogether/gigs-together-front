@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { serverEnv } from '@/env/server-env';
 import HeaderActions from '@/components/header/HeaderActions';
+import type { FeedPath } from '@/lib/feed/feed.routes';
 import type { ReactNode } from 'react';
 
 interface HeaderBadge {
@@ -14,6 +15,7 @@ interface HeaderBadge {
 export interface HeaderProps {
   communityName?: string;
   communityDescription?: string;
+  communityFeedHref?: FeedPath;
   children?: ReactNode;
 }
 
@@ -36,7 +38,7 @@ function getHeaderBadge(): HeaderBadge | null {
 }
 
 export default function Header(props: HeaderProps) {
-  const { communityName, communityDescription, children } = props;
+  const { communityName, communityDescription, communityFeedHref, children } = props;
 
   const badge = getHeaderBadge();
 
@@ -76,6 +78,7 @@ export default function Header(props: HeaderProps) {
           <HeaderActions
             communityName={communityName}
             communityDescription={communityDescription}
+            communityFeedHref={communityFeedHref}
           />
         </div>
       </div>
