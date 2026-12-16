@@ -57,6 +57,7 @@ export function I18nProvider(props: I18nProviderProps) {
   return <I18nContext.Provider value={ctx}>{children}</I18nContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- Keep consumer hooks with their provider; Fast Refresh may reset state on edits.
 export function useI18n(): I18nContextValue {
   const ctx = useContext(I18nContext);
   if (!ctx) {
@@ -69,6 +70,7 @@ export function useI18n(): I18nContextValue {
   return ctx;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- Keep consumer hooks with their provider; Fast Refresh may reset state on edits.
 export function useT(): TFunction {
   return useI18n().t;
 }

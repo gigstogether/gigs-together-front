@@ -32,6 +32,7 @@ export function HeaderConfigProvider(props: HeaderConfigProviderProps) {
   return <HeaderConfigContext.Provider value={value}>{children}</HeaderConfigContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- Keep the consumer hook with its provider; Fast Refresh may reset state on edits.
 export function useHeaderConfig(): HeaderConfigContextValue {
   const ctx = useContext(HeaderConfigContext);
   if (!ctx) throw new Error('useHeaderConfig must be used within HeaderConfigProvider');
