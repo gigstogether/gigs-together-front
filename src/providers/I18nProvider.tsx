@@ -69,8 +69,3 @@ export function useI18n(): I18nContextValue {
   }
   return ctx;
 }
-
-// eslint-disable-next-line react-refresh/only-export-components -- Keep consumer hooks with their provider; Fast Refresh may reset state on edits.
-export function useT(): TFunction {
-  return useI18n().t;
-}
