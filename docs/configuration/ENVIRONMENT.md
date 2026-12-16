@@ -25,7 +25,7 @@ case. Numbers must be positive integers; invalid configured values are rejected.
 | `NEXT_PUBLIC_APP_API_BASE_URL`                    | Yes                  | API base URL reachable from server and browser, without `/v1`.                                                             |
 | `NEXT_PUBLIC_APP_BASE_URL`                        | Yes                  | Frontend URL for share links and metadata; matches backend `APP_BASE_URL`. Missing values break share-button rendering.    |
 | `NEXT_PUBLIC_GITHUB_URL`                          | No                   | Unset. GitHub header link.                                                                                                 |
-| `NEXT_PUBLIC_TELEGRAM_URL`                        | No                   | Unset. Telegram header link and gig-card fallback.                                                                         |
+| `NEXT_PUBLIC_TELEGRAM_URL`                        | No                   | Unset. Telegram channel link on the homepage and in the header, and fallback on gig cards.                                 |
 | `NEXT_PUBLIC_AUTH_ENABLED`                        | No                   | `false`. Enable Telegram sign-in.                                                                                          |
 | `NEXT_PUBLIC_TELEGRAM_OIDC_CLIENT_ID`             | When auth is enabled | Positive BotFather Web Login Client ID, matching backend `TELEGRAM_OIDC_CLIENT_ID`.                                        |
 | `NEXT_PUBLIC_TELEGRAM_CLIENT_PROFILE_STORAGE_KEY` | No                   | `gt_tg_client_profile`. Cached display-profile localStorage key.                                                           |
