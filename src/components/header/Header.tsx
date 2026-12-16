@@ -1,8 +1,8 @@
 import 'server-only';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { serverEnv } from '@/env/server-env';
-import { buildFeedHeaderHomeRoute } from '@/lib/feed/feed.routes';
 import HeaderActions from '@/components/header/HeaderActions';
 import type { ReactNode } from 'react';
 
@@ -12,8 +12,6 @@ interface HeaderBadge {
 }
 
 export interface HeaderProps {
-  countryIso?: string;
-  communitySlug?: string;
   communityName?: string;
   communityDescription?: string;
   children?: ReactNode;
@@ -38,10 +36,9 @@ function getHeaderBadge(): HeaderBadge | null {
 }
 
 export default function Header(props: HeaderProps) {
-  const { countryIso, communitySlug, communityName, communityDescription, children } = props;
+  const { communityName, communityDescription, children } = props;
 
   const badge = getHeaderBadge();
-  const homeHref = buildFeedHeaderHomeRoute(countryIso ? { countryIso, communitySlug } : undefined);
 
   return (
     <header
@@ -52,8 +49,8 @@ export default function Header(props: HeaderProps) {
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center w-full h-full">
           <div className="min-w-0 justify-self-start">
             <div className="text-xl font-semibold whitespace-nowrap">
-              <a
-                href={homeHref}
+              <Link
+                href="/"
                 className="inline-flex items-center gap-1.5 cursor-pointer select-none"
                 aria-label="Gigs Together! — home"
                 title="Go to home"
@@ -70,7 +67,7 @@ export default function Header(props: HeaderProps) {
                     className="h-4 w-auto shrink-0 sm:h-[18px]"
                   />
                 ) : null}
-              </a>
+              </Link>
             </div>
           </div>
 

@@ -25,11 +25,7 @@ describe('Header', () => {
 
   it('should render center slot children', () => {
     render(
-      <Header
-        countryIso="es"
-        communitySlug="barcelona"
-        communityName="Barcelona"
-      >
+      <Header communityName="Barcelona">
         <div data-testid="header-center-slot">Center</div>
       </Header>,
     );
@@ -38,22 +34,16 @@ describe('Header', () => {
     expect(screen.getByTestId('header-actions')).toBeInTheDocument();
   });
 
-  it('should link home to feed location when country and community are provided', () => {
-    render(
-      <Header
-        countryIso="es"
-        communitySlug="barcelona"
-        communityName="Barcelona"
-      />,
-    );
+  it('should link the logo to the homepage when a community is displayed', () => {
+    render(<Header communityName="Barcelona" />);
 
     expect(screen.getByRole('link', { name: 'Gigs Together! — home' })).toHaveAttribute(
       'href',
-      '/feed/es/barcelona',
+      '/',
     );
   });
 
-  it('should link home to root when location is omitted', () => {
+  it('should link the logo to the homepage when no community is displayed', () => {
     render(<Header />);
 
     expect(screen.getByRole('link', { name: 'Gigs Together! — home' })).toHaveAttribute(
