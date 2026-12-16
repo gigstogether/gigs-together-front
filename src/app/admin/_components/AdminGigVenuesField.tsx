@@ -4,7 +4,7 @@ import type { FocusEventHandler, ReactNode, Ref } from 'react';
 import { SearchableSelect } from '@/components/SearchableSelect';
 import type { SearchableSelectAction, SearchableSelectOption } from '@/components/SearchableSelect';
 import GigVenuesField from '@/components/GigVenuesField';
-import type { GigVenueFieldRow, GigVenueRemovalAction } from '@/components/GigVenuesField';
+import type { GigVenueFieldRow } from '@/components/GigVenuesField';
 import { VenueMapLinks } from '@/components/VenueMapLinks';
 import type { AdminLocality } from '@/app/admin/locations/_lib/admin-locations-api';
 import { DEFAULT_LOCALE_ISO } from '@/lib/i18n/locale.constants';
@@ -23,8 +23,6 @@ interface AdminGigVenuesFieldProps {
   triggerRef?: Ref<HTMLButtonElement>;
   onBlur?: FocusEventHandler<HTMLButtonElement>;
   onValueChange: (value: string[]) => void;
-  getInputClassName?: (venueId: string) => string | undefined;
-  getRemovalAction?: (venueId: string) => GigVenueRemovalAction;
   children?: ReactNode;
 }
 
@@ -43,8 +41,6 @@ export default function AdminGigVenuesField(props: AdminGigVenuesFieldProps) {
     triggerRef,
     onBlur,
     onValueChange,
-    getInputClassName,
-    getRemovalAction,
     children,
   } = props;
 
@@ -87,7 +83,6 @@ export default function AdminGigVenuesField(props: AdminGigVenuesFieldProps) {
     };
     if (venueId.length > 0) {
       row.venueId = venueId;
-      if (getRemovalAction !== undefined) row.removalAction = getRemovalAction(venueId);
     }
     return row;
   });
@@ -118,7 +113,6 @@ export default function AdminGigVenuesField(props: AdminGigVenuesFieldProps) {
               id={input.id}
               name={name}
               value={venueIds[input.index]}
-              className={getInputClassName?.(venueIds[input.index])}
               isOpen={openVenueIndex === input.index}
               onOpenChange={(isNextOpen) => {
                 if (isNextOpen) setOpenVenueIndex(input.index);

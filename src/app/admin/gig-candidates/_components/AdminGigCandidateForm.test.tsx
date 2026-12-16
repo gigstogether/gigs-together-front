@@ -167,6 +167,44 @@ function selectMadridTimeZone(dialog: HTMLElement): void {
 }
 
 describe('AdminGigCandidateForm', () => {
+  it('should keep a replacement in its original suggestion row and preserve it when ordinary Venues change', async () => {
+    const gigCandidate = createReviewingGigCandidate();
+    gigCandidate.gigDraft.venueIds = [SALA_APOLO_VENUE_ID];
+    gigCandidate.suggestedVenueNames = ['First Hall', 'Last Hall'];
+    updateGigCandidateGigDraftMock.mockResolvedValueOnce({ ...gigCandidate, version: 5 });
+    renderForm(gigCandidate);
+
+    await chooseSuggestedVenue('Last Hall', 'Razzmatazz');
+
+    const inputs = within(screen.getByRole('group', { name: 'Suggested venues' })).getAllByRole(
+      'combobox',
+    );
+    expect(inputs[0]).toHaveValue('First Hall');
+    expect(inputs[1]).toHaveTextContent('Razzmatazz');
+    expect(inputs[1]).toHaveClass('border-green-500');
+    await waitFor(() => expect(inputs[1]).toHaveFocus());
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Sala Apolo');
+    expect(screen.queryByRole('combobox', { name: 'Venue 2' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove venue 1' }));
+    await selectOption(/^Venue:$/, 'Sala Apolo');
+    expect(
+      screen.getByRole('combobox', { name: 'Replace suggested venue Last Hall' }),
+    ).toHaveTextContent('Razzmatazz');
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(updateGigCandidateGigDraftMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          gigDraft: expect.objectContaining({
+            venueIds: [RAZZMATAZZ_VENUE_ID, SALA_APOLO_VENUE_ID],
+          }),
+          venueSuggestionReplacements: [
+            { suggestedVenueName: 'Last Hall', venueId: RAZZMATAZZ_VENUE_ID },
+          ],
+        }),
+      ),
+    );
+  });
+
   async function chooseSuggestedVenue(
     name: string,
     venueName: string,
@@ -182,6 +220,35 @@ describe('AdminGigCandidateForm', () => {
       fireEvent.click(await screen.findByRole('option', { name: venueName }));
     }
   }
+
+  it('should replace the previous target without moving it into ordinary selections when a green row changes', async () => {
+    const gigCandidate = createReviewingGigCandidate();
+    gigCandidate.suggestedVenueNames = ['New Hall'];
+    updateGigCandidateGigDraftMock.mockResolvedValueOnce({ ...gigCandidate, version: 5 });
+    renderForm(gigCandidate);
+    await chooseSuggestedVenue('New Hall', 'Sala Apolo');
+
+    await selectOption(/^Replace suggested venue New Hall$/, 'Razzmatazz');
+
+    const replacement = screen.getByRole('combobox', { name: 'Replace suggested venue New Hall' });
+    expect(replacement).toHaveTextContent('Razzmatazz');
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Select a venue');
+    fireEvent.click(screen.getByRole('combobox', { name: 'Venue:' }));
+    expect(await screen.findByRole('option', { name: 'Sala Apolo' })).toBeVisible();
+    expect(screen.queryByRole('option', { name: 'Razzmatazz' })).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search venues' }), { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(updateGigCandidateGigDraftMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          gigDraft: expect.objectContaining({ venueIds: [RAZZMATAZZ_VENUE_ID] }),
+          venueSuggestionReplacements: [
+            { suggestedVenueName: 'New Hall', venueId: RAZZMATAZZ_VENUE_ID },
+          ],
+        }),
+      ),
+    );
+  });
 
   it('should save replacements and removals while preserving unmatched suggestions', async () => {
     const gigCandidate = createReviewingGigCandidate();
@@ -204,25 +271,28 @@ describe('AdminGigCandidateForm', () => {
     await chooseSuggestedVenue('New Hall', 'Sala Apolo');
 
     expect(
-      screen.queryByRole('combobox', { name: 'Replace suggested venue New Hall' }),
-    ).not.toBeInTheDocument();
+      screen.getByRole('combobox', { name: 'Replace suggested venue New Hall' }),
+    ).toHaveTextContent('Sala Apolo');
     expect(
       screen.getByRole('combobox', { name: 'Replace suggested venue Other Hall' }),
     ).toHaveValue('Other Hall');
     expect(screen.getByRole('combobox', { name: 'Venue:' })).not.toHaveClass('border-green-500');
     expect(screen.getByRole('button', { name: 'Remove venue 1' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Restore suggested venue 2' })).toHaveAttribute(
-      'title',
-      'Restore suggested venue',
-    );
-    expect(screen.getByRole('combobox', { name: 'Venue 2' })).toHaveClass(
+    expect(
+      screen.getByRole('button', { name: 'Restore suggested venue New Hall' }),
+    ).toHaveAttribute('title', 'Restore suggested venue');
+    expect(screen.getByRole('combobox', { name: 'Replace suggested venue New Hall' })).toHaveClass(
       'border-green-500',
       'text-green-700',
     );
     expect(
       screen.getByRole('combobox', { name: 'Replace suggested venue Other Hall' }),
     ).toHaveClass('border-amber-500');
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveFocus());
+    await waitFor(() =>
+      expect(
+        screen.getByRole('combobox', { name: 'Replace suggested venue New Hall' }),
+      ).toHaveFocus(),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() =>
       expect(updateGigCandidateGigDraftMock).toHaveBeenCalledWith(
@@ -298,7 +368,7 @@ describe('AdminGigCandidateForm', () => {
     },
   );
 
-  it('should submit all replacements without pending rows when every suggestion is matched', async () => {
+  it('should retain green suggestion rows and submit all replacements when every suggestion is matched', async () => {
     const gigCandidate = createReviewingGigCandidate();
     gigCandidate.suggestedVenueNames = ['New Hall', 'Other Hall'];
     const savedGigCandidate = { ...gigCandidate, version: 5 };
@@ -313,7 +383,13 @@ describe('AdminGigCandidateForm', () => {
     expect(screen.queryByRole('option', { name: 'Sala Apolo' })).not.toBeInTheDocument();
     await chooseSuggestedVenue('Other Hall', 'Razzmatazz');
 
-    expect(screen.queryByRole('group', { name: 'Suggested venues' })).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Replace suggested venue New Hall' })).toHaveClass(
+      'border-green-500',
+    );
+    expect(
+      screen.getByRole('combobox', { name: 'Replace suggested venue Other Hall' }),
+    ).toHaveClass('border-green-500');
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Select a venue');
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() =>
       expect(updateGigCandidateGigDraftMock).toHaveBeenCalledWith(
@@ -373,11 +449,16 @@ describe('AdminGigCandidateForm', () => {
       renderForm(gigCandidate);
       await chooseSuggestedVenue('New Hall', 'Sala Apolo', isKeyboard);
 
-      fireEvent.click(screen.getByRole('button', { name: 'Restore suggested venue 1' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Restore suggested venue New Hall' }));
 
       expect(
         screen.getByRole('combobox', { name: 'Replace suggested venue New Hall' }),
       ).toHaveValue('New Hall');
+      await waitFor(() =>
+        expect(
+          screen.getByRole('combobox', { name: 'Replace suggested venue New Hall' }),
+        ).toHaveFocus(),
+      );
       fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
       await waitFor(() => expect(updateGigCandidateGigDraftMock).toHaveBeenCalled());
       expect(updateGigCandidateGigDraftMock.mock.calls[0]?.[0]).not.toHaveProperty(
@@ -411,7 +492,7 @@ describe('AdminGigCandidateForm', () => {
     renderForm(gigCandidate);
     await chooseSuggestedVenue('New Hall', 'Sala Apolo');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Restore suggested venue 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Restore suggested venue New Hall' }));
     await selectOption(/^Venue:$/, 'Sala Apolo');
 
     expect(
@@ -425,7 +506,7 @@ describe('AdminGigCandidateForm', () => {
     expect(screen.getByRole('combobox', { name: 'Venue:' })).not.toHaveClass('border-green-500');
     expect(screen.getByRole('button', { name: 'Remove venue 1' })).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: 'Restore suggested venue 1' }),
+      screen.queryByRole('button', { name: 'Restore suggested venue New Hall' }),
     ).not.toBeInTheDocument();
   });
 
@@ -458,8 +539,8 @@ describe('AdminGigCandidateForm', () => {
       expect(screen.queryByRole('dialog', { name: 'New venue' })).not.toBeInTheDocument(),
     );
     expect(
-      screen.queryByRole('combobox', { name: 'Replace suggested venue New Hall' }),
-    ).not.toBeInTheDocument();
+      screen.getByRole('combobox', { name: 'Replace suggested venue New Hall' }),
+    ).toHaveTextContent('Corrected Hall');
     expect(
       screen.getByRole('combobox', { name: 'Replace suggested venue Other Hall' }),
     ).toBeVisible();
@@ -1012,6 +1093,7 @@ describe('AdminGigCandidateForm', () => {
   beforeEach(() => {
     stubResizeObserver();
     vi.clearAllMocks();
+    updateGigCandidateGigDraftMock.mockReset();
     createLocalityMock.mockReset();
     createVenueMock.mockReset();
     fetchLocalitiesMock.mockResolvedValue([

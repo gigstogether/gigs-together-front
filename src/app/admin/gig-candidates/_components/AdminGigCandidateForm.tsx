@@ -229,14 +229,8 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
     coverageLocalityIds,
   });
   const selectedLocality = localities.find((locality) => locality.id === localityId);
-  const activeVenueIds = new Set(venues.filter((venue) => venue.isActive).map((venue) => venue.id));
-  const suggestionVenueOptions = venueOptions.filter(
-    (option) => activeVenueIds.has(option.value) && !selectedVenueIds.includes(option.value),
-  );
-  const pendingVenueSuggestions = gigCandidate?.suggestedVenueNames?.filter(
-    (name) =>
-      !removedVenueSuggestionNames.includes(name) &&
-      !venueSuggestionReplacements.some((replacement) => replacement.suggestedVenueName === name),
+  const visibleVenueSuggestions = gigCandidate?.suggestedVenueNames?.filter(
+    (name) => !removedVenueSuggestionNames.includes(name),
   );
 
   function isVenueSuggestionReplacement(venueId: string): boolean {
@@ -251,18 +245,53 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
     form.setValue('venueIds', venueIds, options);
   }
 
+  function setOrdinaryVenueIds(venueIds: string[]): void {
+    // The lower field edits only ordinary selections; preserve replacement IDs and their positions.
+    const remaining = [...venueIds];
+    const nextVenueIds = form.getValues('venueIds').flatMap((venueId) => {
+      if (isVenueSuggestionReplacement(venueId)) return [venueId];
+      const next = remaining.shift();
+      return next === undefined ? [] : [next];
+    });
+    setVenueIds([...nextVenueIds, ...remaining], {
+      shouldDirty: true,
+      shouldValidate: form.formState.isSubmitted,
+    });
+  }
+
   function replaceVenueSuggestion(suggestedVenueName: string, venueId: string): void {
-    const venueIds = form.getValues('venueIds');
-    if (!venueIds.includes(venueId)) {
-      setVenueIds([...venueIds, venueId], { shouldDirty: true, shouldValidate: true });
+    const previous = venueSuggestionReplacements.find(
+      (item) => item.suggestedVenueName === suggestedVenueName,
+    );
+    let venueIds = form.getValues('venueIds');
+    if (previous !== undefined && previous.venueId !== venueId) {
+      venueIds = venueIds.filter((id) => id !== previous.venueId);
     }
+    setVenueIds(venueIds.includes(venueId) ? venueIds : [...venueIds, venueId], {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
     setVenueSuggestionReplacements((replacements) => [
       ...replacements.filter(
         (replacement) => replacement.suggestedVenueName !== suggestedVenueName,
       ),
       { suggestedVenueName, venueId },
     ]);
-    form.setFocus('venueIds');
+  }
+
+  function restoreVenueSuggestion(name: string): void {
+    const replacement = venueSuggestionReplacements.find(
+      (item) => item.suggestedVenueName === name,
+    );
+    if (replacement === undefined)
+      throw new Error('Only a replaced venue suggestion can be restored.');
+    setVenueIds(
+      form.getValues('venueIds').filter((id) => id !== replacement.venueId),
+      {
+        shouldDirty: true,
+        shouldValidate: true,
+      },
+    );
   }
 
   function removeVenueSuggestion(name: string): void {
@@ -644,17 +673,11 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                     key={localityId}
                     id="gig-candidate-venues"
                     name={field.name}
-                    value={field.value}
-                    options={venueOptions}
+                    value={field.value.filter((venueId) => !isVenueSuggestionReplacement(venueId))}
+                    options={venueOptions.filter(
+                      (option) => !isVenueSuggestionReplacement(option.value),
+                    )}
                     locality={selectedLocality}
-                    getInputClassName={(venueId) =>
-                      isVenueSuggestionReplacement(venueId)
-                        ? 'border-green-500 text-green-700 hover:text-green-700 focus-visible:ring-green-500 dark:border-green-400 dark:text-green-300 dark:hover:text-green-300'
-                        : undefined
-                    }
-                    getRemovalAction={(venueId) =>
-                      isVenueSuggestionReplacement(venueId) ? 'restore' : 'remove'
-                    }
                     action={{
                       getLabel: (search) =>
                         search.trim().length > 0 ? `New venue "${search.trim()}"` : 'New venue',
@@ -674,23 +697,22 @@ export default function AdminGigCandidateForm(props: AdminGigCandidateFormProps)
                     isInvalid={fieldState.invalid || venuesQuery.isError}
                     triggerRef={field.ref}
                     onBlur={field.onBlur}
-                    onValueChange={(venueIds) =>
-                      setVenueIds(venueIds, {
-                        shouldDirty: true,
-                        shouldValidate: form.formState.isSubmitted,
-                      })
-                    }
+                    onValueChange={setOrdinaryVenueIds}
                   >
                     <AdminGigCandidateVenueSuggestions
                       mode="edit"
-                      suggestedVenueNames={pendingVenueSuggestions}
+                      suggestedVenueNames={visibleVenueSuggestions}
                       locality={selectedLocality}
-                      venueOptions={suggestionVenueOptions}
+                      venueOptions={venueOptions}
+                      selectedVenueIds={selectedVenueIds}
+                      replacements={venueSuggestionReplacements}
                       isDisabled={saveMutation.isPending || isLookingUp}
                       isSelectionDisabled={localityId.length === 0 || venuesQuery.isPending}
+                      isInvalid={fieldState.invalid || venuesQuery.isError}
                       canCreate={canCreateVenue}
                       onVenueSelect={replaceVenueSuggestion}
                       onVenueRemove={removeVenueSuggestion}
+                      onVenueRestore={restoreVenueSuggestion}
                       onVenueCreate={(suggestedVenueName, name) => {
                         quickVenueCreation.open(name, (venue) =>
                           replaceVenueSuggestion(suggestedVenueName, venue.id),
