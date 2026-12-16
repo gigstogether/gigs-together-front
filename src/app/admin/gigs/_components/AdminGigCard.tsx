@@ -133,25 +133,28 @@ export default function AdminGigCard(props: AdminGigCardProps) {
               </div>
             )}
 
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-              <p>{formatAdminGigSource(gig.source)}</p>
+            <p className="min-w-0 break-words text-xs text-muted-foreground">
+              {formatAdminGigSource(gig.source)}
 
               {!!gig.moderationPostUrl && (
-                <a
-                  href={gig.moderationPostUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-w-0 items-center gap-1 text-primary underline-offset-4 hover:underline"
-                  title="Moderation post"
-                  aria-label="Moderation post"
-                >
-                  <ExternalLink
-                    className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
-                    aria-hidden
-                  />
-                </a>
+                <>
+                  {'\u00a0'}
+                  <a
+                    href={gig.moderationPostUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block align-text-bottom text-primary underline-offset-4 hover:underline"
+                    title="Moderation post"
+                    aria-label="Moderation post"
+                  >
+                    <ExternalLink
+                      className="h-3.5 w-3.5 text-muted-foreground"
+                      aria-hidden
+                    />
+                  </a>
+                </>
               )}
-            </div>
+            </p>
           </div>
 
           {gig.moderationPostUrl === undefined ? (

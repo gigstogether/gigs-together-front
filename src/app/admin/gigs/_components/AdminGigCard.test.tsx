@@ -56,6 +56,17 @@ describe('AdminGigCard', () => {
     expect(screen.queryByText(/internal-user-id/)).not.toBeInTheDocument();
   });
 
+  it('should keep the moderation link in the source text flow', () => {
+    render(<AdminGigCard gig={{ ...gig, moderationPostUrl: 'https://t.me/moderation/42' }} />);
+
+    const source = screen.getByText(
+      'Source: user (admin) · Test Admin (currently admin) · TG: @test_admin',
+    );
+    const link = screen.getByRole('link', { name: 'Moderation post' });
+    expect(source).toContainElement(link);
+    expect(link.previousSibling?.textContent).toBe('\u00a0');
+  });
+
   it('should version the poster URL with the Gig version', () => {
     render(
       <AdminGigCard
