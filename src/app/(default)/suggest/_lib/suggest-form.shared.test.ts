@@ -13,6 +13,45 @@ describe('suggestGigFormSchema', () => {
     ticketsUrl: '',
   };
 
+  it('should accept mixed venues when IDs and custom names are distinct', () => {
+    const result = suggestGigFormSchema.parse({
+      ...requiredFields,
+      title: 'Band',
+      venues: [
+        { kind: 'existing', id: 'venue-id', name: 'Razzmatazz' },
+        { kind: 'custom', text: ' Sala Nueva ' },
+      ],
+    });
+
+    expect(result.venues).toEqual([
+      { kind: 'existing', id: 'venue-id', name: 'Razzmatazz' },
+      { kind: 'custom', text: 'Sala Nueva' },
+    ]);
+  });
+
+  it.each([
+    { venues: [{ kind: 'custom', text: 'A'.repeat(161) }] },
+    {
+      venues: [
+        { kind: 'custom', text: 'Sala' },
+        { kind: 'custom', text: 'sala' },
+      ],
+    },
+    {
+      venues: [
+        { kind: 'existing', id: 'id', name: 'Sala' },
+        { kind: 'custom', text: 'Sala' },
+      ],
+    },
+    {
+      venues: Array.from({ length: 21 }, (_, index) => ({ kind: 'custom', text: `Hall ${index}` })),
+    },
+  ])('should reject invalid venues when the selection is $venues', ({ venues }) => {
+    const result = suggestGigFormSchema.safeParse({ ...requiredFields, title: 'Band', venues });
+
+    expect(result.success).toBe(false);
+  });
+
   it('should accept a one-character title', () => {
     const parsed = suggestGigFormSchema.parse({
       ...requiredFields,
@@ -39,7 +78,7 @@ describe('suggestGigFormSchema', () => {
       title: 'Band',
       date: '2026-08-01',
       endDate: '',
-      venueIds: [],
+      venues: [],
       ticketsUrl: '',
     });
 
@@ -48,7 +87,7 @@ describe('suggestGigFormSchema', () => {
       ...requiredFields,
       date: '2026-08-01',
       endDate: '',
-      venueIds: [],
+      venues: [],
       ticketsUrl: '',
     });
   });
