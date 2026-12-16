@@ -63,11 +63,9 @@ export default function HomePage() {
             </Button>
           ) : null}
 
-          <figure className="mx-auto mt-8 w-fit max-w-sm rounded-lg bg-muted px-5 py-4">
-            <figcaption className="text-xs font-medium text-muted-foreground">
-              Try saying
-            </figcaption>
-            <blockquote className="mt-1 text-pretty text-sm leading-relaxed">
+          <figure className="mx-auto mt-8 w-fit max-w-md text-left">
+            <figcaption className="mb-2 text-sm font-semibold">Try saying</figcaption>
+            <blockquote className="relative rounded-2xl bg-muted px-5 py-4 text-pretty text-lg leading-snug after:absolute after:-bottom-3 after:left-4 after:h-4 after:w-7 after:bg-muted after:[clip-path:polygon(12%_0,100%_0,0_100%)] after:content-[''] sm:px-6 sm:text-xl">
               “I’m going to the show. Anyone want to meet up beforehand?”
             </blockquote>
           </figure>
