@@ -87,7 +87,11 @@ Apply these rules to the whole repository unless a more specific instruction exi
 ## Testing Rules
 
 - Use Vitest for unit and integration tests in this repository.
-- Write tests for all new code.
+- Write unit tests for new and changed behavior by default.
+- Add integration, HTTP, or end-to-end tests only when they cover a concrete risk that unit tests cannot adequately
+  verify, such as database behavior, framework wiring, transport handling, or a complete user flow.
+- Test each rule at the lowest appropriate level. Do not repeat the same cases across test levels unless the
+  higher-level test checks a distinct failure mode.
 - Name test files as `*.test.*`. Colocate them near the module under test when practical.
 - Name `describe` blocks after the unit under test (module/function/behavior group), for example
   `describe('fetchApiJson')`.
@@ -101,7 +105,7 @@ Apply these rules to the whole repository unless a more specific instruction exi
 - Prefer deterministic tests: no real network, no timers without control, no hidden global state dependencies.
 - Mock only at I/O boundaries (HTTP, storage, time, env). Do not mock pure business logic modules.
 - For bug fixes, add at least one regression test that fails before the fix and passes after it.
-- Cover both success and failure paths for boundary parsers, guards, and request flows.
+- Cover both success and failure paths for boundary parsers, guards, and request flows at their owning test level.
 - Keep fixtures minimal and explicit; avoid oversized shared fixtures that hide intent.
 - Use `beforeEach`/`afterEach` to fully reset mocks, stubs, and globals.
 - Do not assert on implementation details if externally observable behavior can be asserted instead.

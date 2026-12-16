@@ -238,6 +238,7 @@ const v1AdminGigCandidateSchema = z
       )
       .optional(),
     gigDraft: v1AdminGigCandidateGigDraftSchema,
+    suggestedVenueNames: z.array(z.string().min(1)).min(1).optional(),
     status: z.nativeEnum(GigCandidateStatusAPI),
     version: z.number().int().nonnegative(),
     originalMessage: v1AdminGigCandidateOriginalMessageSchema.optional(),
@@ -428,9 +429,16 @@ export interface CreateAdminGigCandidateParams {
   poster: AdminGigCandidatePosterInput;
 }
 
+export interface AdminVenueSuggestionReplacement {
+  suggestedVenueName: string;
+  venueId: string;
+}
+
 export interface UpdateAdminGigCandidateGigDraftParams extends CreateAdminGigCandidateParams {
   gigCandidateId: string;
   expectedVersion: number;
+  venueSuggestionReplacements?: AdminVenueSuggestionReplacement[];
+  removedVenueSuggestionNames?: string[];
 }
 
 export interface RejectAdminGigCandidateParams {
@@ -712,8 +720,30 @@ export async function updateAdminGigCandidateGigDraft(
   if (body instanceof FormData) {
     body.append('expectedVersion', String(params.expectedVersion));
   }
-  const requestBody =
+  const requestBody: FormData | AdminGigCandidateUpdateJsonBody =
     body instanceof FormData ? body : { ...body, expectedVersion: params.expectedVersion };
+  if (params.venueSuggestionReplacements !== undefined) {
+    if (requestBody instanceof FormData) {
+      requestBody.append(
+        'venueSuggestionReplacements',
+        JSON.stringify(params.venueSuggestionReplacements),
+      );
+    } else {
+      requestBody.venueSuggestionReplacements = params.venueSuggestionReplacements.map(
+        (replacement) => ({ ...replacement }),
+      );
+    }
+  }
+  if (params.removedVenueSuggestionNames !== undefined) {
+    if (requestBody instanceof FormData) {
+      requestBody.append(
+        'removedVenueSuggestionNames',
+        JSON.stringify(params.removedVenueSuggestionNames),
+      );
+    } else {
+      requestBody.removedVenueSuggestionNames = [...params.removedVenueSuggestionNames];
+    }
+  }
   const raw = await apiClientRequest<unknown>(
     `${V1_ADMIN_API_PREFIX}gig-candidates/${gigCandidateId}/gig-draft`,
     'PATCH',
@@ -781,6 +811,12 @@ export async function lookupAdminGigDetails(
 interface AdminGigCandidateMutationJsonBody {
   localityId?: string;
   gigDraft: AdminGigCandidateGigDraft;
+}
+
+interface AdminGigCandidateUpdateJsonBody extends AdminGigCandidateMutationJsonBody {
+  expectedVersion: number;
+  venueSuggestionReplacements?: AdminVenueSuggestionReplacement[];
+  removedVenueSuggestionNames?: string[];
 }
 
 function buildAdminGigCandidateMutationBody(

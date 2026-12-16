@@ -16,6 +16,7 @@ import AdminPreviewMetaRow from '@/app/admin/_components/AdminPreviewMetaRow';
 import AdminGigPreviewTitleRow from '@/app/admin/gigs/_components/AdminGigPreviewTitleRow';
 import { VenueMapLinks } from '@/components/VenueMapLinks';
 import { buildAdminGigEditRoute, buildAdminGigPublicIdPath } from '@/lib/admin-gig-paths';
+import { getCountryDisplayName } from '@/lib/i18n/country-display-name';
 
 interface AdminGigCardProps {
   gig: AdminGigDetail | AdminGigFormData;
@@ -29,6 +30,10 @@ export default function AdminGigCard(props: AdminGigCardProps) {
   const dateLabel = formatAdminGigEventDate(gig.date, gig.endDate);
   const feedHref = buildAdminGigPublicHref(gig);
   const hasPublicLinks = gig.isVisible && !!(feedHref || gig.mainPostUrl);
+  const localityName = gig.locality.qualifier
+    ? `${gig.locality.name} (${gig.locality.qualifier})`
+    : gig.locality.name;
+  const locationContext = `${localityName}, ${getCountryDisplayName(gig.locality.countryIso, DEFAULT_LOCALE_ISO)}`;
 
   return (
     <article className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border bg-card shadow-sm">
@@ -58,12 +63,16 @@ export default function AdminGigCard(props: AdminGigCardProps) {
               />
             }
           >
-            <VenueMapLinks
-              venues={gig.venues}
-              locality={gig.locality}
-              locale={DEFAULT_LOCALE_ISO}
-              className="block"
-            />
+            <span className="min-w-0 break-words">
+              <VenueMapLinks
+                venues={gig.venues}
+                locality={gig.locality}
+                locale={DEFAULT_LOCALE_ISO}
+                className="whitespace-normal"
+              />
+              {gig.venues.length > 0 ? ' · ' : null}
+              <span>{locationContext}</span>
+            </span>
           </AdminPreviewMetaRow>
           {gig.ticketsUrl ? (
             <AdminPreviewMetaRow
@@ -124,20 +133,20 @@ export default function AdminGigCard(props: AdminGigCardProps) {
               </div>
             )}
 
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-              <p>{formatAdminGigSource(gig.source)}</p>
+            <div className="flex min-w-0 items-start gap-2 text-xs text-muted-foreground">
+              <p className="min-w-0 flex-1 break-words">{formatAdminGigSource(gig.source)}</p>
 
               {!!gig.moderationPostUrl && (
                 <a
                   href={gig.moderationPostUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-w-0 items-center gap-1 text-primary underline-offset-4 hover:underline"
+                  className="mt-0.5 shrink-0 text-primary underline-offset-4 hover:underline"
                   title="Moderation post"
                   aria-label="Moderation post"
                 >
                   <ExternalLink
-                    className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                    className="h-3.5 w-3.5 text-muted-foreground"
                     aria-hidden
                   />
                 </a>

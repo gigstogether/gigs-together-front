@@ -6,20 +6,20 @@ import { Controller, useController, useForm, useWatch } from 'react-hook-form';
 import type { FieldErrors } from 'react-hook-form';
 
 import SuggestGigCommunityInformation from './SuggestGigCommunityInformation';
+import SuggestGigVenuesField from './SuggestGigVenuesField';
 
 import { useSuggestGigSubmit } from '@/app/(default)/suggest/_hooks/use-suggest-gig-submit';
+import { fetchPublicLocalities } from '@/app/(default)/suggest/_lib/location-catalog-api';
 import {
-  fetchPublicLocalities,
-  fetchPublicVenues,
-} from '@/app/(default)/suggest/_lib/location-catalog-api';
-import { suggestGigFormSchema } from '@/app/(default)/suggest/_lib/suggest-form.shared';
+  createEmptySuggestGigVenue,
+  suggestGigFormSchema,
+} from '@/app/(default)/suggest/_lib/suggest-form.shared';
 import {
   formatLocalityName,
   sortLocalitiesForCommunity,
 } from '@/lib/community/community-locality-options';
 import type { SuggestGigFormValues } from '@/app/(default)/suggest/_lib/suggest-form.shared';
 import GigDateFields from '@/components/GigDateFields';
-import GigVenuesField from '@/components/GigVenuesField';
 import RequiredIndicator from '@/components/RequiredIndicator';
 import PosterField from '@/components/PosterField';
 import { SearchableSelect } from '@/components/SearchableSelect';
@@ -59,7 +59,7 @@ function createDefaultSuggestGigFormValues(
     communityId: community.value,
     countryIso: community.defaultLocality.countryIso,
     localityId: community.defaultLocality.id,
-    venueIds: [],
+    venues: [createEmptySuggestGigVenue()],
     title: '',
     date: '',
     endDate: '',
@@ -158,11 +158,6 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
     queryFn: () => fetchPublicLocalities(countryIso),
     enabled: countryIso.length > 0,
   });
-  const venuesQuery = useQuery({
-    queryKey: ['public', 'venues', localityId],
-    queryFn: () => fetchPublicVenues(localityId),
-    enabled: isAdditionalInfoExpanded && localityId.length > 0,
-  });
   // Show the known default while the complete Country catalog is loading.
   const localities =
     localitiesQuery.data?.localities ??
@@ -174,12 +169,6 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
     value: locality.id,
     label: formatLocalityName(locality),
   }));
-  const venueOptions =
-    venuesQuery.data?.venues.map((venue) => ({
-      value: venue.id,
-      label: venue.name,
-      searchTerms: venue.aliases,
-    })) ?? [];
   const DetailsIcon = isAdditionalInfoExpanded ? Minus : Plus;
 
   const { isSubmitting, onSubmit } = useSuggestGigSubmit({
@@ -213,14 +202,19 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
     // Returning all location values to their last automatic defaults clears their dirty state.
     // For example: Barcelona -> Girona -> Barcelona allows a switch to the Tbilisi default.
     // resetField updates both the values and their defaults, making Tbilisi the new comparison baseline.
+    // Empty venue rows are UI placeholders and must not prevent Community defaults.
     const hasLocationChanges = Boolean(
-      dirtyFields.countryIso || dirtyFields.localityId || dirtyFields.venueIds,
+      dirtyFields.countryIso ||
+        dirtyFields.localityId ||
+        form
+          .getValues('venues')
+          .some((venue) => venue.kind === 'existing' || venue.text.trim().length > 0),
     );
     form.setValue('communityId', id, { shouldDirty: true, shouldValidate: true });
     if (!hasLocationChanges) {
       form.resetField('countryIso', { defaultValue: nextCommunity.defaultLocality.countryIso });
       form.resetField('localityId', { defaultValue: nextCommunity.defaultLocality.id });
-      form.resetField('venueIds', { defaultValue: [] });
+      form.resetField('venues', { defaultValue: [createEmptySuggestGigVenue()] });
     }
   }
 
@@ -228,7 +222,7 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
     const hasAdditionalFieldErrors =
       errors.date !== undefined ||
       errors.endDate !== undefined ||
-      errors.venueIds !== undefined ||
+      errors.venues !== undefined ||
       errors.ticketsUrl !== undefined;
 
     if (hasAdditionalFieldErrors) {
@@ -421,7 +415,9 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                           if (value === field.value) return;
                           field.onChange(value);
                           form.setValue('localityId', '', { shouldDirty: true });
-                          form.setValue('venueIds', [], { shouldDirty: true });
+                          form.setValue('venues', [createEmptySuggestGigVenue()], {
+                            shouldDirty: true,
+                          });
                         }}
                       />
                       <FieldError errors={[fieldState.error]} />
@@ -474,7 +470,9 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                         onValueChange={(value) => {
                           if (value === field.value) return;
                           field.onChange(value);
-                          form.setValue('venueIds', [], { shouldDirty: true });
+                          form.setValue('venues', [createEmptySuggestGigVenue()], {
+                            shouldDirty: true,
+                          });
                         }}
                       />
                       <FieldError errors={[fieldState.error]} />
@@ -553,37 +551,13 @@ export default function SuggestGigForm(props: SuggestGigFormProps) {
                 onEndDateToggle={handleEndDateToggle}
               />
 
-              <Controller
+              {/* Remount venue controls when the locality changes so combobox state cannot carry over. */}
+              <SuggestGigVenuesField
+                key={localityId}
                 control={form.control}
-                name="venueIds"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    {/* Reset the unfinished venue row when the locality changes. */}
-                    <GigVenuesField
-                      id="suggest-gig-venue"
-                      key={localityId}
-                      name={field.name}
-                      value={field.value}
-                      options={venueOptions}
-                      placeholder={
-                        localityId.length === 0
-                          ? 'Select a city or area first'
-                          : venuesQuery.isPending
-                            ? 'Loading venues…'
-                            : 'Select a venue'
-                      }
-                      isDisabled={isSubmitting || localityId.length === 0 || venuesQuery.isPending}
-                      isInvalid={fieldState.invalid || venuesQuery.isError}
-                      triggerRef={field.ref}
-                      onBlur={field.onBlur}
-                      onValueChange={field.onChange}
-                    />
-                    <FieldError errors={[fieldState.error]} />
-                    {venuesQuery.isError ? (
-                      <p className="text-sm text-destructive">Could not load venues.</p>
-                    ) : null}
-                  </Field>
-                )}
+                localityId={localityId}
+                trigger={form.trigger}
+                isDisabled={!isAdditionalInfoExpanded || isSubmitting || localityId.length === 0}
               />
 
               <Controller

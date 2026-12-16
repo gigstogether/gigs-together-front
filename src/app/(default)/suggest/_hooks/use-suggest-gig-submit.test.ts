@@ -35,7 +35,10 @@ const DEFAULT_SUBMIT_VALUES: SuggestGigFormValues = {
   title: 'Arctic Monkeys',
   date: '2026-07-01',
   endDate: '',
-  venueIds: ['venue-id-1', 'venue-id-2'],
+  venues: [
+    { kind: 'existing', id: 'venue-id-1', name: 'Razzmatazz' },
+    { kind: 'existing', id: 'venue-id-2', name: 'Sala Apolo' },
+  ],
   ticketsUrl: 'https://tickets.example/gig',
 };
 
@@ -88,6 +91,31 @@ describe('useSuggestGigSubmit', () => {
       },
     });
     expect(onSuccess).toHaveBeenCalledWith({ id: '507f1f77bcf86cd799439099' });
+  });
+
+  it('should split mixed venues and omit blank rows when building the request', async () => {
+    createGigCandidateMock.mockResolvedValueOnce({ id: 'gig-candidate-id' });
+    const { result } = renderHook(
+      () => useSuggestGigSubmit({ posterFile: null, posterUrl: '', onSuccess: vi.fn() }),
+      { wrapper: createQueryClientWrapper(createTestQueryClient()) },
+    );
+
+    await act(async () => {
+      await result.current.onSubmit({
+        ...DEFAULT_SUBMIT_VALUES,
+        venues: [
+          { kind: 'existing', id: 'venue-id', name: 'Hall' },
+          { kind: 'custom', text: ' New Hall ' },
+          { kind: 'custom', text: '' },
+        ],
+      });
+    });
+
+    expect(createGigCandidateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        gig: expect.objectContaining({ venueIds: ['venue-id'], suggestedVenueNames: ['New Hall'] }),
+      }),
+    );
   });
 
   it('should include endDate when submitting a date range', async () => {

@@ -15,6 +15,7 @@ export interface GigCandidateCreatePayload {
   communityId: string;
   localityId: string;
   venueIds?: string[];
+  suggestedVenueNames?: string[];
   title: string;
   date?: string;
   endDate?: string;
@@ -67,6 +68,9 @@ export async function createGigCandidate(
   }
   if (params.gig.venueIds !== undefined) {
     gig.venueIds = [...params.gig.venueIds];
+  }
+  if (params.gig.suggestedVenueNames !== undefined) {
+    gig.suggestedVenueNames = [...params.gig.suggestedVenueNames];
   }
   if (params.gig.endDate !== undefined) {
     gig.endDate = params.gig.endDate;
