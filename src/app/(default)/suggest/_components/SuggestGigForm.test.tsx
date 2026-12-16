@@ -77,10 +77,207 @@ async function selectFirstVenue(): Promise<void> {
   const venueSelect = screen.getByRole('combobox', { name: 'Venue:' });
   await waitFor(() => expect(venueSelect).toBeEnabled());
   fireEvent.click(venueSelect);
-  fireEvent.click(screen.getByRole('option', { name: 'Razzmatazz' }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Razzmatazz' }));
 }
 
 describe('SuggestGigForm', () => {
+  it('should focus a new venue row when another venue is added', async () => {
+    renderForm();
+    await selectFirstVenue();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
+
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Venue 2' })).toHaveFocus());
+  });
+
+  it('should follow Community defaults when only an empty venue row remains', async () => {
+    renderForm();
+    await selectFirstVenue();
+    fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove venue 1' }));
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Community' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Madrid community' }));
+
+    expect(screen.getByRole('combobox', { name: 'City / area:' })).toHaveTextContent('Madrid');
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveValue('');
+    expect(screen.queryByRole('combobox', { name: 'Venue 2' })).not.toBeInTheDocument();
+  });
+
+  it('should show a duplicate error beside a venue when custom names repeat', async () => {
+    renderForm();
+    await fillRequiredFields();
+    fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Venue:' }), {
+      target: { value: 'Sala Nueva' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Venue 2' }), {
+      target: { value: 'sala nueva' },
+    });
+
+    fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
+
+    expect(await screen.findByText('Venues must not contain duplicates.')).toBeVisible();
+    expect(createGigCandidateMock).not.toHaveBeenCalled();
+  });
+
+  it('should clear duplicate venue errors when another row is corrected', async () => {
+    renderForm();
+    await fillRequiredFields();
+    fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+    const firstInput = screen.getByRole('combobox', { name: 'Venue:' });
+    fireEvent.change(firstInput, { target: { value: 'Sala Nueva' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Venue 2' }), {
+      target: { value: 'sala nueva' },
+    });
+    fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
+    await screen.findByText('Venues must not contain duplicates.');
+
+    fireEvent.change(firstInput, { target: { value: 'Different Hall' } });
+
+    await waitFor(() =>
+      expect(screen.queryByText('Venues must not contain duplicates.')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('should submit no venues when the last selected venue is removed', async () => {
+    renderForm();
+    await selectFirstVenue();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove venue 1' }));
+
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveValue('');
+    expect(screen.queryByRole('button', { name: 'Remove venue 1' })).not.toBeInTheDocument();
+    fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
+    await waitFor(() =>
+      expect(createGigCandidateMock).toHaveBeenCalledWith({
+        gig: { communityId: 'barcelona', localityId: 'locality-id', title: 'Muse' },
+        poster: { mode: 'url', file: null, url: '' },
+      }),
+    );
+  });
+
+  it('should preserve the remaining input when an earlier custom venue row is removed', async () => {
+    renderForm();
+    await fillRequiredFields();
+    fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Venue:' }), {
+      target: { value: 'First Hall' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
+    const secondInput = screen.getByRole('combobox', { name: 'Venue 2' });
+    fireEvent.change(secondInput, { target: { value: 'Second Hall' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove venue 1' }));
+
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toBe(secondInput);
+    expect(secondInput).toHaveValue('Second Hall');
+    fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
+    await waitFor(() =>
+      expect(createGigCandidateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          gig: expect.objectContaining({ suggestedVenueNames: ['Second Hall'] }),
+        }),
+      ),
+    );
+  });
+
+  it('should submit custom venue text when the field is still focused', async () => {
+    renderForm();
+    await fillRequiredFields();
+    fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+    const input = screen.getByRole('combobox', { name: 'Venue:' });
+    fireEvent.change(input, { target: { value: ' Sala Nueva ' } });
+
+    fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
+
+    await waitFor(() =>
+      expect(createGigCandidateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          gig: {
+            communityId: 'barcelona',
+            localityId: 'locality-id',
+            title: 'Muse',
+            suggestedVenueNames: ['Sala Nueva'],
+          },
+        }),
+      ),
+    );
+  });
+
+  it('should submit IDs and suggested names separately when venues are mixed', async () => {
+    renderForm();
+    await selectFirstVenue();
+    fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Venue 2' }), {
+      target: { value: 'Sala Nueva' },
+    });
+
+    fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
+
+    await waitFor(() =>
+      expect(createGigCandidateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          gig: {
+            communityId: 'barcelona',
+            localityId: 'locality-id',
+            title: 'Muse',
+            venueIds: ['venue-id-1'],
+            suggestedVenueNames: ['Sala Nueva'],
+          },
+        }),
+      ),
+    );
+  });
+
+  it('should discard the selected ID when an existing venue name is edited', async () => {
+    renderForm();
+    await selectFirstVenue();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Venue:' }), {
+      target: { value: 'Different Hall' },
+    });
+
+    fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
+
+    await waitFor(() =>
+      expect(createGigCandidateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          gig: {
+            communityId: 'barcelona',
+            localityId: 'locality-id',
+            title: 'Muse',
+            suggestedVenueNames: ['Different Hall'],
+          },
+        }),
+      ),
+    );
+  });
+
+  it('should allow custom names when the venue catalog cannot be loaded', async () => {
+    apiPublicRequestMock.mockImplementation((endpoint: string) =>
+      endpoint.startsWith('/v1/venues')
+        ? Promise.reject(new Error('Unavailable'))
+        : Promise.resolve({ localities: [BARCELONA] }),
+    );
+    renderForm();
+    await fillRequiredFields();
+    fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+    const input = screen.getByRole('combobox', { name: 'Venue:' });
+    fireEvent.change(input, { target: { value: 'Sala Nueva' } });
+
+    fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
+
+    await waitFor(() =>
+      expect(createGigCandidateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          gig: expect.objectContaining({ suggestedVenueNames: ['Sala Nueva'] }),
+        }),
+      ),
+    );
+  });
+
   it('should find a venue by its alias when filtering the public catalog', async () => {
     renderForm();
     await fillRequiredFields();
@@ -89,15 +286,16 @@ describe('SuggestGigForm', () => {
     await waitFor(() => expect(trigger).toBeEnabled());
     fireEvent.click(trigger);
 
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search venues' }), {
+    fireEvent.change(screen.getByRole('combobox', { name: 'Venue:' }), {
       target: { value: '4' },
     });
 
+    await screen.findByRole('option', { name: 'Razzmatazz' });
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
       'Razzmatazz',
     ]);
-    fireEvent.click(screen.getByRole('option', { name: 'Razzmatazz' }));
-    expect(trigger).toHaveTextContent('Razzmatazz');
+    fireEvent.click(await screen.findByRole('option', { name: 'Razzmatazz' }));
+    expect(trigger).toHaveValue('Razzmatazz');
   });
 
   it('should keep the submit action visible outside the scrolling content when the form is rendered', () => {
@@ -238,7 +436,7 @@ describe('SuggestGigForm', () => {
     expect(screen.getByRole('combobox', { name: 'City / area:' })).toHaveTextContent(
       'Barcelona (Catalonia)',
     );
-    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Razzmatazz');
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveValue('Razzmatazz');
   });
 
   it('should follow successive Community defaults when only other fields or clicks have changed', async () => {
@@ -301,7 +499,7 @@ describe('SuggestGigForm', () => {
     fireEvent.click(screen.getByRole('combobox', { name: 'City / area:' }));
     fireEvent.click(screen.getByRole('option', { name: 'Barcelona (Catalonia)' }));
 
-    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Razzmatazz');
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveValue('Razzmatazz');
   });
 
   it('should use the latest automatic default as the baseline when a previous Locality is chosen manually', async () => {
@@ -714,14 +912,15 @@ describe('SuggestGigForm', () => {
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Venue:' })).toBeEnabled());
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Venue:' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Razzmatazz' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Razzmatazz' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
     expect(screen.queryByRole('option', { name: 'Razzmatazz' })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Venue 2' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Sala Apolo' }));
 
-    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Razzmatazz');
-    expect(screen.getByRole('combobox', { name: 'Venue 2' })).toHaveTextContent('Sala Apolo');
-    expect(screen.queryByRole('button', { name: 'Add another venue' })).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveValue('Razzmatazz');
+    expect(screen.getByRole('combobox', { name: 'Venue 2' })).toHaveValue('Sala Apolo');
+    expect(screen.getByRole('button', { name: 'Add another venue' })).toBeEnabled();
   });
 
   it('should show only one date input when additional details are opened', () => {
@@ -918,16 +1117,14 @@ describe('SuggestGigForm', () => {
     expect(screen.getByLabelText('Date:')).toHaveValue('2028-07-01');
     expect(screen.getByLabelText('End Date:')).toHaveValue('2028-07-02');
     expect(screen.getByLabelText('Tickets URL:')).toHaveValue('https://tickets.example/gig');
-    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Razzmatazz');
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveValue('Razzmatazz');
   });
 
   it('should submit only selected venues when an additional selector is left empty', async () => {
     renderForm();
     await selectFirstVenue();
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
-    expect(await screen.findByRole('combobox', { name: 'Venue 2' })).toHaveTextContent(
-      'Select a venue',
-    );
+    expect(await screen.findByRole('combobox', { name: 'Venue 2' })).toHaveValue('');
 
     fireEvent.submit(screen.getByRole('form', { name: 'Suggest a gig' }));
     await screen.findByText('Suggestion received');
@@ -951,6 +1148,7 @@ describe('SuggestGigForm', () => {
     renderForm();
     await selectFirstVenue();
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Venue 2' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Sala Apolo' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove venue 1' }));
@@ -976,7 +1174,7 @@ describe('SuggestGigForm', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Remove venue 2' }));
 
     expect(screen.queryByRole('combobox', { name: 'Venue 2' })).not.toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Razzmatazz');
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveValue('Razzmatazz');
     expect(screen.getByRole('button', { name: 'Add another venue' })).toBeVisible();
   });
 
@@ -997,13 +1195,14 @@ describe('SuggestGigForm', () => {
     renderForm();
     await selectFirstVenue();
     fireEvent.click(screen.getByRole('button', { name: 'Add another venue' }));
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Venue 2' }));
     fireEvent.click(await screen.findByRole('option', { name: 'Sala Apolo' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide details' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
 
-    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveTextContent('Razzmatazz');
-    expect(screen.getByRole('combobox', { name: 'Venue 2' })).toHaveTextContent('Sala Apolo');
+    expect(screen.getByRole('combobox', { name: 'Venue:' })).toHaveValue('Razzmatazz');
+    expect(screen.getByRole('combobox', { name: 'Venue 2' })).toHaveValue('Sala Apolo');
   });
 
   it('should retain the default locality when its catalog contains one option', async () => {

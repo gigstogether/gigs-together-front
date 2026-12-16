@@ -11,6 +11,39 @@ vi.mock('@/lib/api-session-client', () => ({
 import { createGigCandidate } from './gig-candidate-api';
 
 describe('createGigCandidate', () => {
+  it.each(['json', 'multipart'])(
+    'should include suggested names when using %s transport',
+    async (transport) => {
+      apiClientRequestMock.mockResolvedValue({ id: 'gig-candidate-id' });
+      const gig = {
+        communityId: 'community-id',
+        localityId: 'locality-id',
+        venueIds: ['venue-id'],
+        suggestedVenueNames: ['Sala Nueva'],
+        title: 'Band',
+      };
+      const file = new File(['image'], 'poster.png', { type: 'image/png' });
+
+      await createGigCandidate({
+        gig,
+        poster: {
+          mode: transport === 'multipart' ? 'upload' : 'url',
+          file: transport === 'multipart' ? file : null,
+          url: '',
+        },
+      });
+
+      const body: unknown = apiClientRequestMock.mock.calls[0]?.[2];
+      if (transport === 'multipart') {
+        if (!(body instanceof FormData)) throw new Error('Expected multipart body');
+        const rawGig = body.get('gig');
+        if (typeof rawGig !== 'string') throw new Error('Expected serialized gig');
+        const parsedGig: unknown = JSON.parse(rawGig);
+        expect(parsedGig).toEqual(gig);
+      } else expect(body).toEqual({ gig });
+    },
+  );
+
   beforeEach(() => {
     apiClientRequestMock.mockReset();
   });

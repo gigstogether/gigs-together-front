@@ -11,6 +11,7 @@ import { formatAdminEventDate } from '@/app/admin/_lib/admin-event-format';
 import { formatAdminGigSource } from '@/app/admin/gigs/_lib/admin-gig-format';
 import AdminGigCandidatePreviewActions from '@/app/admin/gig-candidates/_components/AdminGigCandidatePreviewActions';
 import AdminGigCandidateOriginalMessage from '@/app/admin/gig-candidates/_components/AdminGigCandidateOriginalMessage';
+import AdminGigCandidateVenueSuggestions from './AdminGigCandidateVenueSuggestions';
 import { GIG_CANDIDATE_STATUS_DOT_CLASS_NAMES } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate-status';
 import { GigCandidateStatusAPI } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate';
 import type { AdminGigCandidate } from '@/app/admin/gig-candidates/_lib/admin-gig-candidate';
@@ -38,7 +39,11 @@ export default function AdminGigCandidateCard(props: AdminGigCandidateCardProps)
     : undefined;
   const locationContext = [localityName, countryName].filter(Boolean).join(', ');
   const venues = gigCandidate.venues ?? [];
-  const hasLocation = venues.length > 0 || locationContext.length > 0;
+  const hasSelectedVenues = venues.length > 0 && gigCandidate.locality !== undefined;
+  const hasLocation =
+    hasSelectedVenues ||
+    locationContext.length > 0 ||
+    gigCandidate.suggestedVenueNames !== undefined;
   const sourceLabel = formatAdminGigSource(gigCandidate.source);
   const isIntakePostExpected = !(
     gigCandidate.source.type === 'user' && gigCandidate.source.origin.type === 'admin'
@@ -87,16 +92,34 @@ export default function AdminGigCandidateCard(props: AdminGigCandidateCardProps)
                 />
               }
             >
-              {venues.length > 0 && gigCandidate.locality !== undefined ? (
-                <VenueMapLinks
-                  venues={venues}
-                  locality={gigCandidate.locality}
-                  locale={DEFAULT_LOCALE_ISO}
-                  className="block"
-                />
-              ) : (
-                <span className="block min-w-0 truncate">{locationContext}</span>
-              )}
+              <span className="min-w-0 break-words">
+                {venues.length > 0 && gigCandidate.locality !== undefined ? (
+                  <VenueMapLinks
+                    venues={venues}
+                    locality={gigCandidate.locality}
+                    locale={DEFAULT_LOCALE_ISO}
+                    className="whitespace-normal"
+                  />
+                ) : null}
+                {gigCandidate.suggestedVenueNames !== undefined ? (
+                  <>
+                    {hasSelectedVenues ? ', ' : null}
+                    <AdminGigCandidateVenueSuggestions
+                      mode="view"
+                      suggestedVenueNames={gigCandidate.suggestedVenueNames}
+                      locality={gigCandidate.locality}
+                    />
+                  </>
+                ) : null}
+                {locationContext !== '' ? (
+                  <>
+                    {hasSelectedVenues || gigCandidate.suggestedVenueNames !== undefined
+                      ? ' · '
+                      : null}
+                    <span>{locationContext}</span>
+                  </>
+                ) : null}
+              </span>
             </AdminPreviewMetaRow>
           ) : null}
           {gigDraft.ticketsUrl ? (

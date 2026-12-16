@@ -72,8 +72,13 @@ export default function AdminGigCandidatePreviewActions(
           variant="outline"
           size="sm"
           className={actionButtonClassName}
-          disabled={isMutating}
+          disabled={isMutating || gigCandidate.suggestedVenueNames !== undefined}
           onClick={approveGigCandidate}
+          title={
+            gigCandidate.suggestedVenueNames === undefined
+              ? undefined
+              : 'Venue suggestions must be processed before approval.'
+          }
         >
           {isApproving ? (
             <Loader2
