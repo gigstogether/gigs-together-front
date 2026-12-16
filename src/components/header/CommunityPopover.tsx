@@ -3,16 +3,33 @@ import { UserRoundGroup } from 'lucide-react';
 
 interface CommunityPopoverProps {
   communityName?: string;
-  countryIso?: string;
+  description?: string;
   cn?: string;
 }
 
 export default function CommunityPopover(props: CommunityPopoverProps) {
-  const { communityName, cn = 'flex items-center gap-1 text-base font-normal text-gray-800' } =
-    props;
+  const {
+    communityName,
+    description,
+    cn = 'flex items-center gap-1 text-base font-normal text-gray-800',
+  } = props;
 
   if (!communityName) {
     return null;
+  }
+
+  const label = (
+    <>
+      <UserRoundGroup
+        aria-hidden="true"
+        className="h-4 w-4"
+      />
+      {communityName}
+    </>
+  );
+
+  if (!description) {
+    return <span className={cn}>{label}</span>;
   }
 
   return (
@@ -23,15 +40,14 @@ export default function CommunityPopover(props: CommunityPopoverProps) {
         aria-label="Community"
         title="Community"
       >
-        <UserRoundGroup className="h-4 w-4" />
-        {communityName}
+        {label}
       </PopoverTrigger>
       <PopoverContent
         className="w-auto px-3 py-2 text-sm"
         align="end"
         side="bottom"
       >
-        This feed is curated for the {communityName} community.
+        {description}
       </PopoverContent>
     </Popover>
   );

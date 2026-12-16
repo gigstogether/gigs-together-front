@@ -26,15 +26,15 @@ const headerMenuNavItemClass =
   'flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted';
 
 export interface HeaderActionsProps {
-  countryIso?: string;
   communityName?: string;
+  communityDescription?: string;
 }
 
 const adminHref: Route = '/admin';
 const aboutHref: Route = '/about';
 
 export default function HeaderActions(props: HeaderActionsProps) {
-  const { countryIso, communityName } = props;
+  const { communityName, communityDescription } = props;
 
   const telegramUrl = clientEnv.telegramUrl;
   const githubUrl = clientEnv.githubUrl;
@@ -71,7 +71,7 @@ export default function HeaderActions(props: HeaderActionsProps) {
       <div className="hidden sm:block">
         <CommunityPopover
           communityName={communityName}
-          countryIso={countryIso}
+          description={communityDescription}
         />
       </div>
 
@@ -182,7 +182,7 @@ export default function HeaderActions(props: HeaderActionsProps) {
 
               <CommunityPopover
                 communityName={communityName}
-                countryIso={countryIso}
+                description={communityDescription}
                 cn="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-muted"
               />
 

@@ -57,6 +57,26 @@ describe('HeaderActions', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Menu' })[0]!);
   }
 
+  it('should show the page description when one is provided for the community', () => {
+    const communityDescription = 'This feed is curated for the Barcelona community.';
+    render(
+      <HeaderActions
+        communityName="Barcelona"
+        communityDescription={communityDescription}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Community' }));
+
+    expect(screen.getByRole('dialog')).toHaveTextContent(communityDescription);
+  });
+
+  it('should show the community name as plain text when no description is provided', () => {
+    render(<HeaderActions communityName="Barcelona" />);
+
+    expect(screen.getByText('Barcelona').closest('button')).toBeNull();
+  });
+
   it('should show Admin panel in menu below auth when user is admin', async () => {
     vi.mocked(useTelegramAuth).mockReturnValue({
       authState: { displayLabel: '@admin', isAdmin: true },
@@ -67,12 +87,7 @@ describe('HeaderActions', () => {
       signOut: vi.fn(),
     });
 
-    render(
-      <HeaderActions
-        countryIso="es"
-        communityName="Barcelona"
-      />,
-    );
+    render(<HeaderActions communityName="Barcelona" />);
 
     clickFirstMenuTrigger();
 
@@ -96,12 +111,7 @@ describe('HeaderActions', () => {
       signOut: vi.fn(),
     });
 
-    render(
-      <HeaderActions
-        countryIso="es"
-        communityName="Barcelona"
-      />,
-    );
+    render(<HeaderActions communityName="Barcelona" />);
 
     clickFirstMenuTrigger();
 
@@ -121,12 +131,7 @@ describe('HeaderActions', () => {
       signOut: vi.fn(),
     });
 
-    render(
-      <HeaderActions
-        countryIso="es"
-        communityName="Barcelona"
-      />,
-    );
+    render(<HeaderActions communityName="Barcelona" />);
 
     clickFirstMenuTrigger();
 
@@ -146,12 +151,7 @@ describe('HeaderActions', () => {
       signOut: vi.fn(),
     });
 
-    render(
-      <HeaderActions
-        countryIso="es"
-        communityName="Barcelona"
-      />,
-    );
+    render(<HeaderActions communityName="Barcelona" />);
 
     expect(screen.getByRole('link', { name: 'Suggest a gig' })).toHaveAttribute(
       'href',
@@ -160,12 +160,7 @@ describe('HeaderActions', () => {
   });
 
   it('should hide suggest gig for guests when public suggest gig is disabled', () => {
-    render(
-      <HeaderActions
-        countryIso="es"
-        communityName="Barcelona"
-      />,
-    );
+    render(<HeaderActions communityName="Barcelona" />);
 
     expect(screen.queryByRole('link', { name: 'Suggest a gig' })).toBeNull();
   });
@@ -173,12 +168,7 @@ describe('HeaderActions', () => {
   it('should show suggest route for guests when public suggest gig is enabled', () => {
     mockClientEnv.isPublicSuggestGigEnabled = true;
 
-    render(
-      <HeaderActions
-        countryIso="es"
-        communityName="Barcelona"
-      />,
-    );
+    render(<HeaderActions communityName="Barcelona" />);
 
     expect(screen.getByRole('link', { name: 'Suggest a gig' })).toHaveAttribute('href', '/suggest');
   });
