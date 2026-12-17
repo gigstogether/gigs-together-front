@@ -53,7 +53,7 @@ describe('HomePage', () => {
   it('should link to the Barcelona feed when the visitor browses gigs', () => {
     render(<HomePage />);
 
-    expect(screen.getByRole('link', { name: 'Browse all gigs' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Browse gigs' })).toHaveAttribute(
       'href',
       '/feed/es/barcelona',
     );
@@ -93,7 +93,7 @@ describe('HomePage', () => {
 
       render(<HomePage />);
 
-      expect(screen.getByRole('link', { name: 'Open the Telegram channel' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: 'Open Telegram channel' })).toHaveAttribute(
         'href',
         telegramChannelUrl,
       );
@@ -105,8 +105,6 @@ describe('HomePage', () => {
 
     render(<HomePage />);
 
-    expect(
-      screen.queryByRole('link', { name: 'Open the Telegram channel' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open Telegram channel' })).not.toBeInTheDocument();
   });
 });

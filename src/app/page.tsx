@@ -20,14 +20,10 @@ export default function HomePage() {
       />
       <main className="min-h-[calc(100dvh-var(--header-h))] px-6 pb-12 pt-6 text-center sm:pt-8">
         <div className="mx-auto max-w-4xl">
-          <h1 className="text-balance text-[clamp(2.5rem,8vw,5rem)] font-bold leading-[1.05] tracking-tight">
-            Find a concert buddy.
+          <h1 className="mx-auto max-w-2xl text-pretty text-xl font-medium leading-relaxed sm:text-2xl sm:leading-relaxed">
+            Hello, friend! Welcome to Gigs Together, where you can find people to go to concerts
+            with and make new friends. Pick a gig or suggest one. Make plans together.
           </h1>
-
-          <p className="mx-auto mt-5 max-w-lg text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Pick a gig or suggest one. Find out who else is going and make plans together on
-            Telegram.
-          </p>
 
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Button
@@ -35,33 +31,35 @@ export default function HomePage() {
               className="min-h-11 px-5"
             >
               <Link href={DEFAULT_FEED_PATH}>
-                Browse all gigs
+                Browse gigs
                 <ArrowRight aria-hidden="true" />
               </Link>
             </Button>
 
-            {canSuggestOnSite ? (
+            {telegramUrl ? (
               <Button
                 asChild
                 variant="outline"
                 className="min-h-11 px-5"
               >
-                <Link href={SUGGEST_ROUTE}>Suggest a gig</Link>
+                <a href={telegramUrl}>
+                  Open Telegram channel
+                  <ArrowUpRight aria-hidden="true" />
+                </a>
               </Button>
             ) : null}
           </div>
 
-          {telegramUrl ? (
-            <Button
-              asChild
-              variant="link"
-              className="mt-2 min-h-11 underline"
-            >
-              <a href={telegramUrl}>
-                Open the Telegram channel
-                <ArrowUpRight aria-hidden="true" />
-              </a>
-            </Button>
+          {canSuggestOnSite ? (
+            <p className="mt-4 text-sm text-muted-foreground">
+              Already have a gig in mind?{' '}
+              <Link
+                href={SUGGEST_ROUTE}
+                className="font-medium text-foreground underline underline-offset-4"
+              >
+                Suggest a gig
+              </Link>
+            </p>
           ) : null}
 
           <figure className="mx-auto mt-8 w-fit max-w-md text-left">
