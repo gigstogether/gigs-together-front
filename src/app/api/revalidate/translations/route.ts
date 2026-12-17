@@ -22,6 +22,7 @@ interface RevalidateTranslationNamespaceParams {
 
 const TRANSLATION_NAMESPACE_REVALIDATE_PATHS: Readonly<Record<string, readonly string[]>> = {
   about: ['/about'],
+  home: ['/'],
   llms: ['/llms.txt'],
 };
 
