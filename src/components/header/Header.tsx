@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { serverEnv } from '@/env/server-env';
 import HeaderActions from '@/components/header/HeaderActions';
+import type { SuggestGigButtonVariant } from '@/components/header/HeaderActions';
 import type { FeedPath } from '@/lib/feed/feed.routes';
 import type { ReactNode } from 'react';
 
@@ -16,7 +17,7 @@ export interface HeaderProps {
   communityName?: string;
   communityDescription?: string;
   communityFeedHref?: FeedPath;
-  isSuggestGigSecondary?: boolean;
+  suggestGigButtonVariant?: SuggestGigButtonVariant;
   children?: ReactNode;
 }
 
@@ -43,7 +44,7 @@ export default function Header(props: HeaderProps) {
     communityName,
     communityDescription,
     communityFeedHref,
-    isSuggestGigSecondary,
+    suggestGigButtonVariant,
     children,
   } = props;
 
@@ -86,7 +87,7 @@ export default function Header(props: HeaderProps) {
             communityName={communityName}
             communityDescription={communityDescription}
             communityFeedHref={communityFeedHref}
-            isSuggestGigSecondary={isSuggestGigSecondary}
+            suggestGigButtonVariant={suggestGigButtonVariant}
           />
         </div>
       </div>

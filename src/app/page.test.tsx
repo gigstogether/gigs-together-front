@@ -115,12 +115,12 @@ describe('HomePage', () => {
     ).toHaveAttribute('href', '/suggest');
   });
 
-  it('should show a secondary suggestion action in the header when opening the homepage', async () => {
+  it('should show an outlined suggestion action with a shadow in the homepage header', async () => {
     await renderPage();
 
     expect(
       within(screen.getByRole('banner')).getByRole('link', { name: 'Suggest a gig' }),
-    ).toHaveClass('border-input');
+    ).toHaveClass('border-input', 'shadow-sm');
   });
 
   it.each([

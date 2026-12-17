@@ -190,11 +190,13 @@ describe('HeaderActions', () => {
     expect(screen.getByRole('link', { name: 'Suggest a gig' })).toHaveAttribute('href', '/suggest');
   });
 
-  it('should use the filled suggestion action when no secondary style is requested', () => {
+  it('should use the filled suggestion action without a shadow when no style is requested', () => {
     mockClientEnv.isPublicSuggestGigEnabled = true;
 
     render(<HeaderActions communityName="Barcelona" />);
 
-    expect(screen.getByRole('link', { name: 'Suggest a gig' })).toHaveClass('bg-black');
+    const suggestionLink = screen.getByRole('link', { name: 'Suggest a gig' });
+    expect(suggestionLink).toHaveClass('bg-black');
+    expect(suggestionLink).not.toHaveClass('shadow-sm');
   });
 });

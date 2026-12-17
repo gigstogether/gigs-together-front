@@ -40,7 +40,7 @@ export default async function HomePage() {
         communityName="Barcelona"
         communityDescription="Browse upcoming gigs for the Barcelona community."
         communityFeedHref={DEFAULT_FEED_PATH}
-        isSuggestGigSecondary
+        suggestGigButtonVariant="outline"
       />
       <main className="min-h-[calc(100dvh-var(--header-h))] px-6 pb-12 pt-6 text-center sm:pt-8">
         <div className="mx-auto max-w-4xl">

@@ -28,18 +28,31 @@ function HeaderMenuDivider() {
 const headerMenuNavItemClass =
   'flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted';
 
+const suggestGigButtonVariants = {
+  filled:
+    'inline-flex items-center justify-center rounded-md bg-black px-2 py-1.5 text-sm font-medium text-white hover:bg-black/90 whitespace-nowrap lg:px-3',
+  outline: cn(buttonVariants({ size: 'sm', variant: 'outline' }), 'px-2 text-sm lg:px-3'),
+};
+
+export type SuggestGigButtonVariant = keyof typeof suggestGigButtonVariants;
+
 export interface HeaderActionsProps {
   communityName?: string;
   communityDescription?: string;
   communityFeedHref?: FeedPath;
-  isSuggestGigSecondary?: boolean;
+  suggestGigButtonVariant?: SuggestGigButtonVariant;
 }
 
 const adminHref: Route = '/admin';
 const aboutHref: Route = '/about';
 
 export default function HeaderActions(props: HeaderActionsProps) {
-  const { communityName, communityDescription, communityFeedHref, isSuggestGigSecondary } = props;
+  const {
+    communityName,
+    communityDescription,
+    communityFeedHref,
+    suggestGigButtonVariant = 'filled',
+  } = props;
 
   const telegramUrl = clientEnv.telegramUrl;
   const githubUrl = clientEnv.githubUrl;
@@ -55,9 +68,6 @@ export default function HeaderActions(props: HeaderActionsProps) {
     : clientEnv.isPublicSuggestGigEnabled
       ? SUGGEST_ROUTE
       : undefined;
-  const suggestGigClassName = isSuggestGigSecondary
-    ? cn(buttonVariants({ size: 'sm', variant: 'outline' }), 'px-2 text-sm shadow-none lg:px-3')
-    : 'inline-flex items-center justify-center rounded-md bg-black px-2 py-1.5 text-sm font-medium text-white hover:bg-black/90 whitespace-nowrap lg:px-3';
   const isSignInShownInMenu = isTelegramSignInAvailable;
   const hasVisibleAuthState = Boolean(authState);
 
@@ -87,7 +97,7 @@ export default function HeaderActions(props: HeaderActionsProps) {
       {!!suggestGigHref && (
         <Link
           href={suggestGigHref}
-          className={suggestGigClassName}
+          className={suggestGigButtonVariants[suggestGigButtonVariant]}
           aria-label="Suggest a gig"
           title="Suggest a gig"
         >
