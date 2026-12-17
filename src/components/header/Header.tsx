@@ -16,6 +16,7 @@ export interface HeaderProps {
   communityName?: string;
   communityDescription?: string;
   communityFeedHref?: FeedPath;
+  isSuggestGigSecondary?: boolean;
   children?: ReactNode;
 }
 
@@ -38,7 +39,13 @@ function getHeaderBadge(): HeaderBadge | null {
 }
 
 export default function Header(props: HeaderProps) {
-  const { communityName, communityDescription, communityFeedHref, children } = props;
+  const {
+    communityName,
+    communityDescription,
+    communityFeedHref,
+    isSuggestGigSecondary,
+    children,
+  } = props;
 
   const badge = getHeaderBadge();
 
@@ -79,6 +86,7 @@ export default function Header(props: HeaderProps) {
             communityName={communityName}
             communityDescription={communityDescription}
             communityFeedHref={communityFeedHref}
+            isSuggestGigSecondary={isSuggestGigSecondary}
           />
         </div>
       </div>

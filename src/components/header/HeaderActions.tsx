@@ -8,10 +8,12 @@ import { FaBars, FaGithub, FaRegLightbulb, FaTelegramPlane } from 'react-icons/f
 import HeaderAuthActions from '@/components/header/HeaderAuthActions';
 import { ADMIN_GIG_CANDIDATE_NEW_ROUTE } from '@/lib/admin-gig-candidate-paths';
 import { SUGGEST_ROUTE } from '@/lib/suggest-paths';
+import { buttonVariants } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { clientEnv } from '@/env/client-env';
 import { useTelegramAuth } from '@/hooks/use-telegram-auth';
 import CommunityLink from '@/components/header/CommunityLink';
+import { cn } from '@/lib/utils';
 import type { FeedPath } from '@/lib/feed/feed.routes';
 
 function HeaderMenuDivider() {
@@ -30,13 +32,14 @@ export interface HeaderActionsProps {
   communityName?: string;
   communityDescription?: string;
   communityFeedHref?: FeedPath;
+  isSuggestGigSecondary?: boolean;
 }
 
 const adminHref: Route = '/admin';
 const aboutHref: Route = '/about';
 
 export default function HeaderActions(props: HeaderActionsProps) {
-  const { communityName, communityDescription, communityFeedHref } = props;
+  const { communityName, communityDescription, communityFeedHref, isSuggestGigSecondary } = props;
 
   const telegramUrl = clientEnv.telegramUrl;
   const githubUrl = clientEnv.githubUrl;
@@ -52,6 +55,9 @@ export default function HeaderActions(props: HeaderActionsProps) {
     : clientEnv.isPublicSuggestGigEnabled
       ? SUGGEST_ROUTE
       : undefined;
+  const suggestGigClassName = isSuggestGigSecondary
+    ? cn(buttonVariants({ size: 'sm', variant: 'outline' }), 'px-2 text-sm shadow-none lg:px-3')
+    : 'inline-flex items-center justify-center rounded-md bg-black px-2 py-1.5 text-sm font-medium text-white hover:bg-black/90 whitespace-nowrap lg:px-3';
   const isSignInShownInMenu = isTelegramSignInAvailable;
   const hasVisibleAuthState = Boolean(authState);
 
@@ -81,7 +87,7 @@ export default function HeaderActions(props: HeaderActionsProps) {
       {!!suggestGigHref && (
         <Link
           href={suggestGigHref}
-          className="inline-flex items-center justify-center rounded-md bg-black px-2 py-1.5 text-sm font-medium text-white hover:bg-black/90 whitespace-nowrap lg:px-3"
+          className={suggestGigClassName}
           aria-label="Suggest a gig"
           title="Suggest a gig"
         >

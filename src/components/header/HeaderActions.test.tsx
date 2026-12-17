@@ -189,4 +189,12 @@ describe('HeaderActions', () => {
 
     expect(screen.getByRole('link', { name: 'Suggest a gig' })).toHaveAttribute('href', '/suggest');
   });
+
+  it('should use the filled suggestion action when no secondary style is requested', () => {
+    mockClientEnv.isPublicSuggestGigEnabled = true;
+
+    render(<HeaderActions communityName="Barcelona" />);
+
+    expect(screen.getByRole('link', { name: 'Suggest a gig' })).toHaveClass('bg-black');
+  });
 });

@@ -115,6 +115,14 @@ describe('HomePage', () => {
     ).toHaveAttribute('href', '/suggest');
   });
 
+  it('should show a secondary suggestion action in the header when opening the homepage', async () => {
+    await renderPage();
+
+    expect(
+      within(screen.getByRole('banner')).getByRole('link', { name: 'Suggest a gig' }),
+    ).toHaveClass('border-input');
+  });
+
   it.each([
     {
       condition: 'public suggestions are disabled',
