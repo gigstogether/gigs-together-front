@@ -5,32 +5,12 @@ import Header from '@/components/header/Header';
 import { Button } from '@/components/ui/button';
 import { clientEnv } from '@/env/client-env';
 import { DEFAULT_FEED_PATH } from '@/lib/feed/feed.routes';
-import { DEFAULT_LOCALE_ISO } from '@/lib/i18n/locale.constants';
-import { resolveTranslationValue } from '@/lib/i18n/translation-value';
-import { getTranslations } from '@/lib/i18n/translations.server';
 import { SUGGEST_ROUTE } from '@/lib/suggest-paths';
-import type { V1TranslationsByNamespace } from '@/lib/api-boundary-schemas';
 
-const TRANSLATION_NAMESPACE = 'home';
-const DEFAULT_DESCRIPTION = 'Welcome to Gigs Together!';
+const messageClassName =
+  'relative max-w-[90%] text-balance rounded-2xl px-4 py-3 after:absolute after:bottom-0 after:h-[18px] after:w-[19px] after:bg-inherit after:[clip-path:path("M6_0H19V15C13_18_7_19_0_17Q6_13_6_0Z")]';
 
-function getHomeText(
-  translations: V1TranslationsByNamespace,
-  key: 'description' | 'trySaying',
-): string | undefined {
-  const entry = translations[TRANSLATION_NAMESPACE]?.[key];
-  if (entry === undefined) {
-    return undefined;
-  }
-
-  const text = resolveTranslationValue({ entry, namespace: TRANSLATION_NAMESPACE, key }).trim();
-  return text === '' ? undefined : text;
-}
-
-export default async function HomePage() {
-  const { translations } = await getTranslations(DEFAULT_LOCALE_ISO, TRANSLATION_NAMESPACE);
-  const description = getHomeText(translations, 'description') ?? DEFAULT_DESCRIPTION;
-  const trySaying = getHomeText(translations, 'trySaying');
+export default function HomePage() {
   const canSuggestOnSite = clientEnv.isPublicSuggestGigEnabled && clientEnv.isAuthEnabled;
   const telegramUrl = clientEnv.telegramUrl;
 
@@ -42,57 +22,70 @@ export default async function HomePage() {
         communityFeedHref={DEFAULT_FEED_PATH}
         suggestGigButtonVariant="outline"
       />
-      <main className="min-h-[calc(100dvh-var(--header-h))] px-6 pb-12 pt-6 text-center sm:pt-8">
-        <div className="mx-auto max-w-4xl">
-          <h1 className="mx-auto max-w-2xl text-pretty text-xl font-medium leading-relaxed sm:text-2xl sm:leading-relaxed">
-            {description}
-          </h1>
+      <main className="flex min-h-[calc(100dvh-var(--header-h))] justify-center bg-background px-4 py-10 sm:items-center sm:px-6 sm:pb-20 sm:pt-12">
+        <div className="grid w-full max-w-5xl items-center gap-8 sm:gap-10 md:grid-cols-2 md:gap-12">
+          <div className="text-center md:text-left">
+            <h1 className="text-[clamp(2.375rem,12vw,3.25rem)] font-bold leading-none tracking-[-0.055em] md:text-[clamp(3rem,6.65vw,4.875rem)]">
+              Go to gigs <span className="block">together.</span>
+            </h1>
+            <p className="mx-auto mt-5 max-w-[24em] text-pretty leading-relaxed text-muted-foreground sm:mt-6 sm:text-lg md:mx-0">
+              Meet people in Barcelona who love the same music as you. Pick a gig, say hi, and make
+              plans.
+            </p>
 
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <Button
-              asChild
-              className="min-h-11 px-5"
-            >
-              <Link href={DEFAULT_FEED_PATH}>
-                Browse gigs
-                <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
-
-            {telegramUrl ? (
+            <div className="mt-6 flex flex-wrap justify-center gap-2 sm:mt-7 sm:gap-3 md:justify-start">
               <Button
                 asChild
-                variant="outline"
-                className="min-h-11 px-5"
+                className="min-h-11 px-3 lg:px-5"
               >
-                <a href={telegramUrl}>
-                  Open Telegram channel
-                  <ArrowUpRight aria-hidden="true" />
-                </a>
+                <Link href={DEFAULT_FEED_PATH}>
+                  Browse gigs
+                  <ArrowRight aria-hidden="true" />
+                </Link>
               </Button>
+
+              {telegramUrl ? (
+                <Button
+                  asChild
+                  variant="outline"
+                  className="min-h-11 px-3 lg:px-5"
+                >
+                  <a href={telegramUrl}>
+                    Telegram channel
+                    <ArrowUpRight aria-hidden="true" />
+                  </a>
+                </Button>
+              ) : null}
+            </div>
+
+            {canSuggestOnSite ? (
+              <p className="mt-4 text-sm text-muted-foreground">
+                Already have a gig in mind?{' '}
+                <Link
+                  href={SUGGEST_ROUTE}
+                  className="font-medium text-foreground underline underline-offset-4"
+                >
+                  Suggest a gig
+                </Link>
+              </p>
             ) : null}
           </div>
 
-          {canSuggestOnSite ? (
-            <p className="mt-4 text-sm text-muted-foreground">
-              Already have a gig in mind?{' '}
-              <Link
-                href={SUGGEST_ROUTE}
-                className="font-medium text-foreground underline underline-offset-4"
-              >
-                Suggest a gig
-              </Link>
-            </p>
-          ) : null}
-
-          {trySaying ? (
-            <figure className="mx-auto mt-8 w-fit max-w-md text-left">
-              <figcaption className="mb-2 text-sm font-semibold">Try saying</figcaption>
-              <blockquote className="relative rounded-2xl bg-muted px-5 py-4 text-pretty text-lg leading-snug after:absolute after:-bottom-3 after:left-4 after:h-4 after:w-7 after:bg-muted after:[clip-path:polygon(12%_0,100%_0,0_100%)] after:content-[''] sm:px-6 sm:text-xl">
-                {trySaying}
-              </blockquote>
-            </figure>
-          ) : null}
+          <figure
+            aria-label="Example conversation"
+            className="mx-auto flex w-full max-w-[28rem] flex-col gap-3 px-1.5 text-left text-[0.9375rem] sm:text-base lg:text-lg"
+          >
+            <blockquote
+              className={`${messageClassName} self-start bg-muted after:-left-1.5 lg:max-w-[79%]`}
+            >
+              I’m going to the show. Anyone want to meet up beforehand?
+            </blockquote>
+            <blockquote
+              className={`${messageClassName} self-end bg-border after:-right-1.5 after:-scale-x-100 dark:bg-zinc-700`}
+            >
+              I’m in! Meet by the entrance?
+            </blockquote>
+          </figure>
         </div>
       </main>
     </>
