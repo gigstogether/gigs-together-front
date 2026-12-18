@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="912" height="464" viewBox="0 0 456 232" lang="ru" role="img" aria-labelledby="title">
+  <title id="title">Кто идёт на концерт? — Я! Пойдём вместе? — Давай!</title>
+
+  <g font-family="Arial, Helvetica, sans-serif" font-size="28" letter-spacing="-0.5" text-anchor="middle" fill="#18181b">
+    <g transform="translate(14 6)">
+      <path fill="#ebebef" d="M32 0H286a32 32 0 0 1 0 64H32c-7 0-13-2-18-6-5 5-13 7-22 6 6-4 9-10 9-19L0 32A32 32 0 0 1 32 0Z" />
+      <text x="159" y="42">Кто идёт на концерт?</text>
+    </g>
+
+    <g transform="translate(114 84)">
+      <path d="M32 0H296a32 32 0 0 1 32 32l-1 13c0 9 3 15 9 19-9 1-17-1-22-6-5 4-11 6-18 6H32a32 32 0 0 1 0-64Z" />
+      <text x="146" y="42" fill="#fff">Я! Пойдём вместе?</text>
+      <path d="m282 39 5 5 11-12m-3 10 2 2 11-12" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+
+    <g transform="translate(14 162)">
+      <path fill="#ebebef" d="M32 0H132a32 32 0 0 1 0 64H32c-7 0-13-2-18-6-5 5-13 7-22 6 6-4 9-10 9-19L0 32A32 32 0 0 1 32 0Z" />
+      <text x="65" y="42">Давай!</text>
+      <path d="M130 43c-2-2-12-9-12-15a6.5 6.5 0 0 1 12-3.5 6.5 6.5 0 0 1 12 3.5c0 6-10 13-12 15Z" />
+    </g>
+  </g>
+</svg>
