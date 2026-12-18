@@ -73,7 +73,7 @@ export default function HomePage() {
 
           <figure
             aria-label="Example conversation"
-            className="mx-auto flex w-full max-w-[28rem] flex-col gap-3 px-1.5 text-left text-[0.9375rem] sm:text-base lg:text-lg"
+            className="mx-auto flex w-full max-w-[28rem] flex-col gap-3 px-1.5 text-left text-[0.9375rem] max-sm:-translate-y-3 sm:text-base lg:text-lg"
           >
             <blockquote
               className={`${messageClassName} self-start bg-muted after:-left-1.5 lg:max-w-[79%]`}
