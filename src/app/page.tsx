@@ -53,7 +53,7 @@ export default async function HomePage() {
     <>
       <Header
         communityName="Barcelona"
-        communityDescription="Find concert buddies in the Barcelona community."
+        communityDescription="Barcelona community."
         suggestGigButtonVariant="outline"
       />
       <main className="grid min-h-[calc(100dvh-var(--header-h))] grid-rows-[1fr_auto_3fr] justify-items-center bg-background px-4 py-10 sm:px-6 sm:pt-12 md:flex md:items-center md:justify-center md:pb-20">

@@ -2,16 +2,18 @@ import { UserRoundGroup } from 'lucide-react';
 
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-const communityLabelClassName =
-  'flex h-8 min-w-8 items-center justify-center gap-1 text-base font-normal text-gray-800 sm:h-auto sm:min-w-0';
-
 interface CommunityPopoverProps {
   communityName?: string;
   description?: string;
+  className?: string;
 }
 
 export default function CommunityPopover(props: CommunityPopoverProps) {
-  const { communityName, description } = props;
+  const {
+    communityName,
+    description,
+    className = 'flex items-center gap-1 text-base font-normal text-gray-800',
+  } = props;
 
   if (!communityName) {
     return null;
@@ -21,21 +23,21 @@ export default function CommunityPopover(props: CommunityPopoverProps) {
     <>
       <UserRoundGroup
         aria-hidden="true"
-        className="h-4 w-4"
+        className="h-4 w-4 shrink-0"
       />
-      <span className="sr-only sm:not-sr-only">{communityName}</span>
+      {communityName}
     </>
   );
 
   if (!description) {
-    return <span className={communityLabelClassName}>{label}</span>;
+    return <span className={className}>{label}</span>;
   }
 
   return (
     <Popover>
       <PopoverTrigger
         type="button"
-        className={`${communityLabelClassName} focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring`}
+        className={`${className} focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring`}
         aria-label="Community"
         title="Community"
       >

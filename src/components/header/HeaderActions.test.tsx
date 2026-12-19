@@ -88,20 +88,21 @@ describe('HeaderActions', () => {
     expect(screen.getByText('Barcelona').closest('a, button')).toBeNull();
   });
 
-  it('should keep the community control in the header when opening the mobile menu', () => {
-    const communityDescription = 'This feed is curated for the Madrid community.';
+  it('should list the community first below the divider when opening the mobile menu', () => {
+    mockClientEnv.githubUrl = 'https://github.com/gigstogether';
     render(
       <HeaderActions
         communityName="Madrid"
-        communityDescription={communityDescription}
+        communityDescription="Madrid community."
       />,
     );
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Menu' })[1]);
 
-    expect(
-      within(screen.getByRole('dialog')).queryByRole('button', { name: 'Community' }),
-    ).not.toBeInTheDocument();
+    const menu = within(screen.getByRole('dialog'));
+    const community = menu.getByRole('button', { name: 'Community' });
+    expect(community.previousElementSibling).toHaveAttribute('aria-hidden', 'true');
+    expect(community.nextElementSibling).toBe(menu.getByRole('link', { name: 'GitHub' }));
   });
 
   it('should hide the GitHub link when both menus are closed', () => {

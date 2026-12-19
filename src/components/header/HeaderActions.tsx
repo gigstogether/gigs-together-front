@@ -75,34 +75,34 @@ export default function HeaderActions(props: HeaderActionsProps) {
   /** Separate the mobile account header from the Telegram and admin links. */
   const showDividerAfterAuthMobile = hasAuthPrimaryRow && hasMobileNavigation;
 
-  /** Separate the About and GitHub group from any rows above it. */
+  /** Separate the bottom of each menu from account and navigation items. */
   const showDividerBeforeAboutDesktop = hasAuthPrimaryRow;
   const showDividerBeforeAboutMobile = hasAuthPrimaryRow || hasMobileNavigation;
 
   return (
     <div className="min-w-0 justify-self-end flex items-center space-x-4">
-      {Boolean(communityName || suggestGigHref) && (
-        <div className="flex items-center gap-2 sm:gap-4">
+      {communityName ? (
+        <div className="hidden sm:block">
           <CommunityPopover
             communityName={communityName}
             description={communityDescription}
           />
-
-          {!!suggestGigHref && (
-            <Link
-              href={suggestGigHref}
-              className={suggestGigButtonVariants[suggestGigButtonVariant]}
-              aria-label="Suggest a gig"
-              title="Suggest a gig"
-            >
-              <span className="hidden lg:inline">Suggest a gig</span>
-              <FaRegLightbulb
-                className="text-[1.05em] lg:hidden"
-                aria-hidden
-              />
-            </Link>
-          )}
         </div>
+      ) : null}
+
+      {!!suggestGigHref && (
+        <Link
+          href={suggestGigHref}
+          className={suggestGigButtonVariants[suggestGigButtonVariant]}
+          aria-label="Suggest a gig"
+          title="Suggest a gig"
+        >
+          <span className="hidden lg:inline">Suggest a gig</span>
+          <FaRegLightbulb
+            className="text-[1.05em] lg:hidden"
+            aria-hidden
+          />
+        </Link>
       )}
 
       {/* Desktop actions */}
@@ -231,6 +231,11 @@ export default function HeaderActions(props: HeaderActionsProps) {
               ) : null}
 
               {showDividerBeforeAboutMobile ? <HeaderMenuDivider /> : null}
+              <CommunityPopover
+                communityName={communityName}
+                description={communityDescription}
+                className={cn(headerMenuNavItemClass, 'w-full text-left')}
+              />
               {!!githubUrl && (
                 <a
                   href={githubUrl}

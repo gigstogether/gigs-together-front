@@ -164,13 +164,13 @@ describe('HomePage', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('should describe finding concert buddies when opening the homepage community popover', async () => {
+  it('should show the community description when opening the homepage community popover', async () => {
     await renderPage();
 
     fireEvent.click(screen.getByRole('button', { name: 'Community' }));
 
     expect(screen.getByRole('dialog', { name: 'Barcelona' })).toHaveTextContent(
-      'Find concert buddies in the Barcelona community.',
+      'Barcelona community.',
     );
   });
 
