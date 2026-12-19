@@ -11,6 +11,13 @@ export class ApiError extends Error {
   }
 }
 
+export class ApiResponseBodyError extends ApiError {
+  constructor(statusCode: number, cause: unknown) {
+    super('Unable to read the API response body.', statusCode, undefined, { cause });
+    this.name = 'ApiResponseBodyError';
+  }
+}
+
 export type ApiHttpMethod = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 
 export interface ApiNetworkErrorParams {
@@ -51,6 +58,7 @@ export class ApiRequestError extends Error {
   method: ApiHttpMethod;
   statusCode: number | undefined;
   isNetworkError: boolean;
+  hasInvalidResponseBody: boolean;
 
   constructor(params: ApiRequestErrorParams) {
     const { endpointOrUrl, method, error } = params;
@@ -69,6 +77,7 @@ export class ApiRequestError extends Error {
     this.method = method;
     this.statusCode = statusCode;
     this.isNetworkError = error instanceof ApiNetworkError;
+    this.hasInvalidResponseBody = error instanceof ApiResponseBodyError;
   }
 }
 

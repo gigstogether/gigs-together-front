@@ -1,14 +1,21 @@
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import type { Metadata } from 'next';
+import { unstable_cache } from 'next/cache';
 import Link from 'next/link';
+import { ZodError } from 'zod';
 
 import Header from '@/components/header/Header';
 import { Button } from '@/components/ui/button';
 import { clientEnv } from '@/env/client-env';
+import { serverEnv } from '@/env/server-env';
 import { ApiRequestError } from '@/lib/api-errors';
 import { DEFAULT_FEED_ROUTE } from '@/lib/feed/feed.routes';
 import { DEFAULT_LOCALE_ISO } from '@/lib/i18n/locale.constants';
-import { resolveTranslationValue } from '@/lib/i18n/translation-value';
+import { buildTranslationNamespaceCacheTag } from '@/lib/i18n/translation-identifiers';
+import {
+  resolveTranslationValue,
+  TranslationValueResolutionError,
+} from '@/lib/i18n/translation-value';
 import { getTranslations } from '@/lib/i18n/translations.server';
 import { logger } from '@/lib/logger';
 import { SUGGEST_ROUTE } from '@/lib/suggest-paths';
@@ -28,31 +35,6 @@ export const metadata: Metadata = {
 
 const messageClassName =
   'relative max-w-[90%] text-balance rounded-2xl px-4 py-3 after:absolute after:bottom-0 after:h-[18px] after:w-[19px] after:bg-inherit after:[clip-path:path("M6_0H19V15C13_18_7_19_0_17Q6_13_6_0Z")]';
-
-async function getHomeTranslations(): Promise<Record<string, V1TranslationValue>> {
-  try {
-    const { translations } = await getTranslations(DEFAULT_LOCALE_ISO, TRANSLATION_NAMESPACE);
-    return translations[TRANSLATION_NAMESPACE] ?? {};
-  } catch (e) {
-    if (!(e instanceof ApiRequestError)) {
-      throw e;
-    }
-
-    const { isNetworkError, statusCode } = e;
-    const isServerError = statusCode !== undefined && statusCode >= 500 && statusCode < 600;
-    if (!isNetworkError && !isServerError) {
-      throw e;
-    }
-
-    logger.warn('home_translations_unavailable', {
-      namespace: TRANSLATION_NAMESPACE,
-      locale: DEFAULT_LOCALE_ISO,
-      reason: isNetworkError ? 'network_error' : 'server_error',
-      statusCode,
-    });
-    return {};
-  }
-}
 
 function getHomeText(key: string, entry: V1TranslationValue | undefined): string | undefined {
   if (entry === undefined) {
@@ -77,10 +59,66 @@ function getChatMessages(translations: Record<string, V1TranslationValue>) {
   }
 }
 
+const getCachedHomeContent = unstable_cache(
+  async () => {
+    const { translations } = await getTranslations(DEFAULT_LOCALE_ISO, TRANSLATION_NAMESPACE, {
+      cache: 'no-store',
+    });
+    const homeTranslations = translations[TRANSLATION_NAMESPACE] ?? {};
+    return {
+      introduction: getHomeText('intro', homeTranslations.intro),
+      messages: getChatMessages(homeTranslations),
+    };
+  },
+  ['home-translated-content', DEFAULT_LOCALE_ISO],
+  {
+    revalidate: serverEnv.translationsRevalidateSeconds,
+    tags: [buildTranslationNamespaceCacheTag(TRANSLATION_NAMESPACE)],
+  },
+);
+
+function getHomeTranslationFailureReason(e: unknown) {
+  if (e instanceof ZodError || e instanceof TranslationValueResolutionError) {
+    return 'invalid_response';
+  }
+
+  if (e instanceof ApiRequestError) {
+    if (e.hasInvalidResponseBody) {
+      return 'invalid_response';
+    }
+    if (e.isNetworkError) {
+      return 'network_error';
+    }
+    if (e.statusCode !== undefined && e.statusCode >= 500 && e.statusCode < 600) {
+      return 'server_error';
+    }
+  }
+
+  return undefined;
+}
+
+async function getHomeContent() {
+  try {
+    return await getCachedHomeContent();
+  } catch (e) {
+    // Keep the empty fallback out of the translation cache so a later render can retry.
+    const reason = getHomeTranslationFailureReason(e);
+    if (reason === undefined) {
+      throw e;
+    }
+
+    logger.warn('home_translations_unavailable', {
+      namespace: TRANSLATION_NAMESPACE,
+      locale: DEFAULT_LOCALE_ISO,
+      reason,
+      statusCode: e instanceof ApiRequestError ? e.statusCode : undefined,
+    });
+    return { introduction: undefined, messages: [] };
+  }
+}
+
 export default async function HomePage() {
-  const homeTranslations = await getHomeTranslations();
-  const introduction = getHomeText('intro', homeTranslations.intro);
-  const messages = getChatMessages(homeTranslations);
+  const { introduction, messages } = await getHomeContent();
   const hasChatMessages = messages.length > 0;
   const canSuggestOnSite = clientEnv.isPublicSuggestGigEnabled && clientEnv.isAuthEnabled;
   const telegramUrl = clientEnv.telegramUrl;

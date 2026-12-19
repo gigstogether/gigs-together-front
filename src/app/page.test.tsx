@@ -1,8 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { ZodError } from 'zod';
 
 import type { V1TranslationsByNamespace } from '@/lib/api-boundary-schemas';
-import { ApiError, ApiNetworkError, ApiRequestError } from '@/lib/api-errors';
+import { ApiError, ApiNetworkError, ApiRequestError, ApiResponseBodyError } from '@/lib/api-errors';
 import HomePage, { metadata } from './page';
 
 const { apiPublicRequestMock, loggerWarnMock } = vi.hoisted(() => ({
@@ -39,6 +38,7 @@ vi.mock('@/env/server-env', () => ({
 
 vi.mock('@/lib/api-public', () => ({ apiPublicRequest: apiPublicRequestMock }));
 vi.mock('@/lib/logger', () => ({ logger: { warn: loggerWarnMock } }));
+vi.mock('next/cache', () => ({ unstable_cache: (callback: unknown) => callback }));
 
 async function renderPage(translations: V1TranslationsByNamespace = {}) {
   apiPublicRequestMock.mockResolvedValue({ locale: 'en', translations });
@@ -81,6 +81,11 @@ describe('HomePage', () => {
       reason: 'server_error',
       statusCode: 503,
     },
+    {
+      error: new ApiResponseBodyError(200, new SyntaxError('Unexpected end of JSON input')),
+      reason: 'invalid_response',
+      statusCode: 200,
+    },
   ])('should show the main actions without translated content on $reason', async (failure) => {
     apiPublicRequestMock.mockRejectedValue(
       new ApiRequestError({
@@ -107,17 +112,11 @@ describe('HomePage', () => {
     });
   });
 
-  it('should show translated content on a new render when the API recovers', async () => {
+  it('should show translated content on a new render when the API returns valid content again', async () => {
     const introduction = 'Find someone to go to a gig with.';
     const message = 'Anyone up for meeting before the gig?';
     apiPublicRequestMock
-      .mockRejectedValueOnce(
-        new ApiRequestError({
-          endpointOrUrl: translationsEndpoint,
-          method: 'GET',
-          error: new ApiError('Service unavailable', 503),
-        }),
-      )
+      .mockResolvedValueOnce({ locale: 'en', translations: [] })
       .mockResolvedValueOnce({
         locale: 'en',
         translations: {
@@ -147,11 +146,30 @@ describe('HomePage', () => {
     expect(loggerWarnMock).not.toHaveBeenCalled();
   });
 
-  it('should propagate the validation error when the API returns malformed translations', async () => {
-    apiPublicRequestMock.mockResolvedValue({ locale: 'en', translations: [] });
+  it.each([
+    { condition: 'an invalid response shape', translations: [] },
+    {
+      condition: 'an unsupported format',
+      translations: {
+        home: { intro: { value: 'Find gig friends.', format: 'icu', kind: 'text' } },
+      },
+    },
+  ])('should show the main actions when the API returns $condition', async ({ translations }) => {
+    apiPublicRequestMock.mockResolvedValue({ locale: 'en', translations });
 
-    await expect(HomePage()).rejects.toBeInstanceOf(ZodError);
-    expect(loggerWarnMock).not.toHaveBeenCalled();
+    render(await HomePage());
+
+    const main = within(screen.getByRole('main'));
+    expect(main.getByRole('heading', { level: 1, name: 'Go to gigs together.' })).toBeVisible();
+    expect(main.getByRole('link', { name: 'Browse gigs' })).toBeVisible();
+    expect(main.getAllByRole('paragraph')).toHaveLength(1);
+    expect(main.queryByRole('figure')).not.toBeInTheDocument();
+    expect(loggerWarnMock).toHaveBeenCalledExactlyOnceWith('home_translations_unavailable', {
+      namespace: 'home',
+      locale: 'en',
+      reason: 'invalid_response',
+      statusCode: undefined,
+    });
   });
 
   it.each<{ condition: string; translations: V1TranslationsByNamespace }>([

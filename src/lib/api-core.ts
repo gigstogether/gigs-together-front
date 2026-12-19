@@ -1,4 +1,4 @@
-import { ApiError, ApiNetworkError, isAbortError } from '@/lib/api-errors';
+import { ApiError, ApiNetworkError, ApiResponseBodyError, isAbortError } from '@/lib/api-errors';
 import type { ApiHttpMethod } from '@/lib/api-errors';
 import { clientEnv } from '@/env/client-env';
 import { isRecord } from '@/lib/is-record';
@@ -124,7 +124,15 @@ export async function fetchApiJson<TResponse>(
         ? await response.json()
         : await response.text();
   } catch (e) {
-    if (response.status < 500 || isAbortError(e)) {
+    if (isAbortError(e)) {
+      throw e;
+    }
+
+    if (response.ok) {
+      throw new ApiResponseBodyError(response.status, e);
+    }
+
+    if (response.status < 500) {
       throw e;
     }
 
