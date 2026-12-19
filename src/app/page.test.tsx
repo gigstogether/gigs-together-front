@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import type { V1TranslationsByNamespace } from '@/lib/api-boundary-schemas';
-import HomePage from './page';
+import HomePage, { metadata } from './page';
 
 const apiPublicRequestMock = vi.hoisted(() => vi.fn());
 
@@ -43,6 +43,10 @@ describe('HomePage', () => {
     clientEnv.isPublicSuggestGigEnabled = true;
     clientEnv.isAuthEnabled = true;
     clientEnv.telegramUrl = telegramChannelUrl;
+  });
+
+  it('should declare the root path as canonical for the homepage', () => {
+    expect(metadata.alternates?.canonical).toBe('/');
   });
 
   it('should show the title when opening the homepage', async () => {

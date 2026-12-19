@@ -1,4 +1,5 @@
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import Header from '@/components/header/Header';
@@ -13,6 +14,12 @@ import { cn } from '@/lib/utils';
 import type { V1TranslationValue } from '@/lib/api-boundary-schemas';
 
 const TRANSLATION_NAMESPACE = 'home';
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: '/',
+  },
+};
 
 const messageClassName =
   'relative max-w-[90%] text-balance rounded-2xl px-4 py-3 after:absolute after:bottom-0 after:h-[18px] after:w-[19px] after:bg-inherit after:[clip-path:path("M6_0H19V15C13_18_7_19_0_17Q6_13_6_0Z")]';

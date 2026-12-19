@@ -21,6 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   return [
+    { url: `${baseUrl}/` },
     {
       url: `${baseUrl}/about`,
       lastModified: new Date(),

@@ -48,10 +48,11 @@ describe('sitemap', () => {
     expect(result).toEqual([]);
   });
 
-  it('should return only canonical public urls on production', async () => {
+  it('should include the homepage and other canonical public URLs on production', async () => {
     const result = await sitemap();
 
     expect(result.map(({ url }) => url)).toEqual([
+      'https://gigstogether.example/',
       'https://gigstogether.example/about',
       'https://gigstogether.example/feed/es/barcelona',
     ]);
