@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 
 import Header from '@/components/header/Header';
 
@@ -50,6 +50,22 @@ describe('Header', () => {
       'href',
       '/',
     );
+  });
+
+  it('should show the full logo on mobile when the header uses its default settings', () => {
+    render(<Header />);
+
+    const logo = screen.getByRole('link', { name: 'Gigs Together! — home' });
+
+    expect(within(logo).getByText('Together')).not.toHaveClass('hidden');
+  });
+
+  it('should shorten the logo only on mobile when the compact option is enabled', () => {
+    render(<Header isLogoCompactOnMobile />);
+
+    const logo = screen.getByRole('link', { name: 'Gigs Together! — home' });
+
+    expect(within(logo).getByText('Together')).toHaveClass('hidden', 'sm:inline');
   });
 
   it('should not expose the site logo as the page heading', () => {

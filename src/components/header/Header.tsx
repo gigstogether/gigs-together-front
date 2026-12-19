@@ -17,6 +17,7 @@ export interface HeaderProps {
   communityName?: string;
   communityDescription?: string;
   communityFeedHref?: FeedPath;
+  isLogoCompactOnMobile?: boolean;
   suggestGigButtonVariant?: SuggestGigButtonVariant;
   children?: ReactNode;
 }
@@ -44,6 +45,7 @@ export default function Header(props: HeaderProps) {
     communityName,
     communityDescription,
     communityFeedHref,
+    isLogoCompactOnMobile = false,
     suggestGigButtonVariant,
     children,
   } = props;
@@ -66,7 +68,11 @@ export default function Header(props: HeaderProps) {
                 title="Go to home"
               >
                 <span className="leading-none">
-                  Gigs<span className="hidden sm:inline"> Together</span>!
+                  Gigs
+                  <span className={isLogoCompactOnMobile ? 'hidden sm:inline' : undefined}>
+                    {' Together'}
+                  </span>
+                  !
                 </span>
                 {badge ? (
                   <Image
