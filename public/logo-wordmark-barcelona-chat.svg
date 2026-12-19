@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1016" height="360" viewBox="0 0 508 180" role="img" aria-labelledby="title">
+  <title id="title">Gigs Together! Barcelona</title>
+
+  <g font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial" font-weight="700" text-anchor="middle">
+    <path
+      fill="#FFFFFF"
+      d="M32 8H464A24 24 0 0 1 488 32V112A24 24 0 0 1 464 136H113
+         C96 154 72 165 44 168Q40 168 43 165C53 155 58 146 59 136
+         H32A24 24 0 0 1 8 112V32A24 24 0 0 1 32 8Z"
+    />
+    <text x="248" y="90" font-size="64" fill="#000000" letter-spacing="-2">Gigs Together!</text>
+
+    <g transform="translate(412 139) rotate(-6)">
+      <rect x="-85" y="-23" width="170" height="46" fill="#000000" />
+      <text y="10" font-size="28" fill="#FFFFFF" letter-spacing="-0.8">Barcelona</text>
+    </g>
+  </g>
+</svg>

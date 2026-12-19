@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface UseInfiniteScrollParams {
+  scrollContainer: HTMLElement | null;
   readonly isEnabled: boolean;
   readonly canLoadMore: boolean;
   readonly isLoading: boolean;
@@ -17,6 +18,7 @@ export interface UseInfiniteScrollResult {
 
 export function useInfiniteScroll(params: UseInfiniteScrollParams): UseInfiniteScrollResult {
   const {
+    scrollContainer,
     isEnabled,
     isLoading,
     canLoadMore,
@@ -34,7 +36,7 @@ export function useInfiniteScroll(params: UseInfiniteScrollParams): UseInfiniteS
   }, []);
 
   useEffect(() => {
-    if (!isEnabled) return;
+    if (!isEnabled || !scrollContainer) return;
 
     if (!requiresUserScroll) return;
 
@@ -47,25 +49,24 @@ export function useInfiniteScroll(params: UseInfiniteScrollParams): UseInfiniteS
       if (keys.has(e.key)) mark();
     };
 
-    window.addEventListener('wheel', mark, { passive: true });
-    window.addEventListener('touchstart', mark, { passive: true });
-    window.addEventListener('pointerdown', mark, { passive: true });
-    window.addEventListener('keydown', onKeyDown);
+    scrollContainer.addEventListener('wheel', mark, { passive: true });
+    scrollContainer.addEventListener('touchstart', mark, { passive: true });
+    scrollContainer.addEventListener('pointerdown', mark, { passive: true });
+    scrollContainer.addEventListener('keydown', onKeyDown);
     return () => {
-      window.removeEventListener('wheel', mark);
-      window.removeEventListener('touchstart', mark);
-      window.removeEventListener('pointerdown', mark);
-      window.removeEventListener('keydown', onKeyDown);
+      scrollContainer.removeEventListener('wheel', mark);
+      scrollContainer.removeEventListener('touchstart', mark);
+      scrollContainer.removeEventListener('pointerdown', mark);
+      scrollContainer.removeEventListener('keydown', onKeyDown);
     };
-  }, [isEnabled, requiresUserScroll]);
+  }, [isEnabled, requiresUserScroll, scrollContainer]);
 
   useEffect(() => {
     hasUserScrolledRef.current = false;
   }, [infiniteScrollResetKey]);
 
   useEffect(() => {
-    if (!isEnabled) return;
-    if (!sentinel) return;
+    if (!isEnabled || !sentinel || !scrollContainer) return;
 
     const io = new IntersectionObserver(
       (entries) => {
@@ -76,7 +77,7 @@ export function useInfiniteScroll(params: UseInfiniteScrollParams): UseInfiniteS
         onLoadMore();
       },
       {
-        root: null,
+        root: scrollContainer,
         rootMargin,
         threshold: 0,
       },
@@ -84,7 +85,16 @@ export function useInfiniteScroll(params: UseInfiniteScrollParams): UseInfiniteS
 
     io.observe(sentinel);
     return () => io.disconnect();
-  }, [isEnabled, canLoadMore, isLoading, onLoadMore, requiresUserScroll, rootMargin, sentinel]);
+  }, [
+    isEnabled,
+    canLoadMore,
+    isLoading,
+    onLoadMore,
+    requiresUserScroll,
+    rootMargin,
+    scrollContainer,
+    sentinel,
+  ]);
 
   return { sentinelRef };
 }

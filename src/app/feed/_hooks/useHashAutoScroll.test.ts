@@ -23,8 +23,15 @@ function makeEvent(id: string): Event {
 }
 
 describe('useHashAutoScroll', () => {
+  let scrollContainer: HTMLDivElement;
+  const scrollTo = vi.fn();
+
   beforeEach(() => {
     document.body.replaceChildren();
+    scrollContainer = document.createElement('div');
+    document.body.appendChild(scrollContainer);
+    scrollTo.mockReset();
+    scrollContainer.scrollTo = scrollTo;
     window.history.replaceState(null, '', '/');
     vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
       cb(0);
@@ -32,20 +39,21 @@ describe('useHashAutoScroll', () => {
     });
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('should not scroll again when events update and the hash is unchanged', async () => {
     window.history.replaceState(null, '', '/#e1');
     const anchor = document.createElement('div');
     anchor.id = 'e1';
-    document.body.appendChild(anchor);
-
-    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    scrollContainer.appendChild(anchor);
 
     const events1 = [makeEvent('e1')];
     const events2 = [makeEvent('e1'), makeEvent('e2')];
 
     const { rerender } = renderHook(
-      ({ events }: { events: Event[] }) =>
-        useHashAutoScroll({ events, headerOffsetPx: 0, extraOffsetPx: 0 }),
+      ({ events }: { events: Event[] }) => useHashAutoScroll({ events, scrollContainer }),
       { initialProps: { events: events1 } },
     );
 
@@ -68,13 +76,11 @@ describe('useHashAutoScroll', () => {
     a1.id = 'e1';
     const a2 = document.createElement('div');
     a2.id = 'e2';
-    document.body.append(a1, a2);
-
-    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    scrollContainer.append(a1, a2);
 
     const events = [makeEvent('e1'), makeEvent('e2')];
 
-    renderHook(() => useHashAutoScroll({ events, headerOffsetPx: 0, extraOffsetPx: 0 }));
+    renderHook(() => useHashAutoScroll({ events, scrollContainer }));
 
     await act(async () => {});
     expect(scrollTo).toHaveBeenCalledTimes(1);
@@ -99,12 +105,9 @@ describe('useHashAutoScroll', () => {
     );
     const anchor = document.createElement('div');
     anchor.id = 'e1';
-    document.body.appendChild(anchor);
-    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    scrollContainer.appendChild(anchor);
 
-    renderHook(() =>
-      useHashAutoScroll({ events: [makeEvent('e1')], headerOffsetPx: 0, extraOffsetPx: 0 }),
-    );
+    renderHook(() => useHashAutoScroll({ events: [makeEvent('e1')], scrollContainer }));
 
     await act(async () => {});
 
@@ -118,18 +121,15 @@ describe('useHashAutoScroll', () => {
     const late = document.createElement('div');
     late.id = 'late';
 
-    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
-
     const { rerender } = renderHook(
-      ({ events }: { events: Event[] }) =>
-        useHashAutoScroll({ events, headerOffsetPx: 0, extraOffsetPx: 0 }),
+      ({ events }: { events: Event[] }) => useHashAutoScroll({ events, scrollContainer }),
       { initialProps: { events: [makeEvent('only')] } },
     );
 
     await act(async () => {});
     expect(scrollTo).not.toHaveBeenCalled();
 
-    document.body.appendChild(late);
+    scrollContainer.appendChild(late);
 
     rerender({ events: [makeEvent('only'), makeEvent('late')] });
 
@@ -148,16 +148,13 @@ describe('useHashAutoScroll', () => {
     window.history.replaceState(null, '', '/#e1');
     const anchor = document.createElement('div');
     anchor.id = 'e1';
-    document.body.appendChild(anchor);
-
-    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    scrollContainer.appendChild(anchor);
 
     const events1 = [makeEvent('e1')];
     const events2 = [makeEvent('e1'), makeEvent('e2')];
 
     const { rerender } = renderHook(
-      ({ events }: { events: Event[] }) =>
-        useHashAutoScroll({ events, headerOffsetPx: 0, extraOffsetPx: 0 }),
+      ({ events }: { events: Event[] }) => useHashAutoScroll({ events, scrollContainer }),
       {
         initialProps: { events: events1 },
         wrapper: StrictMode,
@@ -176,5 +173,21 @@ describe('useHashAutoScroll', () => {
     expect(scrollTo.mock.calls.length).toStrictEqual(afterMountCalls);
 
     anchor.remove();
+  });
+
+  it('should scroll relative to the feed top when opening a concert link', () => {
+    window.history.replaceState(null, '', '/#e1');
+    const anchor = document.createElement('div');
+    anchor.id = 'e1';
+    scrollContainer.appendChild(anchor);
+    scrollContainer.scrollTop = 90;
+    vi.spyOn(scrollContainer, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 45));
+    vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 290));
+
+    renderHook(() =>
+      useHashAutoScroll({ events: [makeEvent('e1')], scrollContainer, extraOffsetPx: 32 }),
+    );
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 303, behavior: 'smooth' });
   });
 });

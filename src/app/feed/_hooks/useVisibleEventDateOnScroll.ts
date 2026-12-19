@@ -3,7 +3,7 @@ import type { Event } from '@/lib/types';
 
 export interface UseVisibleEventDateOnScrollParams {
   readonly events: Event[];
-  readonly headerOffsetPx: number;
+  scrollContainer: HTMLElement | null;
   readonly anchorSelector?: string;
   readonly debounceMs?: number;
   readonly earlySwitchPx?: number;
@@ -25,7 +25,7 @@ export function useVisibleEventDateOnScroll(
 ): UseVisibleEventDateOnScrollResult {
   const {
     events,
-    headerOffsetPx,
+    scrollContainer,
     anchorSelector = '[data-event-date]',
     debounceMs = 150,
     earlySwitchPx = 40,
@@ -53,11 +53,12 @@ export function useVisibleEventDateOnScroll(
 
   const computeActiveDate = useCallback(() => {
     const anchors = anchorsRef.current;
-    if (!anchors || anchors.length === 0) return;
+    if (!scrollContainer || anchors.length === 0) return;
 
+    const containerTop = scrollContainer.getBoundingClientRect().top;
     const withTop = anchors.map((el) => ({
       el,
-      top: el.getBoundingClientRect().top - headerOffsetPx,
+      top: el.getBoundingClientRect().top - containerTop,
     }));
     const firstBelow = withTop.filter((x) => x.top >= 0).sort((a, b) => a.top - b.top)[0];
     const closestAbove = withTop.filter((x) => x.top < 0).sort((a, b) => b.top - a.top)[0];
@@ -92,18 +93,19 @@ export function useVisibleEventDateOnScroll(
     pendingVisibleDateRef.current = next;
     pendingVisibleDateRangeKeyRef.current = nextRangeKey;
     scheduleVisibleDateCommit(next, nextRange);
-  }, [earlySwitchPx, headerOffsetPx, rowTolerancePx, scheduleVisibleDateCommit]);
+  }, [earlySwitchPx, scrollContainer, rowTolerancePx, scheduleVisibleDateCommit]);
 
   useEffect(() => {
-    anchorsRef.current = Array.from(document.querySelectorAll<HTMLElement>(anchorSelector));
-    requestAnimationFrame(() => computeActiveDate());
-  }, [anchorSelector, computeActiveDate, events]);
+    if (!scrollContainer) return;
+
+    anchorsRef.current = Array.from(scrollContainer.querySelectorAll<HTMLElement>(anchorSelector));
+    const frameId = requestAnimationFrame(computeActiveDate);
+    return () => cancelAnimationFrame(frameId);
+  }, [anchorSelector, computeActiveDate, events, scrollContainer]);
 
   useEffect(() => {
-    requestAnimationFrame(() => computeActiveDate());
-  }, [computeActiveDate, headerOffsetPx]);
+    if (!scrollContainer) return;
 
-  useEffect(() => {
     let ticking = false;
     let frameId: number | undefined;
 
@@ -119,15 +121,15 @@ export function useVisibleEventDateOnScroll(
     const onScroll = () => schedule();
     const onResize = () => schedule();
 
-    window.addEventListener('scroll', onScroll, { passive: true });
+    scrollContainer.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
 
     return () => {
-      window.removeEventListener('scroll', onScroll);
+      scrollContainer.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       if (frameId) cancelAnimationFrame(frameId);
     };
-  }, [computeActiveDate]);
+  }, [computeActiveDate, scrollContainer]);
 
   useEffect(() => {
     return () => {
