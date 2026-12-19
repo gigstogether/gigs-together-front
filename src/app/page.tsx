@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Header from '@/components/header/Header';
 import { Button } from '@/components/ui/button';
 import { clientEnv } from '@/env/client-env';
-import { DEFAULT_FEED_PATH } from '@/lib/feed/feed.routes';
+import { DEFAULT_FEED_ROUTE } from '@/lib/feed/feed.routes';
 import { DEFAULT_LOCALE_ISO } from '@/lib/i18n/locale.constants';
 import { resolveTranslationValue } from '@/lib/i18n/translation-value';
 import { getTranslations } from '@/lib/i18n/translations.server';
@@ -53,8 +53,7 @@ export default async function HomePage() {
     <>
       <Header
         communityName="Barcelona"
-        communityDescription="Browse upcoming gigs for the Barcelona community."
-        communityFeedHref={DEFAULT_FEED_PATH}
+        communityDescription="Find concert buddies in the Barcelona community."
         suggestGigButtonVariant="outline"
       />
       <main className="grid min-h-[calc(100dvh-var(--header-h))] grid-rows-[1fr_auto_3fr] justify-items-center bg-background px-4 py-10 sm:px-6 sm:pt-12 md:flex md:items-center md:justify-center md:pb-20">
@@ -101,7 +100,7 @@ export default async function HomePage() {
                 asChild
                 className="min-h-11 px-3 lg:px-5"
               >
-                <Link href={DEFAULT_FEED_PATH}>
+                <Link href={DEFAULT_FEED_ROUTE}>
                   Browse gigs
                   <ArrowRight aria-hidden="true" />
                 </Link>

@@ -66,41 +66,41 @@ describe('HeaderActions', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Menu' })[0]!);
   }
 
-  it('should use the page description as the community link title when provided', () => {
+  it('should show the page description when opening the desktop community popover', () => {
     const communityDescription = 'This feed is curated for the Barcelona community.';
     render(
       <HeaderActions
         communityName="Barcelona"
         communityDescription={communityDescription}
-        communityFeedHref="/feed/es/barcelona"
       />,
     );
 
-    expect(screen.getByRole('link', { name: 'Barcelona' })).toHaveAttribute(
-      'title',
+    fireEvent.click(screen.getByRole('button', { name: 'Community' }));
+
+    expect(screen.getByRole('dialog', { name: 'Barcelona' })).toHaveTextContent(
       communityDescription,
     );
   });
 
-  it('should show the community name as plain text when no feed link is provided', () => {
+  it('should show the community name as plain text when no description is provided', () => {
     render(<HeaderActions communityName="Barcelona" />);
 
-    expect(screen.getByText('Barcelona').closest('a')).toBeNull();
+    expect(screen.getByText('Barcelona').closest('a, button')).toBeNull();
   });
 
-  it('should link to the current community feed when opening the mobile menu', () => {
+  it('should show the community description when selecting the community in the mobile menu', () => {
+    const communityDescription = 'This feed is curated for the Madrid community.';
     render(
       <HeaderActions
         communityName="Madrid"
-        communityFeedHref="/feed/es/madrid"
+        communityDescription={communityDescription}
       />,
     );
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Menu' })[1]);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Community' }));
 
-    expect(
-      within(screen.getByRole('dialog')).getByRole('link', { name: 'Madrid' }),
-    ).toHaveAttribute('href', '/feed/es/madrid');
+    expect(screen.getByRole('dialog', { name: 'Madrid' })).toHaveTextContent(communityDescription);
   });
 
   it('should hide the GitHub link when both menus are closed', () => {

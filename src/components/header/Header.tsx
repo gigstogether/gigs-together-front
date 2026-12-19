@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { serverEnv } from '@/env/server-env';
 import HeaderActions from '@/components/header/HeaderActions';
 import type { SuggestGigButtonVariant } from '@/components/header/HeaderActions';
-import type { FeedPath } from '@/lib/feed/feed.routes';
 import type { ReactNode } from 'react';
 
 interface HeaderBadge {
@@ -16,7 +15,6 @@ interface HeaderBadge {
 export interface HeaderProps {
   communityName?: string;
   communityDescription?: string;
-  communityFeedHref?: FeedPath;
   isLogoCompactOnMobile?: boolean;
   suggestGigButtonVariant?: SuggestGigButtonVariant;
   children?: ReactNode;
@@ -44,7 +42,6 @@ export default function Header(props: HeaderProps) {
   const {
     communityName,
     communityDescription,
-    communityFeedHref,
     isLogoCompactOnMobile = false,
     suggestGigButtonVariant,
     children,
@@ -92,7 +89,6 @@ export default function Header(props: HeaderProps) {
           <HeaderActions
             communityName={communityName}
             communityDescription={communityDescription}
-            communityFeedHref={communityFeedHref}
             suggestGigButtonVariant={suggestGigButtonVariant}
           />
         </div>

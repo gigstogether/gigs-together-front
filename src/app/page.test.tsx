@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import type { V1TranslationsByNamespace } from '@/lib/api-boundary-schemas';
 import HomePage from './page';
@@ -153,23 +153,24 @@ describe('HomePage', () => {
     ]);
   });
 
-  it('should link to the Barcelona feed from the community name when opening the homepage', async () => {
+  it('should show Barcelona in the header when opening the homepage', async () => {
     await renderPage();
 
     expect(
-      within(screen.getByRole('banner')).getByRole('link', { name: 'Barcelona' }),
-    ).toHaveAttribute('href', '/feed/es/barcelona');
+      within(screen.getByRole('banner')).getByRole('button', { name: 'Community' }),
+    ).toHaveTextContent('Barcelona');
     expect(
       within(screen.getByRole('main')).queryByText(/Barcelona community/i),
     ).not.toBeInTheDocument();
   });
 
-  it('should describe the feed destination when showing the homepage community link', async () => {
+  it('should describe finding concert buddies when opening the homepage community popover', async () => {
     await renderPage();
 
-    expect(screen.getByRole('link', { name: 'Barcelona' })).toHaveAttribute(
-      'title',
-      'Browse upcoming gigs for the Barcelona community.',
+    fireEvent.click(screen.getByRole('button', { name: 'Community' }));
+
+    expect(screen.getByRole('dialog', { name: 'Barcelona' })).toHaveTextContent(
+      'Find concert buddies in the Barcelona community.',
     );
   });
 
