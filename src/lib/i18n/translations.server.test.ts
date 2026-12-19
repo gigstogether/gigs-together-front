@@ -93,6 +93,22 @@ describe('getTranslations', () => {
     );
   });
 
+  it('should bypass the HTTP cache when the caller caches validated translations', async () => {
+    const { getTranslations } = await import('@/lib/i18n/translations.server');
+
+    await getTranslations('en', 'home', { cache: 'no-store' });
+
+    expect(getTranslationsApiPublicRequestMock).toHaveBeenCalledWith(
+      '/v1/translations?namespaces=home',
+      'GET',
+      undefined,
+      {
+        headers: { 'accept-language': 'en' },
+        cache: 'no-store',
+      },
+    );
+  });
+
   it('should dedupe repeated namespaces before fetch', async () => {
     const { getTranslations } = await import('@/lib/i18n/translations.server');
 

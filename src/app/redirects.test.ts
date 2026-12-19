@@ -12,11 +12,6 @@ describe('nextConfig.redirects', () => {
 
     expect(redirects).toEqual([
       {
-        source: '/',
-        destination: DEFAULT_FEED_PATH,
-        permanent: true,
-      },
-      {
         source: '/feed',
         destination: DEFAULT_FEED_PATH,
         permanent: true,

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { parseGigPublicIdFromHash } from '@/app/feed/_lib/parseGigPublicIdFromHash';
+import { scrollToFeedElement } from '@/app/feed/_lib/scrollToFeedElement';
 import type { Event } from '@/lib/types';
 
 export interface UseHashAutoScrollParams {
   readonly events: Event[];
   readonly highlightClass?: string;
   readonly highlightDurationMs?: number;
-  readonly headerOffsetPx?: number;
+  scrollContainer: HTMLElement | null;
   readonly extraOffsetPx?: number;
 }
 
@@ -15,7 +16,7 @@ export function useHashAutoScroll(params: UseHashAutoScrollParams) {
     events,
     highlightClass = 'gig-anchor-auto',
     highlightDurationMs = 1800,
-    headerOffsetPx = 0,
+    scrollContainer,
     extraOffsetPx = 0,
   } = params;
 
@@ -37,6 +38,8 @@ export function useHashAutoScroll(params: UseHashAutoScrollParams) {
   }, []);
 
   useEffect(() => {
+    if (!scrollContainer) return;
+
     const hash = window.location.hash;
     if (!hash) {
       completedAutoScrollForHashRef.current = null;
@@ -48,12 +51,11 @@ export function useHashAutoScroll(params: UseHashAutoScrollParams) {
     if (!id) return;
 
     const el = document.getElementById(id);
-    if (!el) return;
+    if (!el || !scrollContainer.contains(el)) return;
 
     completedAutoScrollForHashRef.current = hash;
     requestAnimationFrame(() => {
-      const top = window.scrollY + el.getBoundingClientRect().top - headerOffsetPx - extraOffsetPx;
-      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      scrollToFeedElement(scrollContainer, el, extraOffsetPx);
       el.classList.remove(highlightClass);
       // Force a reflow so the class removal is committed and the CSS animation
       // reliably restarts when we add the class again.
@@ -68,7 +70,7 @@ export function useHashAutoScroll(params: UseHashAutoScrollParams) {
         el.classList.remove(highlightClass);
       }, highlightDurationMs);
     });
-  }, [events, extraOffsetPx, headerOffsetPx, highlightClass, highlightDurationMs, hashBump]);
+  }, [events, extraOffsetPx, scrollContainer, highlightClass, highlightDurationMs, hashBump]);
 
   useEffect(() => {
     return () => {

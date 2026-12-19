@@ -1,18 +1,9 @@
-import { buildFeedHeaderHomeRoute } from '@/lib/feed/feed.routes';
+import { buildFeedPath } from '@/lib/feed/feed.routes';
 
-describe('buildFeedHeaderHomeRoute', () => {
-  it('should return root when location is omitted', () => {
-    expect(buildFeedHeaderHomeRoute()).toBe('/');
-    expect(buildFeedHeaderHomeRoute(undefined)).toBe('/');
-  });
+describe('buildFeedPath', () => {
+  it('should return the canonical feed path when location segments contain uppercase letters', () => {
+    const path = buildFeedPath({ countryIso: 'ES', communitySlug: 'Barcelona' });
 
-  it('should return feed country path when only country is provided', () => {
-    expect(buildFeedHeaderHomeRoute({ countryIso: 'ES' })).toBe('/feed/es');
-  });
-
-  it('should return feed location path when country and community are provided', () => {
-    expect(buildFeedHeaderHomeRoute({ countryIso: 'es', communitySlug: 'Barcelona' })).toBe(
-      '/feed/es/barcelona',
-    );
+    expect(path).toBe('/feed/es/barcelona');
   });
 });
