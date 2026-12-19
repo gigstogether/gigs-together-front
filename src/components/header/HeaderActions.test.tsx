@@ -137,27 +137,25 @@ describe('HeaderActions', () => {
     ).toHaveAttribute('href', githubUrl);
   });
 
-  it('should separate GitHub from About in the desktop menu when sign-in is unavailable', () => {
-    mockClientEnv.githubUrl = 'https://github.com/gigstogether';
-    vi.mocked(useTelegramAuth).mockReturnValue({
-      authState: null,
-      isLoadingAuthState: false,
-      isSigningIn: false,
-      isTelegramSignInAvailable: false,
-      signIn: vi.fn(),
-      signOut: vi.fn(),
-    });
-    render(<HeaderActions />);
+  it.each([
+    { menu: 'desktop', triggerIndex: 0 },
+    { menu: 'mobile', triggerIndex: 1 },
+  ])(
+    'should group About and GitHub below the divider when opening the $menu menu',
+    ({ triggerIndex }) => {
+      mockClientEnv.githubUrl = 'https://github.com/gigstogether';
+      render(<HeaderActions />);
 
-    clickFirstMenuTrigger();
+      fireEvent.click(screen.getAllByRole('button', { name: 'Menu' })[triggerIndex]);
 
-    const menu = within(screen.getByRole('dialog'));
-    const githubLink = menu.getByRole('link', { name: 'GitHub' });
-    const aboutLink = menu.getByRole('link', { name: 'About' });
-    const divider = githubLink.nextElementSibling;
-    expect(divider).toHaveAttribute('aria-hidden', 'true');
-    expect(divider?.nextElementSibling).toBe(aboutLink);
-  });
+      const menu = within(screen.getByRole('dialog'));
+      const githubLink = menu.getByRole('link', { name: 'GitHub' });
+      const aboutLink = menu.getByRole('link', { name: 'About' });
+      const divider = aboutLink.previousElementSibling;
+      expect(divider).toHaveAttribute('aria-hidden', 'true');
+      expect(aboutLink.nextElementSibling).toBe(githubLink);
+    },
+  );
 
   it('should show Admin panel in menu below auth when user is admin', async () => {
     vi.mocked(useTelegramAuth).mockReturnValue({

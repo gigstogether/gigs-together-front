@@ -3,7 +3,7 @@
 import type { Route } from 'next';
 import Link from 'next/link';
 import { useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { Info, SlidersHorizontal } from 'lucide-react';
 import { FaBars, FaGithub, FaRegLightbulb, FaTelegramPlane } from 'react-icons/fa';
 import HeaderAuthActions from '@/components/header/HeaderAuthActions';
 import { ADMIN_GIG_CANDIDATE_NEW_ROUTE } from '@/lib/admin-gig-candidate-paths';
@@ -78,11 +78,13 @@ export default function HeaderActions(props: HeaderActionsProps) {
   const hasMiddleRowsBeforeAboutDesktop = authState?.isAdmin === true;
 
   const showDividerAfterAuthDesktop = hasAuthPrimaryRow && hasMiddleRowsBeforeAboutDesktop;
-  /** Mobile menu always stacks Location links above About — separate account header from navigator. */
-  const showDividerAfterAuthMobile = hasAuthPrimaryRow;
+  const hasMobileNavigation = Boolean(communityName || telegramUrl || isAdmin);
+  /** Separate the mobile account header from the community, Telegram, and admin links. */
+  const showDividerAfterAuthMobile = hasAuthPrimaryRow && hasMobileNavigation;
 
-  /** Desktop: separate About from any account actions or GitHub link above it. */
-  const showDividerBeforeAboutDesktop = hasAuthPrimaryRow || Boolean(githubUrl);
+  /** Separate the About and GitHub group from any rows above it. */
+  const showDividerBeforeAboutDesktop = hasAuthPrimaryRow;
+  const showDividerBeforeAboutMobile = hasAuthPrimaryRow || hasMobileNavigation;
 
   return (
     <div className="min-w-0 justify-self-end flex items-center space-x-4">
@@ -154,6 +156,18 @@ export default function HeaderActions(props: HeaderActionsProps) {
                   Admin panel
                 </Link>
               ) : null}
+              {showDividerBeforeAboutDesktop ? <HeaderMenuDivider /> : null}
+              <Link
+                href={aboutHref}
+                className={headerMenuNavItemClass}
+                onClick={() => setDesktopMenuOpen(false)}
+              >
+                <Info
+                  className="h-4 w-4 shrink-0"
+                  aria-hidden
+                />
+                About
+              </Link>
               {!!githubUrl && (
                 <a
                   href={githubUrl}
@@ -169,14 +183,6 @@ export default function HeaderActions(props: HeaderActionsProps) {
                   GitHub
                 </a>
               )}
-              {showDividerBeforeAboutDesktop ? <HeaderMenuDivider /> : null}
-              <Link
-                href={aboutHref}
-                className={headerMenuNavItemClass}
-                onClick={() => setDesktopMenuOpen(false)}
-              >
-                About
-              </Link>
             </div>
           </PopoverContent>
         </Popover>
@@ -224,19 +230,6 @@ export default function HeaderActions(props: HeaderActionsProps) {
                 </a>
               )}
 
-              {!!githubUrl && (
-                <a
-                  href={githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={headerMenuNavItemClass}
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <FaGithub className="h-4 w-4" />
-                  GitHub
-                </a>
-              )}
-
               {authState?.isAdmin ? (
                 <Link
                   href={adminHref}
@@ -251,15 +244,34 @@ export default function HeaderActions(props: HeaderActionsProps) {
                 </Link>
               ) : null}
 
-              <HeaderMenuDivider />
+              {showDividerBeforeAboutMobile ? <HeaderMenuDivider /> : null}
               <Link
                 href={aboutHref}
                 className={headerMenuNavItemClass}
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="About"
               >
+                <Info
+                  className="h-4 w-4 shrink-0"
+                  aria-hidden
+                />
                 About
               </Link>
+              {!!githubUrl && (
+                <a
+                  href={githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={headerMenuNavItemClass}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <FaGithub
+                    className="h-4 w-4"
+                    aria-hidden
+                  />
+                  GitHub
+                </a>
+              )}
             </div>
           </PopoverContent>
         </Popover>
