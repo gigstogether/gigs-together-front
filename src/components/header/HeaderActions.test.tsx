@@ -141,7 +141,7 @@ describe('HeaderActions', () => {
     { menu: 'desktop', triggerIndex: 0 },
     { menu: 'mobile', triggerIndex: 1 },
   ])(
-    'should group About and GitHub below the divider when opening the $menu menu',
+    'should list GitHub then About below the divider when opening the $menu menu',
     ({ triggerIndex }) => {
       mockClientEnv.githubUrl = 'https://github.com/gigstogether';
       render(<HeaderActions />);
@@ -151,9 +151,9 @@ describe('HeaderActions', () => {
       const menu = within(screen.getByRole('dialog'));
       const githubLink = menu.getByRole('link', { name: 'GitHub' });
       const aboutLink = menu.getByRole('link', { name: 'About' });
-      const divider = aboutLink.previousElementSibling;
+      const divider = githubLink.previousElementSibling;
       expect(divider).toHaveAttribute('aria-hidden', 'true');
-      expect(aboutLink.nextElementSibling).toBe(githubLink);
+      expect(githubLink.nextElementSibling).toBe(aboutLink);
     },
   );
 

@@ -157,17 +157,6 @@ export default function HeaderActions(props: HeaderActionsProps) {
                 </Link>
               ) : null}
               {showDividerBeforeAboutDesktop ? <HeaderMenuDivider /> : null}
-              <Link
-                href={aboutHref}
-                className={headerMenuNavItemClass}
-                onClick={() => setDesktopMenuOpen(false)}
-              >
-                <Info
-                  className="h-4 w-4 shrink-0"
-                  aria-hidden
-                />
-                About
-              </Link>
               {!!githubUrl && (
                 <a
                   href={githubUrl}
@@ -183,6 +172,17 @@ export default function HeaderActions(props: HeaderActionsProps) {
                   GitHub
                 </a>
               )}
+              <Link
+                href={aboutHref}
+                className={headerMenuNavItemClass}
+                onClick={() => setDesktopMenuOpen(false)}
+              >
+                <Info
+                  className="h-4 w-4 shrink-0"
+                  aria-hidden
+                />
+                About
+              </Link>
             </div>
           </PopoverContent>
         </Popover>
@@ -245,18 +245,6 @@ export default function HeaderActions(props: HeaderActionsProps) {
               ) : null}
 
               {showDividerBeforeAboutMobile ? <HeaderMenuDivider /> : null}
-              <Link
-                href={aboutHref}
-                className={headerMenuNavItemClass}
-                onClick={() => setMobileMenuOpen(false)}
-                aria-label="About"
-              >
-                <Info
-                  className="h-4 w-4 shrink-0"
-                  aria-hidden
-                />
-                About
-              </Link>
               {!!githubUrl && (
                 <a
                   href={githubUrl}
@@ -272,6 +260,18 @@ export default function HeaderActions(props: HeaderActionsProps) {
                   GitHub
                 </a>
               )}
+              <Link
+                href={aboutHref}
+                className={headerMenuNavItemClass}
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="About"
+              >
+                <Info
+                  className="h-4 w-4 shrink-0"
+                  aria-hidden
+                />
+                About
+              </Link>
             </div>
           </PopoverContent>
         </Popover>
