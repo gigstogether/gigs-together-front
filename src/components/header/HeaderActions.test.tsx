@@ -2,14 +2,21 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import HeaderActions from '@/components/header/HeaderActions';
 
-const { mockClientEnv } = vi.hoisted(() => ({
-  mockClientEnv: {
+const { mockClientEnv } = vi.hoisted(() => {
+  const mockClientEnv: {
+    telegramUrl?: string;
+    githubUrl?: string;
+    isPublicSuggestGigEnabled: boolean;
+    telegramOidcClientId: number;
+  } = {
     telegramUrl: undefined,
     githubUrl: undefined,
     isPublicSuggestGigEnabled: false,
     telegramOidcClientId: 123456,
-  },
-}));
+  };
+
+  return { mockClientEnv };
+});
 
 vi.mock('next/link', () => ({
   default: ({
@@ -42,6 +49,7 @@ import { useTelegramAuth } from '@/hooks/use-telegram-auth';
 
 describe('HeaderActions', () => {
   beforeEach(() => {
+    mockClientEnv.githubUrl = undefined;
     mockClientEnv.isPublicSuggestGigEnabled = false;
     vi.mocked(useTelegramAuth).mockReturnValue({
       authState: null,
@@ -92,6 +100,51 @@ describe('HeaderActions', () => {
     expect(
       within(screen.getByRole('dialog')).getByRole('link', { name: 'Madrid' }),
     ).toHaveAttribute('href', '/feed/es/madrid');
+  });
+
+  it('should hide the GitHub link when both menus are closed', () => {
+    mockClientEnv.githubUrl = 'https://github.com/gigstogether';
+
+    render(<HeaderActions />);
+
+    expect(screen.queryByRole('link', { name: 'GitHub' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { menu: 'desktop', triggerIndex: 0 },
+    { menu: 'mobile', triggerIndex: 1 },
+  ])('should show the configured GitHub link when opening the $menu menu', ({ triggerIndex }) => {
+    const githubUrl = 'https://github.com/gigstogether';
+    mockClientEnv.githubUrl = githubUrl;
+    render(<HeaderActions />);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Menu' })[triggerIndex]);
+
+    expect(
+      within(screen.getByRole('dialog')).getByRole('link', { name: 'GitHub' }),
+    ).toHaveAttribute('href', githubUrl);
+  });
+
+  it('should separate GitHub from About in the desktop menu when sign-in is unavailable', () => {
+    mockClientEnv.githubUrl = 'https://github.com/gigstogether';
+    vi.mocked(useTelegramAuth).mockReturnValue({
+      authState: null,
+      isLoadingAuthState: false,
+      isSigningIn: false,
+      isTelegramSignInAvailable: false,
+      signIn: vi.fn(),
+      signOut: vi.fn(),
+    });
+    render(<HeaderActions />);
+
+    clickFirstMenuTrigger();
+
+    const menu = within(screen.getByRole('dialog'));
+    const githubLink = menu.getByRole('link', { name: 'GitHub' });
+    const aboutLink = menu.getByRole('link', { name: 'About' });
+    const divider = githubLink.nextElementSibling;
+    expect(divider).toHaveAttribute('aria-hidden', 'true');
+    expect(divider?.nextElementSibling).toBe(aboutLink);
   });
 
   it('should show Admin panel in menu below auth when user is admin', async () => {

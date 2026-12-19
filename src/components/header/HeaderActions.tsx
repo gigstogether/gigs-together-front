@@ -81,8 +81,8 @@ export default function HeaderActions(props: HeaderActionsProps) {
   /** Mobile menu always stacks Location links above About — separate account header from navigator. */
   const showDividerAfterAuthMobile = hasAuthPrimaryRow;
 
-  /** Desktop: About separated when the menu shows account UX (not Telegram-only About row). */
-  const showDividerBeforeAboutDesktop = hasVisibleAuthState || isSignInShownInMenu;
+  /** Desktop: separate About from any account actions or GitHub link above it. */
+  const showDividerBeforeAboutDesktop = hasAuthPrimaryRow || Boolean(githubUrl);
 
   return (
     <div className="min-w-0 justify-self-end flex items-center space-x-4">
@@ -122,18 +122,6 @@ export default function HeaderActions(props: HeaderActionsProps) {
           </a>
         )}
 
-        {!!githubUrl && (
-          <a
-            href={githubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="GitHub"
-            title="GitHub"
-          >
-            <FaGithub className="text-xl text-black-500 hover:text-black-700" />
-          </a>
-        )}
-
         <Popover
           open={desktopMenuOpen}
           onOpenChange={setDesktopMenuOpen}
@@ -165,6 +153,21 @@ export default function HeaderActions(props: HeaderActionsProps) {
                   Admin panel
                 </Link>
               ) : null}
+              {!!githubUrl && (
+                <a
+                  href={githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={headerMenuNavItemClass}
+                  onClick={() => setDesktopMenuOpen(false)}
+                >
+                  <FaGithub
+                    className="h-4 w-4"
+                    aria-hidden
+                  />
+                  GitHub
+                </a>
+              )}
               {showDividerBeforeAboutDesktop ? <HeaderMenuDivider /> : null}
               <Link
                 href={aboutHref}
