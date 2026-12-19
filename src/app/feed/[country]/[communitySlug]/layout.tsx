@@ -46,9 +46,9 @@ export default async function FeedLayout(props: FeedLayoutProps) {
   return (
     <HeaderConfigProvider>
       <Header
-        countryIso={normalizedCountryIso}
-        communitySlug={normalizedCommunitySlug}
         communityName={communityName}
+        communityDescription={`This feed is curated for the ${communityName} community.`}
+        isLogoCompactOnMobile
       >
         <HeaderCalendar
           countryIso={normalizedCountryIso}

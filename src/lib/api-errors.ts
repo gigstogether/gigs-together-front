@@ -4,9 +4,17 @@ export class ApiError extends Error {
     message: string,
     public readonly statusCode: number,
     public readonly code?: string,
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
     this.name = 'ApiError';
+  }
+}
+
+export class ApiResponseBodyError extends ApiError {
+  constructor(statusCode: number, cause: unknown) {
+    super('Unable to read the API response body.', statusCode, undefined, { cause });
+    this.name = 'ApiResponseBodyError';
   }
 }
 
@@ -49,6 +57,8 @@ export class ApiRequestError extends Error {
   endpointOrUrl: string;
   method: ApiHttpMethod;
   statusCode: number | undefined;
+  isNetworkError: boolean;
+  hasInvalidResponseBody: boolean;
 
   constructor(params: ApiRequestErrorParams) {
     const { endpointOrUrl, method, error } = params;
@@ -66,6 +76,8 @@ export class ApiRequestError extends Error {
     this.endpointOrUrl = endpointOrUrl;
     this.method = method;
     this.statusCode = statusCode;
+    this.isNetworkError = error instanceof ApiNetworkError;
+    this.hasInvalidResponseBody = error instanceof ApiResponseBodyError;
   }
 }
 

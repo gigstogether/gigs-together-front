@@ -12,7 +12,7 @@ export default function AdminLayout(props: AdminLayoutProps) {
 
   return (
     <>
-      <Header>
+      <Header isLogoCompactOnMobile>
         <AdminHeaderNavMenu />
       </Header>
       <div className="min-h-[calc(100dvh-var(--header-h))] bg-gray-50">

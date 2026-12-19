@@ -3,15 +3,17 @@
 import type { Route } from 'next';
 import Link from 'next/link';
 import { useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { Info, SlidersHorizontal } from 'lucide-react';
 import { FaBars, FaGithub, FaRegLightbulb, FaTelegramPlane } from 'react-icons/fa';
 import HeaderAuthActions from '@/components/header/HeaderAuthActions';
 import { ADMIN_GIG_CANDIDATE_NEW_ROUTE } from '@/lib/admin-gig-candidate-paths';
 import { SUGGEST_ROUTE } from '@/lib/suggest-paths';
+import { buttonVariants } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { clientEnv } from '@/env/client-env';
 import { useTelegramAuth } from '@/hooks/use-telegram-auth';
 import CommunityPopover from '@/components/header/CommunityPopover';
+import { cn } from '@/lib/utils';
 
 function HeaderMenuDivider() {
   return (
@@ -25,16 +27,25 @@ function HeaderMenuDivider() {
 const headerMenuNavItemClass =
   'flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted';
 
+const suggestGigButtonVariants = {
+  filled:
+    'inline-flex items-center justify-center rounded-md bg-black px-2 py-1.5 text-sm font-medium text-white hover:bg-black/90 whitespace-nowrap lg:px-3',
+  outline: cn(buttonVariants({ size: 'sm', variant: 'outline' }), 'px-2 text-sm lg:px-3'),
+};
+
+export type SuggestGigButtonVariant = keyof typeof suggestGigButtonVariants;
+
 export interface HeaderActionsProps {
-  countryIso?: string;
   communityName?: string;
+  communityDescription?: string;
+  suggestGigButtonVariant?: SuggestGigButtonVariant;
 }
 
 const adminHref: Route = '/admin';
 const aboutHref: Route = '/about';
 
 export default function HeaderActions(props: HeaderActionsProps) {
-  const { countryIso, communityName } = props;
+  const { communityName, communityDescription, suggestGigButtonVariant = 'filled' } = props;
 
   const telegramUrl = clientEnv.telegramUrl;
   const githubUrl = clientEnv.githubUrl;
@@ -60,25 +71,29 @@ export default function HeaderActions(props: HeaderActionsProps) {
   const hasMiddleRowsBeforeAboutDesktop = authState?.isAdmin === true;
 
   const showDividerAfterAuthDesktop = hasAuthPrimaryRow && hasMiddleRowsBeforeAboutDesktop;
-  /** Mobile menu always stacks Location links above About — separate account header from navigator. */
-  const showDividerAfterAuthMobile = hasAuthPrimaryRow;
+  const hasMobileNavigation = Boolean(telegramUrl || isAdmin);
+  /** Separate the mobile account header from the Telegram and admin links. */
+  const showDividerAfterAuthMobile = hasAuthPrimaryRow && hasMobileNavigation;
 
-  /** Desktop: About separated when the menu shows account UX (not Telegram-only About row). */
-  const showDividerBeforeAboutDesktop = hasVisibleAuthState || isSignInShownInMenu;
+  /** Separate the bottom of each menu from account and navigation items. */
+  const showDividerBeforeAboutDesktop = hasAuthPrimaryRow;
+  const showDividerBeforeAboutMobile = hasAuthPrimaryRow || hasMobileNavigation;
 
   return (
     <div className="min-w-0 justify-self-end flex items-center space-x-4">
-      <div className="hidden sm:block">
-        <CommunityPopover
-          communityName={communityName}
-          countryIso={countryIso}
-        />
-      </div>
+      {communityName ? (
+        <div className="hidden sm:block">
+          <CommunityPopover
+            communityName={communityName}
+            description={communityDescription}
+          />
+        </div>
+      ) : null}
 
       {!!suggestGigHref && (
         <Link
           href={suggestGigHref}
-          className="inline-flex items-center justify-center rounded-md bg-black px-2 py-1.5 text-sm font-medium text-white hover:bg-black/90 whitespace-nowrap lg:px-3"
+          className={suggestGigButtonVariants[suggestGigButtonVariant]}
           aria-label="Suggest a gig"
           title="Suggest a gig"
         >
@@ -98,20 +113,9 @@ export default function HeaderActions(props: HeaderActionsProps) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Telegram"
+            title="Open Telegram channel"
           >
             <FaTelegramPlane className="text-xl text-black-500 hover:text-black-700" />
-          </a>
-        )}
-
-        {!!githubUrl && (
-          <a
-            href={githubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="GitHub"
-            title="GitHub"
-          >
-            <FaGithub className="text-xl text-black-500 hover:text-black-700" />
           </a>
         )}
 
@@ -147,11 +151,30 @@ export default function HeaderActions(props: HeaderActionsProps) {
                 </Link>
               ) : null}
               {showDividerBeforeAboutDesktop ? <HeaderMenuDivider /> : null}
+              {!!githubUrl && (
+                <a
+                  href={githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={headerMenuNavItemClass}
+                  onClick={() => setDesktopMenuOpen(false)}
+                >
+                  <FaGithub
+                    className="h-4 w-4"
+                    aria-hidden
+                  />
+                  GitHub
+                </a>
+              )}
               <Link
                 href={aboutHref}
                 className={headerMenuNavItemClass}
                 onClick={() => setDesktopMenuOpen(false)}
               >
+                <Info
+                  className="h-4 w-4 shrink-0"
+                  aria-hidden
+                />
                 About
               </Link>
             </div>
@@ -180,12 +203,6 @@ export default function HeaderActions(props: HeaderActionsProps) {
               <HeaderAuthActions />
               {showDividerAfterAuthMobile ? <HeaderMenuDivider /> : null}
 
-              <CommunityPopover
-                communityName={communityName}
-                countryIso={countryIso}
-                cn="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-muted"
-              />
-
               {!!telegramUrl && (
                 <a
                   href={telegramUrl}
@@ -196,19 +213,6 @@ export default function HeaderActions(props: HeaderActionsProps) {
                 >
                   <FaTelegramPlane className="text-lg" />
                   Telegram
-                </a>
-              )}
-
-              {!!githubUrl && (
-                <a
-                  href={githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={headerMenuNavItemClass}
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <FaGithub className="h-4 w-4" />
-                  GitHub
                 </a>
               )}
 
@@ -226,13 +230,37 @@ export default function HeaderActions(props: HeaderActionsProps) {
                 </Link>
               ) : null}
 
-              <HeaderMenuDivider />
+              {showDividerBeforeAboutMobile ? <HeaderMenuDivider /> : null}
+              <CommunityPopover
+                communityName={communityName}
+                description={communityDescription}
+                className={cn(headerMenuNavItemClass, 'w-full text-left')}
+              />
+              {!!githubUrl && (
+                <a
+                  href={githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={headerMenuNavItemClass}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <FaGithub
+                    className="h-4 w-4"
+                    aria-hidden
+                  />
+                  GitHub
+                </a>
+              )}
               <Link
                 href={aboutHref}
                 className={headerMenuNavItemClass}
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="About"
               >
+                <Info
+                  className="h-4 w-4 shrink-0"
+                  aria-hidden
+                />
                 About
               </Link>
             </div>

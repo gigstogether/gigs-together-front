@@ -1,37 +1,55 @@
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { UserRoundGroup } from 'lucide-react';
+
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 interface CommunityPopoverProps {
   communityName?: string;
-  countryIso?: string;
-  cn?: string;
+  description?: string;
+  className?: string;
 }
 
 export default function CommunityPopover(props: CommunityPopoverProps) {
-  const { communityName, cn = 'flex items-center gap-1 text-base font-normal text-gray-800' } =
-    props;
+  const {
+    communityName,
+    description,
+    className = 'flex items-center gap-1 text-base font-normal text-gray-800',
+  } = props;
 
   if (!communityName) {
     return null;
+  }
+
+  const label = (
+    <>
+      <UserRoundGroup
+        aria-hidden="true"
+        className="h-4 w-4 shrink-0"
+      />
+      {communityName}
+    </>
+  );
+
+  if (!description) {
+    return <span className={className}>{label}</span>;
   }
 
   return (
     <Popover>
       <PopoverTrigger
         type="button"
-        className={cn}
+        className={`${className} focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring`}
         aria-label="Community"
         title="Community"
       >
-        <UserRoundGroup className="h-4 w-4" />
-        {communityName}
+        {label}
       </PopoverTrigger>
       <PopoverContent
+        aria-label={communityName}
         className="w-auto px-3 py-2 text-sm"
         align="end"
         side="bottom"
       >
-        This feed is curated for the {communityName} community.
+        {description}
       </PopoverContent>
     </Popover>
   );

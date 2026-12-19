@@ -2,7 +2,7 @@
 
 Frontend for the Gigs Together platform. This repository contains a Next.js app that:
 
-- redirects the root route to the public gigs feed
+- renders the homepage at the root route
 - renders the public feed for supported locations
 - exposes stable public gig permalink redirects via `/gigs/[publicId]`
 - exposes a public `/suggest` placeholder and a Telegram-aware `/suggest/launch` entry
@@ -77,7 +77,7 @@ http://localhost:3000
 
 Useful routes:
 
-- `/` -> redirects to the default feed route
+- `/` -> homepage
 - `/feed` -> redirects to the default feed route
 - `/feed/es/barcelona` -> current supported public feed
 - `/gigs/:publicId` -> redirects to the default feed route anchored to the target gig

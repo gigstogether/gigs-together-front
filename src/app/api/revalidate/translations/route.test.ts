@@ -99,6 +99,16 @@ describe('POST', () => {
     expect(revalidatePathMock).toHaveBeenCalledWith('/feed/es/barcelona');
   });
 
+  it('should revalidate the homepage when a home translation changes', async () => {
+    const response = await POST(
+      createRequest({ secret: 'top-secret', body: { namespace: 'home' } }),
+    );
+
+    expect(response.status).toBe(204);
+    expect(revalidateTagMock).toHaveBeenCalledWith('translations:ns:home', { expire: 0 });
+    expect(revalidatePathMock).toHaveBeenCalledWith('/');
+  });
+
   it('should revalidate llms.txt when llms namespace changes', async () => {
     const response = await POST(
       createRequest({ secret: 'top-secret', body: { namespace: 'llms' } }),

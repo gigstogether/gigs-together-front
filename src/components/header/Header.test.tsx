@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 
 import Header from '@/components/header/Header';
 
@@ -25,11 +25,7 @@ describe('Header', () => {
 
   it('should render center slot children', () => {
     render(
-      <Header
-        countryIso="es"
-        communitySlug="barcelona"
-        communityName="Barcelona"
-      >
+      <Header communityName="Barcelona">
         <div data-testid="header-center-slot">Center</div>
       </Header>,
     );
@@ -38,28 +34,38 @@ describe('Header', () => {
     expect(screen.getByTestId('header-actions')).toBeInTheDocument();
   });
 
-  it('should link home to feed location when country and community are provided', () => {
-    render(
-      <Header
-        countryIso="es"
-        communitySlug="barcelona"
-        communityName="Barcelona"
-      />,
-    );
+  it('should link the logo to the homepage when a community is displayed', () => {
+    render(<Header communityName="Barcelona" />);
 
     expect(screen.getByRole('link', { name: 'Gigs Together! — home' })).toHaveAttribute(
       'href',
-      '/feed/es/barcelona',
+      '/',
     );
   });
 
-  it('should link home to root when location is omitted', () => {
+  it('should link the logo to the homepage when no community is displayed', () => {
     render(<Header />);
 
     expect(screen.getByRole('link', { name: 'Gigs Together! — home' })).toHaveAttribute(
       'href',
       '/',
     );
+  });
+
+  it('should show the full logo on mobile when the header uses its default settings', () => {
+    render(<Header />);
+
+    const logo = screen.getByRole('link', { name: 'Gigs Together! — home' });
+
+    expect(within(logo).getByText('Together')).not.toHaveClass('hidden');
+  });
+
+  it('should shorten the logo only on mobile when the compact option is enabled', () => {
+    render(<Header isLogoCompactOnMobile />);
+
+    const logo = screen.getByRole('link', { name: 'Gigs Together! — home' });
+
+    expect(within(logo).getByText('Together')).toHaveClass('hidden', 'sm:inline');
   });
 
   it('should not expose the site logo as the page heading', () => {

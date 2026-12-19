@@ -203,6 +203,46 @@ describe('fetchApiJson', () => {
     await expect(action).rejects.toThrow('bad gateway');
   });
 
+  it('should retain the server error status when the error body contains invalid JSON', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response('', {
+        status: 502,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const { fetchApiJson } = await import('@/lib/api-core');
+
+    const action = fetchApiJson('v1/translations', 'GET', undefined, OMIT_CREDENTIALS);
+
+    await expect(action).rejects.toMatchObject({
+      name: 'ApiError',
+      message: 'Unable to read the server error response.',
+      statusCode: 502,
+      cause: expect.any(SyntaxError),
+    });
+  });
+
+  it('should identify an unreadable response body when a successful response contains invalid JSON', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response('{', {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const { fetchApiJson } = await import('@/lib/api-core');
+
+    const action = fetchApiJson('v1/translations', 'GET', undefined, OMIT_CREDENTIALS);
+
+    await expect(action).rejects.toMatchObject({
+      name: 'ApiResponseBodyError',
+      message: 'Unable to read the API response body.',
+      statusCode: 200,
+      cause: expect.any(SyntaxError),
+    });
+  });
+
   it('should remove content-type header when data is FormData', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse({ ok: true }, 200));
     vi.stubGlobal('fetch', fetchMock);

@@ -3,7 +3,7 @@ const allowedDevOrigins = process.env.ALLOWED_DEV_ORIGINS?.split(',')
   .filter(Boolean);
 
 const DEFAULT_FEED_PATH = '/feed/es/barcelona';
-const DEFAULT_FEED_ALIASES = ['/', '/feed', '/feed/es', '/feed/barcelona'];
+const DEFAULT_FEED_ALIASES = ['/feed', '/feed/es', '/feed/barcelona'];
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

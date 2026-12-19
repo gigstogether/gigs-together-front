@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { apiPublicRequest } from '@/lib/api-public';
+import type { ApiPublicRequestInit } from '@/lib/api-public';
 import { parseLocaleGetTranslationsResponseBody } from '@/lib/api-boundary-schemas';
 import type { V1LocaleGetTranslationsResponseBody } from '@/lib/api-boundary-schemas';
 import {
@@ -26,6 +27,10 @@ export class GetTranslationsError extends Error {
   }
 }
 
+interface GetTranslationsOptions {
+  cache: 'no-store';
+}
+
 function parseRequestedTranslationNamespaces(
   namespaces: string | readonly string[],
 ): readonly string[] {
@@ -41,7 +46,7 @@ function parseRequestedTranslationNamespaces(
 }
 
 /**
- * Server-side translations loader (cached for 1h).
+ * Server-side translations loader. Raw HTTP responses are cached for 1 hour by default.
  *
  * - Requires explicit namespace(s); front never fetches all API namespaces (e.g. telegram).
  * - Uses `accept-language` header by default (primary locale tag like "en", "es", "ru")
@@ -49,6 +54,7 @@ function parseRequestedTranslationNamespaces(
 export async function getTranslations(
   locale: LocaleIso = DEFAULT_LOCALE_ISO,
   namespaces: string | readonly string[],
+  options?: GetTranslationsOptions,
 ): Promise<V1LocaleGetTranslationsResponseBody> {
   const namespacesList = parseRequestedTranslationNamespaces(namespaces);
 
@@ -66,13 +72,18 @@ export async function getTranslations(
 
   const url = `/v1/translations?namespaces=${encodeURIComponent(nsQuery)}`;
 
-  const raw = await apiPublicRequest<unknown>(url, 'GET', undefined, {
+  const init: ApiPublicRequestInit = {
     headers: { 'accept-language': locale },
-    next: {
+  };
+  if (options?.cache === 'no-store') {
+    init.cache = options.cache;
+  } else {
+    init.next = {
       revalidate: serverEnv.translationsRevalidateSeconds,
       tags: namespacesList.map((namespace) => buildTranslationNamespaceCacheTag(namespace)),
-    },
-  });
+    };
+  }
 
+  const raw = await apiPublicRequest<unknown>(url, 'GET', undefined, init);
   return parseLocaleGetTranslationsResponseBody(raw);
 }

@@ -17,13 +17,13 @@ import { usePrependScrollRestore } from '@/app/feed/_hooks/usePrependScrollResto
 import { useEventHashLoader } from '@/app/feed/_hooks/useEventHashLoader';
 import { feedAroundQueryOptions } from '@/app/feed/_lib/fetchFeedAroundQuery';
 import { feedAnchorDateByPublicIdQueryOptions } from '@/app/feed/_lib/fetchFeedAnchorDateQuery';
+import { scrollToFeedElement } from '@/app/feed/_lib/scrollToFeedElement';
 import { useFeedInfiniteQuery } from '@/app/feed/_hooks/useFeedInfiniteQuery';
 import { useHeaderConfig } from '@/app/feed/_providers/HeaderConfigProvider';
 import { clientEnv } from '@/env/client-env';
 import { gigToEvent } from '@/lib/feed/feed.mapper';
 
-const feedMainClassName =
-  'mx-auto flex w-full flex-col gap-2.5 overflow-auto pb-5 max-[600px]:items-center';
+const FEED_ANCHOR_OFFSET_PX = 32;
 
 interface FeedClientProps {
   countryIso: string; // ISO like "es"
@@ -48,8 +48,9 @@ export default function FeedClient(props: FeedClientProps) {
 
   const clearHashFromUrl = useClearFeedLocationHash();
   const { setConfig: setHeaderConfig } = useHeaderConfig();
-  const headerH = useHeaderHeight(); // will pick [data-app-header], fallback 45
+  useHeaderHeight(); // Keep --header-h in sync with [data-app-header], with a 45px fallback.
   const queryClient = useQueryClient();
+  const [scrollContainer, setScrollContainer] = useState<HTMLElement | null>(null);
 
   const feedQuery = useFeedInfiniteQuery({
     countryIso,
@@ -83,7 +84,7 @@ export default function FeedClient(props: FeedClientProps) {
   const inFlightJumpRef = useRef(false);
   const { capture: capturePrependAnchor, clear: clearPrependAnchor } = usePrependScrollRestore({
     events,
-    headerOffsetPx: headerH ?? 0,
+    scrollContainer,
   });
 
   const bumpInfiniteScrollResetKey = useCallback(() => {
@@ -148,10 +149,10 @@ export default function FeedClient(props: FeedClientProps) {
 
   const { visibleEventDate, visibleEventDateRange } = useVisibleEventDateOnScroll({
     events,
-    headerOffsetPx: headerH ?? 0,
+    scrollContainer,
   });
 
-  useHashAutoScroll({ events, headerOffsetPx: headerH ?? 0, extraOffsetPx: 32 });
+  useHashAutoScroll({ events, scrollContainer, extraOffsetPx: FEED_ANCHOR_OFFSET_PX });
   useEventHashLoader({
     isEnabled: !isInitialLoading,
     isBusyRef: inFlightJumpRef,
@@ -166,6 +167,7 @@ export default function FeedClient(props: FeedClientProps) {
   });
 
   const { sentinelRef: bottomSentinelRef } = useInfiniteScroll({
+    scrollContainer,
     isEnabled: true,
     canLoadMore: hasMore && !isInitialLoading && !isLoadingNext && !loading.jump,
     isLoading: isInitialLoading || isLoadingNext || loading.jump,
@@ -174,6 +176,7 @@ export default function FeedClient(props: FeedClientProps) {
   });
 
   const { sentinelRef: topSentinelRef } = useInfiniteScroll({
+    scrollContainer,
     isEnabled: true,
     canLoadMore: hasPrev && !isInitialLoading && !isLoadingPrev && !loading.jump,
     isLoading: isInitialLoading || isLoadingPrev || loading.jump,
@@ -192,19 +195,18 @@ export default function FeedClient(props: FeedClientProps) {
 
   const handleDayClick = useCallback(
     async (day: Date) => {
+      if (!scrollContainer) return;
+
       const key = toLocalYMD(day);
 
       clearHashFromUrl();
 
       const scrollToTarget = (el: HTMLElement) => {
-        const headerPx = headerH ?? 0;
-        const EXTRA_OFFSET_PX = 32;
-        const top = window.scrollY + el.getBoundingClientRect().top - headerPx - EXTRA_OFFSET_PX;
-        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        scrollToFeedElement(scrollContainer, el, FEED_ANCHOR_OFFSET_PX);
       };
 
       // 1) Try to scroll to an already-loaded anchor.
-      let target = document.querySelector<HTMLElement>(`[data-date="${key}"]`);
+      let target = scrollContainer.querySelector<HTMLElement>(`[data-date="${key}"]`);
       if (!target) {
         const firstEvent = events.find((e) => e.date === key);
         if (firstEvent) {
@@ -231,7 +233,7 @@ export default function FeedClient(props: FeedClientProps) {
         await new Promise<void>((r) =>
           requestAnimationFrame(() => requestAnimationFrame(() => r())),
         );
-        target = document.querySelector<HTMLElement>(`[data-date="${key}"]`);
+        target = scrollContainer.querySelector<HTMLElement>(`[data-date="${key}"]`);
         if (!target) {
           const firstEvent = windowEvents.find((e) => e.date === key);
           if (firstEvent) {
@@ -250,7 +252,7 @@ export default function FeedClient(props: FeedClientProps) {
         inFlightJumpRef.current = false;
       }
     },
-    [clearHashFromUrl, events, fetchAroundAndReplace, headerH, bumpInfiniteScrollResetKey],
+    [clearHashFromUrl, events, fetchAroundAndReplace, scrollContainer, bumpInfiniteScrollResetKey],
   );
 
   useFeedHeaderConfigSync({
@@ -260,33 +262,21 @@ export default function FeedClient(props: FeedClientProps) {
     onDayClick: handleDayClick,
   });
 
-  if (isInitialLoading) {
-    return (
-      <div className="min-h-[100svh]">
-        <main className={feedMainClassName}>
-          <div className="flex justify-center items-center h-96">
-            <div className="text-lg">Loading events...</div>
-          </div>
-        </main>
-      </div>
-    );
-  }
-
-  if (visibleError) {
-    return (
-      <div className="min-h-[100svh]">
-        <main className={feedMainClassName}>
-          <div className="flex justify-center items-center h-96">
-            <div className="text-lg text-red-600">Error: {visibleError}</div>
-          </div>
-        </main>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-[100svh]">
-      <main className={feedMainClassName}>
+    <main
+      ref={setScrollContainer}
+      className="h-[calc(100dvh-var(--header-h))] overflow-x-hidden overflow-y-auto scroll-pt-8 pb-5"
+      tabIndex={0}
+    >
+      {isInitialLoading ? (
+        <div className="flex h-96 items-center justify-center">
+          <div className="text-lg">Loading events...</div>
+        </div>
+      ) : visibleError ? (
+        <div className="flex h-96 items-center justify-center">
+          <div className="text-lg text-red-600">Error: {visibleError}</div>
+        </div>
+      ) : (
         <div className="w-full px-8 md:px-8 py-8">
           {loading.jump ? (
             <div
@@ -325,7 +315,7 @@ export default function FeedClient(props: FeedClientProps) {
             <div className="py-4 text-center text-gray-500">Loading more…</div>
           ) : null}
         </div>
-      </main>
-    </div>
+      )}
+    </main>
   );
 }
