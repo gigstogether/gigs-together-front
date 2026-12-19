@@ -44,7 +44,7 @@ describe('HomePage', () => {
       screen.getByRole('heading', { level: 1, name: 'Go to gigs together.' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Meet people in Barcelona who love the same music as you.', {
+      screen.getByText('Meet people who love the same music as you.', {
         exact: false,
       }),
     ).toBeInTheDocument();

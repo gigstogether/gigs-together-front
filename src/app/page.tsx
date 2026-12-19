@@ -27,7 +27,18 @@ export default function HomePage() {
         <div className="row-start-2 grid w-full max-w-5xl items-center gap-20 md:grid-cols-2 md:gap-12">
           <div className="text-center md:text-left">
             <h1 className="text-[clamp(2.375rem,12vw,3.25rem)] font-bold leading-none tracking-[-0.055em] md:text-[clamp(3rem,6.65vw,4.875rem)]">
-              Go to gigs <span className="block">together.</span>
+              Go to gigs{' '}
+              <span className="relative mx-auto block w-fit md:mx-0">
+                together.
+                <svg
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-[0.21em] left-0 h-[0.16em] w-full fill-black"
+                  preserveAspectRatio="none"
+                  viewBox="0 0 300 20"
+                >
+                  <path d="M2 14C68 0 206-4 294 7Q305 10 294 13C189 8 103 11 5 19Q-2 19 2 14Z" />
+                </svg>
+              </span>
             </h1>
             <p className="mx-auto mt-5 max-w-[24em] text-pretty leading-relaxed text-muted-foreground sm:mt-6 sm:text-lg md:mx-0">
               Meet people who love the same music as you. Pick a gig, say hi, and make plans.
