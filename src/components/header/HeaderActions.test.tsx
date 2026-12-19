@@ -49,6 +49,7 @@ import { useTelegramAuth } from '@/hooks/use-telegram-auth';
 
 describe('HeaderActions', () => {
   beforeEach(() => {
+    mockClientEnv.telegramUrl = undefined;
     mockClientEnv.githubUrl = undefined;
     mockClientEnv.isPublicSuggestGigEnabled = false;
     vi.mocked(useTelegramAuth).mockReturnValue({
@@ -108,6 +109,17 @@ describe('HeaderActions', () => {
     render(<HeaderActions />);
 
     expect(screen.queryByRole('link', { name: 'GitHub' })).not.toBeInTheDocument();
+  });
+
+  it('should describe the Telegram channel destination when the header link is configured', () => {
+    mockClientEnv.telegramUrl = 'https://t.me/example_channel';
+
+    render(<HeaderActions />);
+
+    expect(screen.getByRole('link', { name: 'Telegram' })).toHaveAttribute(
+      'title',
+      'Open Telegram channel',
+    );
   });
 
   it.each([

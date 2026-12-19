@@ -117,6 +117,7 @@ export default function HeaderActions(props: HeaderActionsProps) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Telegram"
+            title="Open Telegram channel"
           >
             <FaTelegramPlane className="text-xl text-black-500 hover:text-black-700" />
           </a>
