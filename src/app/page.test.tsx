@@ -170,7 +170,7 @@ describe('HomePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Community' }));
 
     expect(screen.getByRole('dialog', { name: 'Barcelona' })).toHaveTextContent(
-      'Barcelona community.',
+      'Barcelona is our only community for now.',
     );
   });
 
