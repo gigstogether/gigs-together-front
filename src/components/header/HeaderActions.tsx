@@ -71,8 +71,8 @@ export default function HeaderActions(props: HeaderActionsProps) {
   const hasMiddleRowsBeforeAboutDesktop = authState?.isAdmin === true;
 
   const showDividerAfterAuthDesktop = hasAuthPrimaryRow && hasMiddleRowsBeforeAboutDesktop;
-  const hasMobileNavigation = Boolean(communityName || telegramUrl || isAdmin);
-  /** Separate the mobile account header from the community, Telegram, and admin links. */
+  const hasMobileNavigation = Boolean(telegramUrl || isAdmin);
+  /** Separate the mobile account header from the Telegram and admin links. */
   const showDividerAfterAuthMobile = hasAuthPrimaryRow && hasMobileNavigation;
 
   /** Separate the About and GitHub group from any rows above it. */
@@ -81,26 +81,28 @@ export default function HeaderActions(props: HeaderActionsProps) {
 
   return (
     <div className="min-w-0 justify-self-end flex items-center space-x-4">
-      <div className="hidden sm:block">
-        <CommunityPopover
-          communityName={communityName}
-          description={communityDescription}
-        />
-      </div>
-
-      {!!suggestGigHref && (
-        <Link
-          href={suggestGigHref}
-          className={suggestGigButtonVariants[suggestGigButtonVariant]}
-          aria-label="Suggest a gig"
-          title="Suggest a gig"
-        >
-          <span className="hidden lg:inline">Suggest a gig</span>
-          <FaRegLightbulb
-            className="text-[1.05em] lg:hidden"
-            aria-hidden
+      {Boolean(communityName || suggestGigHref) && (
+        <div className="flex items-center gap-2 sm:gap-4">
+          <CommunityPopover
+            communityName={communityName}
+            description={communityDescription}
           />
-        </Link>
+
+          {!!suggestGigHref && (
+            <Link
+              href={suggestGigHref}
+              className={suggestGigButtonVariants[suggestGigButtonVariant]}
+              aria-label="Suggest a gig"
+              title="Suggest a gig"
+            >
+              <span className="hidden lg:inline">Suggest a gig</span>
+              <FaRegLightbulb
+                className="text-[1.05em] lg:hidden"
+                aria-hidden
+              />
+            </Link>
+          )}
+        </div>
       )}
 
       {/* Desktop actions */}
@@ -200,12 +202,6 @@ export default function HeaderActions(props: HeaderActionsProps) {
             <div className="flex flex-col gap-1">
               <HeaderAuthActions />
               {showDividerAfterAuthMobile ? <HeaderMenuDivider /> : null}
-
-              <CommunityPopover
-                communityName={communityName}
-                description={communityDescription}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-muted"
-              />
 
               {!!telegramUrl && (
                 <a

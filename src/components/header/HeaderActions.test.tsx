@@ -66,7 +66,7 @@ describe('HeaderActions', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Menu' })[0]!);
   }
 
-  it('should show the page description when opening the desktop community popover', () => {
+  it('should show the page description when opening the community popover from the header', () => {
     const communityDescription = 'This feed is curated for the Barcelona community.';
     render(
       <HeaderActions
@@ -88,7 +88,7 @@ describe('HeaderActions', () => {
     expect(screen.getByText('Barcelona').closest('a, button')).toBeNull();
   });
 
-  it('should show the community description when selecting the community in the mobile menu', () => {
+  it('should keep the community control in the header when opening the mobile menu', () => {
     const communityDescription = 'This feed is curated for the Madrid community.';
     render(
       <HeaderActions
@@ -98,9 +98,10 @@ describe('HeaderActions', () => {
     );
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Menu' })[1]);
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Community' }));
 
-    expect(screen.getByRole('dialog', { name: 'Madrid' })).toHaveTextContent(communityDescription);
+    expect(
+      within(screen.getByRole('dialog')).queryByRole('button', { name: 'Community' }),
+    ).not.toBeInTheDocument();
   });
 
   it('should hide the GitHub link when both menus are closed', () => {
