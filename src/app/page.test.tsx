@@ -1,9 +1,16 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { ZodError } from 'zod';
 
 import type { V1TranslationsByNamespace } from '@/lib/api-boundary-schemas';
+import { ApiError, ApiNetworkError, ApiRequestError } from '@/lib/api-errors';
 import HomePage, { metadata } from './page';
 
-const apiPublicRequestMock = vi.hoisted(() => vi.fn());
+const { apiPublicRequestMock, loggerWarnMock } = vi.hoisted(() => ({
+  apiPublicRequestMock: vi.fn(),
+  loggerWarnMock: vi.fn(),
+}));
+
+const translationsEndpoint = '/v1/translations?namespaces=home';
 
 const { clientEnv, telegramChannelUrl } = vi.hoisted(() => {
   const telegramChannelUrl = 'https://t.me/example_channel';
@@ -31,6 +38,7 @@ vi.mock('@/env/server-env', () => ({
 }));
 
 vi.mock('@/lib/api-public', () => ({ apiPublicRequest: apiPublicRequestMock }));
+vi.mock('@/lib/logger', () => ({ logger: { warn: loggerWarnMock } }));
 
 async function renderPage(translations: V1TranslationsByNamespace = {}) {
   apiPublicRequestMock.mockResolvedValue({ locale: 'en', translations });
@@ -40,6 +48,7 @@ async function renderPage(translations: V1TranslationsByNamespace = {}) {
 describe('HomePage', () => {
   beforeEach(() => {
     apiPublicRequestMock.mockReset();
+    loggerWarnMock.mockReset();
     clientEnv.isPublicSuggestGigEnabled = true;
     clientEnv.isAuthEnabled = true;
     clientEnv.telegramUrl = telegramChannelUrl;
@@ -55,6 +64,94 @@ describe('HomePage', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Go to gigs together.' }),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    {
+      error: new ApiNetworkError({
+        method: 'GET',
+        url: `https://api.example.com${translationsEndpoint}`,
+        cause: new TypeError('fetch failed'),
+      }),
+      reason: 'network_error',
+      statusCode: undefined,
+    },
+    {
+      error: new ApiError('Service unavailable', 503),
+      reason: 'server_error',
+      statusCode: 503,
+    },
+  ])('should show the main actions without translated content on $reason', async (failure) => {
+    apiPublicRequestMock.mockRejectedValue(
+      new ApiRequestError({
+        endpointOrUrl: translationsEndpoint,
+        method: 'GET',
+        error: failure.error,
+      }),
+    );
+
+    render(await HomePage());
+
+    const main = within(screen.getByRole('main'));
+    expect(main.getByRole('heading', { level: 1, name: 'Go to gigs together.' })).toBeVisible();
+    expect(main.getByRole('link', { name: 'Browse gigs' })).toBeVisible();
+    expect(main.getByRole('link', { name: 'Telegram channel' })).toBeVisible();
+    expect(main.getByRole('link', { name: 'Suggest a gig' })).toBeVisible();
+    expect(main.getAllByRole('paragraph')).toHaveLength(1);
+    expect(main.queryByRole('figure')).not.toBeInTheDocument();
+    expect(loggerWarnMock).toHaveBeenCalledExactlyOnceWith('home_translations_unavailable', {
+      namespace: 'home',
+      locale: 'en',
+      reason: failure.reason,
+      statusCode: failure.statusCode,
+    });
+  });
+
+  it('should show translated content on a new render when the API recovers', async () => {
+    const introduction = 'Find someone to go to a gig with.';
+    const message = 'Anyone up for meeting before the gig?';
+    apiPublicRequestMock
+      .mockRejectedValueOnce(
+        new ApiRequestError({
+          endpointOrUrl: translationsEndpoint,
+          method: 'GET',
+          error: new ApiError('Service unavailable', 503),
+        }),
+      )
+      .mockResolvedValueOnce({
+        locale: 'en',
+        translations: {
+          home: {
+            intro: { value: introduction, format: 'plain', kind: 'text' },
+            'chat.message1': { value: message, format: 'plain', kind: 'text' },
+          },
+        },
+      });
+
+    const { rerender } = render(await HomePage());
+    rerender(await HomePage());
+
+    expect(screen.getByText(introduction)).toBeVisible();
+    expect(screen.getByRole('figure', { name: 'Example conversation' })).toHaveTextContent(message);
+  });
+
+  it('should propagate the request error when the API returns a client error', async () => {
+    const error = new ApiRequestError({
+      endpointOrUrl: translationsEndpoint,
+      method: 'GET',
+      error: new ApiError('Not found', 404),
+    });
+    apiPublicRequestMock.mockRejectedValue(error);
+
+    await expect(HomePage()).rejects.toBe(error);
+    expect(loggerWarnMock).not.toHaveBeenCalled();
+  });
+
+  it('should propagate the validation error when the API returns malformed translations', async () => {
+    apiPublicRequestMock.mockResolvedValue({ locale: 'en', translations: [] });
+
+    await expect(HomePage()).rejects.toBeInstanceOf(ZodError);
+    expect(loggerWarnMock).not.toHaveBeenCalled();
   });
 
   it.each<{ condition: string; translations: V1TranslationsByNamespace }>([

@@ -116,11 +116,22 @@ export async function fetchApiJson<TResponse>(
   }
 
   const contentType = response.headers.get('Content-Type') ?? '';
-  const result = hasNoResponseBody(method, response)
-    ? undefined
-    : isJsonContentType(contentType)
-      ? await response.json()
-      : await response.text();
+  let result: unknown;
+  try {
+    result = hasNoResponseBody(method, response)
+      ? undefined
+      : isJsonContentType(contentType)
+        ? await response.json()
+        : await response.text();
+  } catch (e) {
+    if (response.status < 500 || isAbortError(e)) {
+      throw e;
+    }
+
+    throw new ApiError('Unable to read the server error response.', response.status, undefined, {
+      cause: e,
+    });
+  }
 
   if (!response.ok) {
     const code = isRecord(result) && typeof result.code === 'string' ? result.code : undefined;
