@@ -30,8 +30,7 @@ export default function HomePage() {
               Go to gigs <span className="block">together.</span>
             </h1>
             <p className="mx-auto mt-5 max-w-[24em] text-pretty leading-relaxed text-muted-foreground sm:mt-6 sm:text-lg md:mx-0">
-              Meet people in Barcelona who love the same music as you. Pick a gig, say hi, and make
-              plans.
+              Meet people who love the same music as you. Pick a gig, say hi, and make plans.
             </p>
 
             <div className="mt-6 flex flex-wrap justify-center gap-2 sm:mt-7 sm:gap-3 md:justify-start">
