@@ -22,8 +22,9 @@ export default function HomePage() {
         communityFeedHref={DEFAULT_FEED_PATH}
         suggestGigButtonVariant="outline"
       />
-      <main className="flex min-h-[calc(100dvh-var(--header-h))] justify-center bg-background px-4 py-10 sm:items-center sm:px-6 sm:pb-20 sm:pt-12">
-        <div className="grid w-full max-w-5xl items-center gap-8 sm:gap-10 md:grid-cols-2 md:gap-12">
+      <main className="grid min-h-[calc(100dvh-var(--header-h))] grid-rows-[1fr_auto_3fr] justify-items-center bg-background px-4 py-10 sm:px-6 sm:pt-12 md:flex md:items-center md:justify-center md:pb-20">
+        {/* On mobile, flexible rows sit outside the content so the gap stays fixed. */}
+        <div className="row-start-2 grid w-full max-w-5xl items-center gap-20 md:grid-cols-2 md:gap-12">
           <div className="text-center md:text-left">
             <h1 className="text-[clamp(2.375rem,12vw,3.25rem)] font-bold leading-none tracking-[-0.055em] md:text-[clamp(3rem,6.65vw,4.875rem)]">
               Go to gigs <span className="block">together.</span>
@@ -73,7 +74,7 @@ export default function HomePage() {
 
           <figure
             aria-label="Example conversation"
-            className="mx-auto flex w-full max-w-[28rem] flex-col gap-3 px-1.5 text-left text-[0.9375rem] max-sm:-translate-y-3 sm:text-base lg:text-lg"
+            className="mx-auto flex w-full max-w-[28rem] flex-col gap-3 px-1.5 text-left text-[0.9375rem] sm:text-base lg:text-lg"
           >
             <blockquote
               className={`${messageClassName} self-start bg-muted after:-left-1.5 lg:max-w-[79%]`}
