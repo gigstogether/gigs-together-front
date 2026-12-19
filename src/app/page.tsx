@@ -5,12 +5,47 @@ import Header from '@/components/header/Header';
 import { Button } from '@/components/ui/button';
 import { clientEnv } from '@/env/client-env';
 import { DEFAULT_FEED_PATH } from '@/lib/feed/feed.routes';
+import { DEFAULT_LOCALE_ISO } from '@/lib/i18n/locale.constants';
+import { resolveTranslationValue } from '@/lib/i18n/translation-value';
+import { getTranslations } from '@/lib/i18n/translations.server';
 import { SUGGEST_ROUTE } from '@/lib/suggest-paths';
+import { cn } from '@/lib/utils';
+import type { V1TranslationValue } from '@/lib/api-boundary-schemas';
+
+const TRANSLATION_NAMESPACE = 'home';
 
 const messageClassName =
   'relative max-w-[90%] text-balance rounded-2xl px-4 py-3 after:absolute after:bottom-0 after:h-[18px] after:w-[19px] after:bg-inherit after:[clip-path:path("M6_0H19V15C13_18_7_19_0_17Q6_13_6_0Z")]';
 
-export default function HomePage() {
+function getHomeText(key: string, entry: V1TranslationValue | undefined): string | undefined {
+  if (entry === undefined) {
+    return undefined;
+  }
+
+  const value = resolveTranslationValue({ entry, namespace: TRANSLATION_NAMESPACE, key }).trim();
+  return value === '' ? undefined : value;
+}
+
+function getChatMessages(translations: Record<string, V1TranslationValue>) {
+  const messages: [key: string, text: string][] = [];
+
+  for (let messageNumber = 1; ; messageNumber += 1) {
+    const key = `chat.message${messageNumber}`;
+    const text = getHomeText(key, translations[key]);
+    if (text === undefined) {
+      return messages;
+    }
+
+    messages.push([key, text]);
+  }
+}
+
+export default async function HomePage() {
+  const { translations } = await getTranslations(DEFAULT_LOCALE_ISO, TRANSLATION_NAMESPACE);
+  const homeTranslations = translations[TRANSLATION_NAMESPACE] ?? {};
+  const introduction = getHomeText('intro', homeTranslations.intro);
+  const messages = getChatMessages(homeTranslations);
+  const hasChatMessages = messages.length > 0;
   const canSuggestOnSite = clientEnv.isPublicSuggestGigEnabled && clientEnv.isAuthEnabled;
   const telegramUrl = clientEnv.telegramUrl;
 
@@ -24,11 +59,16 @@ export default function HomePage() {
       />
       <main className="grid min-h-[calc(100dvh-var(--header-h))] grid-rows-[1fr_auto_3fr] justify-items-center bg-background px-4 py-10 sm:px-6 sm:pt-12 md:flex md:items-center md:justify-center md:pb-20">
         {/* On mobile, flexible rows sit outside the content so the gap stays fixed. */}
-        <div className="row-start-2 grid w-full max-w-5xl items-center gap-20 md:grid-cols-2 md:gap-12">
-          <div className="text-center md:text-left">
+        <div
+          className={cn(
+            'row-start-2 grid w-full max-w-5xl items-center',
+            hasChatMessages && 'gap-20 md:grid-cols-2 md:gap-12',
+          )}
+        >
+          <div className={cn('text-center', hasChatMessages && 'md:text-left')}>
             <h1 className="text-[clamp(2.375rem,12vw,3.25rem)] font-bold leading-none tracking-[-0.055em] md:text-[clamp(3rem,6.65vw,4.875rem)]">
               Go to gigs{' '}
-              <span className="relative mx-auto block w-fit md:mx-0">
+              <span className={cn('relative mx-auto block w-fit', hasChatMessages && 'md:mx-0')}>
                 together.
                 <svg
                   aria-hidden="true"
@@ -40,11 +80,23 @@ export default function HomePage() {
                 </svg>
               </span>
             </h1>
-            <p className="mx-auto mt-5 max-w-[24em] text-pretty leading-relaxed text-muted-foreground sm:mt-6 sm:text-lg md:mx-0">
-              Meet people who love the same music as you. Pick a gig, say hi, and make plans.
-            </p>
+            {introduction !== undefined ? (
+              <p
+                className={cn(
+                  'mx-auto mt-5 max-w-[24em] text-pretty leading-relaxed text-muted-foreground sm:mt-6 sm:text-lg',
+                  hasChatMessages && 'md:mx-0',
+                )}
+              >
+                {introduction}
+              </p>
+            ) : null}
 
-            <div className="mt-6 flex flex-wrap justify-center gap-2 sm:mt-7 sm:gap-3 md:justify-start">
+            <div
+              className={cn(
+                'mt-6 flex flex-wrap justify-center gap-2 sm:mt-7 sm:gap-3',
+                hasChatMessages && 'md:justify-start',
+              )}
+            >
               <Button
                 asChild
                 className="min-h-11 px-3 lg:px-5"
@@ -82,21 +134,28 @@ export default function HomePage() {
             ) : null}
           </div>
 
-          <figure
-            aria-label="Example conversation"
-            className="mx-auto flex w-full max-w-[28rem] flex-col gap-3 px-1.5 text-left text-[0.9375rem] sm:text-base lg:text-lg"
-          >
-            <blockquote
-              className={`${messageClassName} self-start bg-muted after:-left-1.5 lg:max-w-[79%]`}
+          {hasChatMessages ? (
+            <figure
+              aria-label="Example conversation"
+              className="mx-auto flex w-full max-w-[28rem] flex-col gap-3 px-1.5 text-left text-[0.9375rem] sm:text-base lg:text-lg"
             >
-              I’m going to the show. Anyone want to meet up beforehand?
-            </blockquote>
-            <blockquote
-              className={`${messageClassName} self-end bg-border after:-right-1.5 after:-scale-x-100 dark:bg-zinc-700`}
-            >
-              I’m in! Meet by the entrance?
-            </blockquote>
-          </figure>
+              {messages.map(([key, text], index) => {
+                const alignmentClassName =
+                  index % 2 === 0
+                    ? 'self-start bg-muted after:-left-1.5 lg:max-w-[79%]'
+                    : 'self-end bg-border after:-right-1.5 after:-scale-x-100 dark:bg-zinc-700';
+
+                return (
+                  <blockquote
+                    key={key}
+                    className={`${messageClassName} ${alignmentClassName}`}
+                  >
+                    {text}
+                  </blockquote>
+                );
+              })}
+            </figure>
+          ) : null}
         </div>
       </main>
     </>

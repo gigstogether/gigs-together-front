@@ -1,6 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 
+import type { V1TranslationsByNamespace } from '@/lib/api-boundary-schemas';
 import HomePage from './page';
+
+const apiPublicRequestMock = vi.hoisted(() => vi.fn());
 
 const { clientEnv, telegramChannelUrl } = vi.hoisted(() => {
   const telegramChannelUrl = 'https://t.me/example_channel';
@@ -23,47 +26,135 @@ vi.mock('@/env/server-env', () => ({
   serverEnv: {
     isDevelopment: false,
     isStaging: false,
+    translationsRevalidateSeconds: 3_600, // 1 hour (60 minutes)
   },
 }));
 
-function renderPage() {
-  render(<HomePage />);
+vi.mock('@/lib/api-public', () => ({ apiPublicRequest: apiPublicRequestMock }));
+
+async function renderPage(translations: V1TranslationsByNamespace = {}) {
+  apiPublicRequestMock.mockResolvedValue({ locale: 'en', translations });
+  render(await HomePage());
 }
 
 describe('HomePage', () => {
   beforeEach(() => {
+    apiPublicRequestMock.mockReset();
     clientEnv.isPublicSuggestGigEnabled = true;
     clientEnv.isAuthEnabled = true;
     clientEnv.telegramUrl = telegramChannelUrl;
   });
 
-  it('should show the title and description when opening the homepage', () => {
-    renderPage();
+  it('should show the title when opening the homepage', async () => {
+    await renderPage();
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Go to gigs together.' }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText('Meet people who love the same music as you.', {
-        exact: false,
-      }),
-    ).toBeInTheDocument();
   });
 
-  it('should show both messages in conversation order when opening the homepage', () => {
-    renderPage();
+  it.each<{ condition: string; translations: V1TranslationsByNamespace }>([
+    { condition: 'missing', translations: {} },
+    {
+      condition: 'blank',
+      translations: { home: { intro: { value: '  ', format: 'plain', kind: 'text' } } },
+    },
+  ])(
+    'should hide the introduction when its translation is $condition',
+    async ({ translations }) => {
+      clientEnv.isPublicSuggestGigEnabled = false;
+
+      await renderPage(translations);
+
+      expect(within(screen.getByRole('main')).queryByRole('paragraph')).not.toBeInTheDocument();
+    },
+  );
+
+  it('should show the translated introduction when the home namespace contains it', async () => {
+    const intro = 'Find someone to go to a gig with.';
+
+    await renderPage({ home: { intro: { value: intro, format: 'plain', kind: 'text' } } });
+
+    expect(screen.getByText(intro)).toBeInTheDocument();
+  });
+
+  it.each<{ condition: string; translations: V1TranslationsByNamespace }>([
+    { condition: 'there are no translations', translations: {} },
+    {
+      condition: 'the first message is missing',
+      translations: {
+        home: { 'chat.message2': { value: 'See you there!', format: 'plain', kind: 'text' } },
+      },
+    },
+  ])('should hide the dialogue when $condition', async ({ translations }) => {
+    await renderPage(translations);
+
+    expect(screen.queryByRole('figure', { name: 'Example conversation' })).not.toBeInTheDocument();
+  });
+
+  it('should show all consecutive messages in order when the catalogue returns them out of order', async () => {
+    const invitation = 'Anyone up for meeting before the gig?';
+    const reply = 'Yes! See you by the door.';
+    const meetupTime = 'How about seven?';
+    const confirmation = 'See you there!';
+
+    await renderPage({
+      home: {
+        'chat.message3': { value: meetupTime, format: 'plain', kind: 'text' },
+        'chat.message4': { value: confirmation, format: 'plain', kind: 'text' },
+        'chat.message2': { value: reply, format: 'plain', kind: 'text' },
+        'chat.message1': { value: invitation, format: 'plain', kind: 'text' },
+      },
+    });
 
     const conversation = screen.getByRole('figure', { name: 'Example conversation' });
     const messages = within(conversation).getAllByRole('blockquote');
 
     expect(messages.map((message) => message.textContent)).toEqual([
-      'I’m going to the show. Anyone want to meet up beforehand?',
-      'I’m in! Meet by the entrance?',
+      invitation,
+      reply,
+      meetupTime,
+      confirmation,
     ]);
   });
 
-  it('should link to the Barcelona feed from the community name when opening the homepage', () => {
-    renderPage();
+  it('should stop at the missing message when a later translation exists', async () => {
+    await renderPage({
+      home: {
+        'chat.message1': { value: 'Want to meet before the gig?', format: 'plain', kind: 'text' },
+        'chat.message2': { value: 'Yes, see you at the door.', format: 'plain', kind: 'text' },
+        'chat.message4': { value: 'See you there!', format: 'plain', kind: 'text' },
+      },
+    });
+
+    const conversation = screen.getByRole('figure', { name: 'Example conversation' });
+    const messages = within(conversation).getAllByRole('blockquote');
+
+    expect(messages.map((message) => message.textContent)).toEqual([
+      'Want to meet before the gig?',
+      'Yes, see you at the door.',
+    ]);
+  });
+
+  it('should stop at the blank message when a later translation exists', async () => {
+    await renderPage({
+      home: {
+        'chat.message1': { value: 'Want to meet before the gig?', format: 'plain', kind: 'text' },
+        'chat.message2': { value: '  ', format: 'plain', kind: 'text' },
+        'chat.message3': { value: 'See you there!', format: 'plain', kind: 'text' },
+      },
+    });
+
+    const conversation = screen.getByRole('figure', { name: 'Example conversation' });
+    const messages = within(conversation).getAllByRole('blockquote');
+
+    expect(messages.map((message) => message.textContent)).toEqual([
+      'Want to meet before the gig?',
+    ]);
+  });
+
+  it('should link to the Barcelona feed from the community name when opening the homepage', async () => {
+    await renderPage();
 
     expect(
       within(screen.getByRole('banner')).getByRole('link', { name: 'Barcelona' }),
@@ -73,8 +164,8 @@ describe('HomePage', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('should describe the feed destination when showing the homepage community link', () => {
-    renderPage();
+  it('should describe the feed destination when showing the homepage community link', async () => {
+    await renderPage();
 
     expect(screen.getByRole('link', { name: 'Barcelona' })).toHaveAttribute(
       'title',
@@ -82,8 +173,8 @@ describe('HomePage', () => {
     );
   });
 
-  it('should link to the Barcelona feed when the visitor browses gigs', () => {
-    renderPage();
+  it('should link to the Barcelona feed when the visitor browses gigs', async () => {
+    await renderPage();
 
     expect(screen.getByRole('link', { name: 'Browse gigs' })).toHaveAttribute(
       'href',
@@ -91,16 +182,16 @@ describe('HomePage', () => {
     );
   });
 
-  it('should link to the suggestion form when public suggestions and sign-in are enabled', () => {
-    renderPage();
+  it('should link to the suggestion form when public suggestions and sign-in are enabled', async () => {
+    await renderPage();
 
     expect(
       within(screen.getByRole('main')).getByRole('link', { name: 'Suggest a gig' }),
     ).toHaveAttribute('href', '/suggest');
   });
 
-  it('should show an outlined suggestion action with a shadow in the homepage header', () => {
-    renderPage();
+  it('should show an outlined suggestion action with a shadow in the homepage header', async () => {
+    await renderPage();
 
     expect(
       within(screen.getByRole('banner')).getByRole('link', { name: 'Suggest a gig' }),
@@ -114,12 +205,12 @@ describe('HomePage', () => {
       isAuthEnabled: true,
     },
     { condition: 'sign-in is disabled', isPublicSuggestGigEnabled: true, isAuthEnabled: false },
-  ])('should hide the suggestion form link when $condition', (settings) => {
+  ])('should hide the suggestion form link when $condition', async (settings) => {
     const { isPublicSuggestGigEnabled, isAuthEnabled } = settings;
     clientEnv.isPublicSuggestGigEnabled = isPublicSuggestGigEnabled;
     clientEnv.isAuthEnabled = isAuthEnabled;
 
-    renderPage();
+    await renderPage();
 
     expect(
       within(screen.getByRole('main')).queryByRole('link', { name: 'Suggest a gig' }),
@@ -128,10 +219,10 @@ describe('HomePage', () => {
 
   it.each([true, false])(
     'should link to the configured Telegram channel when the public suggestion flag is %s',
-    (isPublicSuggestGigEnabled) => {
+    async (isPublicSuggestGigEnabled) => {
       clientEnv.isPublicSuggestGigEnabled = isPublicSuggestGigEnabled;
 
-      renderPage();
+      await renderPage();
 
       expect(screen.getByRole('link', { name: 'Telegram channel' })).toHaveAttribute(
         'href',
@@ -140,10 +231,10 @@ describe('HomePage', () => {
     },
   );
 
-  it('should hide the Telegram channel link when its URL is missing', () => {
+  it('should hide the Telegram channel link when its URL is missing', async () => {
     clientEnv.telegramUrl = undefined;
 
-    renderPage();
+    await renderPage();
 
     expect(screen.queryByRole('link', { name: 'Telegram channel' })).not.toBeInTheDocument();
   });
