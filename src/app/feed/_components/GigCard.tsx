@@ -119,7 +119,7 @@ export function GigCard(props: GigCardProps) {
                     venues={gig.venues}
                     locality={gig.locality}
                     locale={locale}
-                    linkClassName="text-inherit hover:text-gray-900 dark:hover:text-violet-400"
+                    linkClassName="text-inherit hover:text-gray-700 hover:no-underline dark:hover:text-violet-400"
                   />
                 </>
               ) : null}
