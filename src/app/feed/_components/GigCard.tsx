@@ -32,7 +32,7 @@ export function GigCard(props: GigCardProps) {
   const dateBadge = (
     <div
       title={gig.calendarUrl ? undefined : dateLabel}
-      className="flex min-h-[51px] min-w-11 shrink-0 flex-col items-center justify-center whitespace-nowrap rounded-lg border border-[#e2e5e9] px-1 text-[#101216] transition-colors group-hover:border-gray-400 dark:border-gray-600 dark:text-white dark:group-hover:border-violet-400"
+      className="flex min-h-[51px] min-w-11 shrink-0 flex-col items-center justify-center whitespace-nowrap rounded-lg border border-[#e2e5e9] px-1 text-gray-700 transition-colors group-hover:border-gray-400 dark:border-gray-600 dark:text-gray-300 dark:group-hover:border-violet-400"
     >
       <span className="sr-only">
         <time dateTime={gig.date}>{fullStartDate}</time>
@@ -152,7 +152,7 @@ export function GigCard(props: GigCardProps) {
             <Button
               asChild
               variant="secondary"
-              className="relative min-w-0 flex-1 rounded-lg px-3 font-semibold shadow-none after:absolute after:inset-x-0 after:-inset-y-1 hover:bg-border"
+              className="relative min-w-0 flex-1 rounded-lg px-3 font-semibold text-gray-700 shadow-none after:absolute after:inset-x-0 after:-inset-y-1 hover:bg-border dark:text-gray-300"
             >
               <a
                 href={telegramUrl}
