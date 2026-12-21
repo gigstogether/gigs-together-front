@@ -1,11 +1,12 @@
 import type { Event } from '@/lib/types';
 import { ShareButton } from '@/components/ShareButton';
-import { Calendar, MapPin, Ticket } from 'lucide-react';
+import { Ticket } from 'lucide-react';
 import { FaTelegramPlane } from 'react-icons/fa';
 import { GigPoster } from '@/components/GigPoster';
 import { VenueMapLinks } from '@/components/VenueMapLinks';
 import { clientEnv } from '@/env/client-env';
-import { formatGigDate } from '@/lib/feed/gig-date-format';
+import { formatGigDate, getGigDateParts } from '@/lib/feed/gig-date-format';
+import { cn } from '@/lib/utils';
 import { useI18n } from '@/providers/I18nProvider';
 
 interface GigCardProps {
@@ -14,92 +15,61 @@ interface GigCardProps {
   posterFetchPriority?: 'high' | 'low' | 'auto';
 }
 
-interface GigDateProps {
-  date: string;
-  endDate?: string;
-  calendarUrl?: string;
-}
-
-// TODO: separate component for dates and location
-function GigDates(props: GigDateProps) {
-  const datesStr = [
-    formatGigDate(props.date),
-    props.endDate ? formatGigDate(props.endDate) : undefined,
-  ]
-    .filter(Boolean)
-    .join(' – ');
-
-  const title = [datesStr, props.calendarUrl ? 'Add to Google Calendar' : undefined]
-    .filter(Boolean)
-    .join('\n');
-
-  const dates = (
-    <>
-      <Calendar
-        className="h-4 w-4 shrink-0"
-        aria-hidden
-      />
-      <span
-        className="min-w-0 flex-1 truncate"
-        title={title}
-      >
-        {datesStr}
-      </span>
-    </>
-  );
-
-  if (props.calendarUrl) {
-    return (
-      <a
-        href={props.calendarUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex w-full min-w-0 flex-row gap-2 items-center text-gray-500 transition-colors hover:text-gray-700 dark:hover:text-violet-400"
-        aria-label="Add to Google Calendar"
-      >
-        {dates}
-      </a>
-    );
-  }
-
-  return (
-    <div
-      className="flex w-full min-w-0 flex-row gap-2 items-center text-gray-500"
-      title="Date"
-    >
-      {dates}
-    </div>
-  );
-}
-
-interface GigLocationProps {
-  gig: Event;
-  locale: string;
-}
-
-function GigLocation(props: GigLocationProps) {
-  return (
-    <>
-      <MapPin
-        className="h-4 w-4 shrink-0"
-        aria-hidden
-      />
-      <VenueMapLinks
-        venues={props.gig.venues}
-        locality={props.gig.locality}
-        locale={props.locale}
-        className="flex-1 [&_a]:text-gray-500 [&_a]:hover:text-gray-700 dark:[&_a]:hover:text-violet-400"
-      />
-    </>
-  );
-}
-
 export function GigCard(props: GigCardProps) {
   const { gig, posterLoading, posterFetchPriority } = props;
 
   const { locale } = useI18n();
   const telegramUrl = gig.postUrl ?? clientEnv.telegramUrl;
   const sharePath = `/gigs/${encodeURIComponent(gig.id)}`;
+  const endDate = gig.endDate === gig.date ? undefined : gig.endDate;
+  const start = getGigDateParts(gig.date);
+  const end = endDate ? getGigDateParts(endDate) : undefined;
+  const fullStartDate = formatGigDate(gig.date);
+  const fullEndDate = endDate ? formatGigDate(endDate) : undefined;
+  const dateLabel = fullEndDate ? `${fullStartDate} – ${fullEndDate}` : fullStartDate;
+  const weekdayLabel = end ? `${start.weekday}–${end.weekday}` : start.weekday;
+  const dateBadge = (
+    <div
+      title={gig.calendarUrl ? undefined : dateLabel}
+      className="flex min-h-[51px] min-w-11 shrink-0 flex-col items-center justify-center whitespace-nowrap rounded-lg border border-[#e2e5e9] px-1 text-[#101216] transition-colors group-hover:border-gray-400 dark:border-gray-600 dark:text-white dark:group-hover:border-violet-400"
+    >
+      <span className="sr-only">
+        <time dateTime={gig.date}>{fullStartDate}</time>
+        {endDate ? (
+          <>
+            {' – '}
+            <time dateTime={endDate}>{fullEndDate}</time>
+          </>
+        ) : null}
+      </span>
+      {end && (start.month !== end.month || start.year !== end.year) ? (
+        <div
+          className="flex flex-col items-center gap-1 text-[11px] font-semibold uppercase leading-none tabular-nums"
+          aria-hidden
+        >
+          <span>{`${start.day} ${start.month}`}</span>
+          <span>{`– ${end.day} ${end.month}`}</span>
+        </div>
+      ) : (
+        <div
+          className="grid justify-items-center text-center"
+          aria-hidden
+        >
+          <span className="text-[11px]/[1.5] font-bold uppercase tracking-[0.9px] text-[#596372] dark:text-gray-300">
+            {start.month}
+          </span>
+          <span
+            className={cn(
+              'font-bold tabular-nums',
+              end ? 'text-lg/[20px]' : 'text-[22px]/[1.05] tracking-[-0.6px]',
+            )}
+          >
+            {end ? `${start.day}–${end.day}` : start.day}
+          </span>
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className="flex w-full flex-col bg-white rounded-lg dark:bg-gray-800 dark:border-gray-700">
@@ -117,28 +87,50 @@ export function GigCard(props: GigCardProps) {
           aria-hidden
         />
       )}
-      <div className="py-2 pl-1">
-        <div className="flex min-w-0 flex-row gap-4 items-center">
-          <div className="flex min-w-0 flex-1 flex-col">
-            <div className="flex min-w-0 items-center gap-2">
-              <p className="min-w-0 flex-1 truncate tracking-tight font-bold dark:text-white">
+      <div className="pb-2 pt-3.5">
+        <div className="mb-2 flex min-w-0 items-start gap-[11px]">
+          {gig.calendarUrl ? (
+            <a
+              href={gig.calendarUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group shrink-0 rounded-lg"
+              title={`Add to Google Calendar\n${dateLabel}`}
+              aria-label={`Add to Google Calendar: ${dateLabel}`}
+            >
+              {dateBadge}
+            </a>
+          ) : (
+            dateBadge
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="flex min-h-[27px] min-w-0 items-center gap-[7px]">
+              <p className="min-w-0 flex-1 truncate text-[17px]/[1.2] font-bold tracking-[-0.45px] text-[#101216] dark:text-white">
                 {gig.title}
               </p>
-              <ShareButton sharePath={sharePath} />
-            </div>
-            <GigDates
-              date={gig.date}
-              endDate={gig.endDate}
-              calendarUrl={gig.calendarUrl}
-            />
-            <div
-              className="flex w-full min-w-0 flex-row gap-2 items-center text-gray-500"
-              title="Location"
-            >
-              <GigLocation
-                gig={gig}
-                locale={locale}
+              <ShareButton
+                sharePath={sharePath}
+                className="h-[27px] w-[34px] text-[#596372] dark:text-gray-300 [&_svg]:size-[17px]"
               />
+            </div>
+            <div className="flex min-h-6 min-w-0 items-center gap-1 text-sm/[1.45] text-[#596372] dark:text-gray-300">
+              <span
+                className="shrink-0"
+                aria-hidden
+              >
+                {weekdayLabel}
+              </span>
+              {gig.venues.length > 0 ? (
+                <>
+                  <span aria-hidden>·</span>
+                  <VenueMapLinks
+                    venues={gig.venues}
+                    locality={gig.locality}
+                    locale={locale}
+                    linkClassName="text-inherit hover:text-gray-900 dark:hover:text-violet-400"
+                  />
+                </>
+              ) : null}
             </div>
           </div>
           {/*

@@ -17,24 +17,24 @@ vi.mock('@/env/client-env', () => ({
   },
 }));
 
+const gig: Event = {
+  id: 'radiohead barcelona',
+  title: 'Radiohead',
+  date: '2026-06-12',
+  locality: {
+    id: 'locality-id',
+    countryIso: 'ES',
+    name: 'Barcelona',
+    qualifier: 'Catalonia',
+  },
+  venues: [
+    { id: 'venue-1', name: 'Palau Sant Jordi' },
+    { id: 'venue-2', name: 'Sala Apolo' },
+  ],
+};
+
 describe('GigCard', () => {
   it('should render the title as plain text and show the share button', () => {
-    const gig: Event = {
-      id: 'radiohead barcelona',
-      title: 'Radiohead',
-      date: '2026-06-12',
-      locality: {
-        id: 'locality-id',
-        countryIso: 'ES',
-        name: 'Barcelona',
-        qualifier: 'Catalonia',
-      },
-      venues: [
-        { id: 'venue-1', name: 'Palau Sant Jordi' },
-        { id: 'venue-2', name: 'Sala Apolo' },
-      ],
-    };
-
     render(<GigCard gig={gig} />);
 
     expect(screen.getByText('Radiohead')).toHaveClass('truncate');
@@ -52,5 +52,58 @@ describe('GigCard', () => {
       'href',
       'https://www.google.com/maps/search/?api=1&query=Sala%20Apolo%20Barcelona%20(Catalonia)%20Spain',
     );
+  });
+
+  it('should show a month and day badge and a short weekday for a single-day gig', () => {
+    render(<GigCard gig={gig} />);
+
+    expect(screen.getByText('Jun')).toBeVisible();
+    expect(screen.getByText('12')).toBeVisible();
+    expect(screen.getByText('Fri')).toBeVisible();
+  });
+
+  it('should show a compact range when both dates are in the same month', () => {
+    render(<GigCard gig={{ ...gig, date: '2027-01-01', endDate: '2027-01-05' }} />);
+
+    expect(screen.getByText('Jan')).toBeVisible();
+    expect(screen.getByText('1–5')).toBeVisible();
+    expect(screen.getByText('Fri–Tue')).toBeVisible();
+  });
+
+  it('should show both months in the badge when the gig spans different months', () => {
+    render(<GigCard gig={{ ...gig, date: '2026-12-31', endDate: '2027-01-02' }} />);
+
+    expect(screen.getByText('31 Dec')).toBeVisible();
+    expect(screen.getByText('– 2 Jan')).toBeVisible();
+    expect(screen.getByTitle('Thu, 31 Dec 2026 – Sat, 2 Jan 2027')).toBeInTheDocument();
+  });
+
+  it('should show a single day when the end date is the same as the start date', () => {
+    render(<GigCard gig={{ ...gig, endDate: gig.date }} />);
+
+    expect(screen.getByText('12')).toBeVisible();
+    expect(screen.getByText('Fri')).toBeVisible();
+  });
+
+  it('should open Google Calendar from the date badge when a calendar link is available', () => {
+    const calendarUrl = 'https://calendar.google.com/calendar/render?action=TEMPLATE';
+
+    render(<GigCard gig={{ ...gig, calendarUrl }} />);
+
+    expect(
+      screen.getByRole('link', { name: 'Add to Google Calendar: Fri, 12 Jun 2026' }),
+    ).toHaveAttribute('href', calendarUrl);
+  });
+
+  it('should include the full date range in the calendar link label when the gig spans multiple days', () => {
+    const calendarUrl = 'https://calendar.google.com/calendar/render?action=TEMPLATE';
+
+    render(<GigCard gig={{ ...gig, date: '2027-01-01', endDate: '2027-01-05', calendarUrl }} />);
+
+    expect(
+      screen.getByRole('link', {
+        name: 'Add to Google Calendar: Fri, 1 Jan 2027 – Tue, 5 Jan 2027',
+      }),
+    ).toHaveAttribute('href', calendarUrl);
   });
 });
