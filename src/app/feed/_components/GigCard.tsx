@@ -123,6 +123,21 @@ export function GigCard(props: GigCardProps) {
                   />
                 </>
               ) : null}
+              {gig.ticketsUrl ? (
+                <a
+                  href={gig.ticketsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ml-auto inline-flex h-6 w-[34px] shrink-0 items-center justify-center rounded text-inherit transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+                  title="Open tickets"
+                  aria-label="Open tickets"
+                >
+                  <Ticket
+                    className="size-4"
+                    aria-hidden
+                  />
+                </a>
+              ) : null}
             </div>
           </div>
           {/*
@@ -134,47 +149,22 @@ export function GigCard(props: GigCardProps) {
           ) : null}
           */}
         </div>
-        {gig.ticketsUrl || telegramUrl ? (
-          <div className="flex w-full min-w-0 flex-row flex-nowrap items-center text-gray-500">
-            {gig.ticketsUrl ? (
-              <a
-                href={gig.ticketsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex min-w-0 flex-row gap-2 items-center transition-colors hover:text-gray-700 dark:hover:text-violet-400"
-                title="Open tickets"
-              >
-                <Ticket
-                  className="h-4 w-4 shrink-0"
-                  aria-hidden
-                />
-                <span className="min-w-0 truncate">Tickets</span>
-              </a>
-            ) : null}
-
-            {gig.ticketsUrl && telegramUrl ? (
-              <span
-                className="mx-3 h-4 w-px bg-gray-300 dark:bg-gray-600"
+        {telegramUrl ? (
+          <div className="flex min-w-0 items-center text-gray-500">
+            <a
+              href={telegramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-w-0 flex-row gap-2 items-center transition-colors hover:text-gray-700 dark:hover:text-violet-400"
+              title="Find company"
+              aria-label="Find company"
+            >
+              <FaTelegramPlane
+                className="h-4 w-4 shrink-0"
                 aria-hidden
               />
-            ) : null}
-
-            {telegramUrl ? (
-              <a
-                href={telegramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex min-w-0 flex-row gap-2 items-center transition-colors hover:text-gray-700 dark:hover:text-violet-400"
-                title="Find company"
-                aria-label="Find company"
-              >
-                <FaTelegramPlane
-                  className="h-4 w-4 shrink-0"
-                  aria-hidden
-                />
-                <span className="min-w-0 truncate">Find company</span>
-              </a>
-            ) : null}
+              <span className="min-w-0 truncate">Find company</span>
+            </a>
           </div>
         ) : null}
       </div>

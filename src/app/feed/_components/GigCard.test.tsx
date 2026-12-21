@@ -62,6 +62,15 @@ describe('GigCard', () => {
     expect(screen.getByText('Fri')).toBeVisible();
   });
 
+  it('should show an icon-only tickets link when a tickets URL is available', () => {
+    const ticketsUrl = 'https://example.com/tickets';
+
+    render(<GigCard gig={{ ...gig, ticketsUrl }} />);
+
+    expect(screen.getByRole('link', { name: 'Open tickets' })).toHaveAttribute('href', ticketsUrl);
+    expect(screen.queryByText('Tickets')).not.toBeInTheDocument();
+  });
+
   it('should show a compact range when both dates are in the same month', () => {
     render(<GigCard gig={{ ...gig, date: '2027-01-01', endDate: '2027-01-05' }} />);
 
