@@ -1,5 +1,6 @@
 import type { Event } from '@/lib/types';
 import { ShareButton } from '@/components/ShareButton';
+import { Button } from '@/components/ui/button';
 import { Ticket } from 'lucide-react';
 import { FaTelegramPlane } from 'react-icons/fa';
 import { GigPoster } from '@/components/GigPoster';
@@ -80,7 +81,7 @@ export function GigCard(props: GigCardProps) {
         />
       )}
       <div className="pb-2 pt-3.5">
-        <div className="mb-2 flex min-w-0 items-start gap-[11px]">
+        <div className="mb-3 flex min-w-0 items-start gap-[11px]">
           {gig.calendarUrl ? (
             <a
               href={gig.calendarUrl}
@@ -96,15 +97,9 @@ export function GigCard(props: GigCardProps) {
             dateBadge
           )}
           <div className="min-w-0 flex-1">
-            <div className="flex min-h-[27px] min-w-0 items-center gap-[7px]">
-              <p className="min-w-0 flex-1 truncate text-[17px]/[1.2] font-bold tracking-[-0.45px] text-[#101216] dark:text-white">
-                {gig.title}
-              </p>
-              <ShareButton
-                sharePath={sharePath}
-                className="h-[27px] w-[34px] text-[#596372] dark:text-gray-300 [&_svg]:size-[17px]"
-              />
-            </div>
+            <p className="truncate text-[17px]/[27px] font-bold tracking-[-0.45px] text-[#101216] dark:text-white">
+              {gig.title}
+            </p>
             <div className="flex min-h-6 min-w-0 items-center gap-1 text-base/[1.45] text-[#596372] dark:text-gray-300">
               <span
                 className="shrink-0"
@@ -152,24 +147,30 @@ export function GigCard(props: GigCardProps) {
           ) : null}
           */}
         </div>
-        {telegramUrl ? (
-          <div className="flex min-w-0 items-center text-gray-500">
-            <a
-              href={telegramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex min-w-0 flex-row gap-2 items-center transition-colors hover:text-gray-700 dark:hover:text-violet-400"
-              title="Find company"
-              aria-label="Find company"
+        <div className="flex min-h-11 min-w-0 items-center justify-end gap-[11px]">
+          {telegramUrl ? (
+            <Button
+              asChild
+              variant="secondary"
+              className="relative min-w-0 flex-1 rounded-lg px-3 font-semibold shadow-none after:absolute after:inset-x-0 after:-inset-y-1 hover:bg-border"
             >
-              <FaTelegramPlane
-                className="h-4 w-4 shrink-0"
-                aria-hidden
-              />
-              <span className="min-w-0 truncate">Find company</span>
-            </a>
-          </div>
-        ) : null}
+              <a
+                href={telegramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Find company"
+                aria-label="Find company"
+              >
+                <FaTelegramPlane aria-hidden />
+                <span className="min-w-0 truncate">Find company</span>
+              </a>
+            </Button>
+          ) : null}
+          <ShareButton
+            sharePath={sharePath}
+            className="relative h-9 w-9 rounded-lg text-[#596372] after:absolute after:-inset-y-1 after:-left-2 after:right-0 dark:text-gray-300"
+          />
+        </div>
       </div>
     </div>
   );

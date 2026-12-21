@@ -54,6 +54,16 @@ describe('GigCard', () => {
     );
   });
 
+  it('should show Find company before the share button when a Telegram post is available', () => {
+    const postUrl = 'https://t.me/gigs/42';
+
+    render(<GigCard gig={{ ...gig, postUrl }} />);
+
+    const findCompany = screen.getByRole('link', { name: 'Find company' });
+    expect(findCompany).toHaveAttribute('href', postUrl);
+    expect(findCompany).toAppearBefore(screen.getByRole('button', { name: 'Copy link' }));
+  });
+
   it('should show a month and day badge and a short weekday for a single-day gig', () => {
     render(<GigCard gig={gig} />);
 
