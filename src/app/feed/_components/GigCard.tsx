@@ -47,7 +47,7 @@ export function GigCard(props: GigCardProps) {
               <span className="text-[11px]/[14px] font-bold uppercase tracking-[0.8px]">
                 {month}
               </span>
-              <span className="text-[21px]/[22px] font-bold tracking-[-0.5px] text-gray-700 tabular-nums dark:text-gray-300">
+              <span className="text-[21px]/[22px] font-bold tracking-[-0.5px] tabular-nums">
                 {day}
               </span>
               <span className="text-xs/[15px]">{weekday}</span>
