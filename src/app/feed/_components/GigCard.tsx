@@ -105,7 +105,7 @@ export function GigCard(props: GigCardProps) {
                 className="h-[27px] w-[34px] text-[#596372] dark:text-gray-300 [&_svg]:size-[17px]"
               />
             </div>
-            <div className="flex min-h-6 min-w-0 items-center gap-1 text-sm/[1.45] text-[#596372] dark:text-gray-300">
+            <div className="flex min-h-6 min-w-0 items-center gap-1 text-base/[1.45] text-[#596372] dark:text-gray-300">
               <span
                 className="shrink-0"
                 aria-hidden
