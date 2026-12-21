@@ -74,20 +74,18 @@ describe('GigCard', () => {
     expect(screen.queryByText('·')).not.toBeInTheDocument();
   });
 
-  it('should show an icon-only tickets link when a tickets URL is available', () => {
+  it('should show a labeled tickets link when a tickets URL is available', () => {
     const ticketsUrl = 'https://example.com/tickets';
 
     render(<GigCard gig={{ ...gig, ticketsUrl }} />);
 
-    expect(screen.getByRole('link', { name: 'Open tickets' })).toHaveAttribute('href', ticketsUrl);
-    expect(screen.queryByText('Tickets')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Tickets' })).toHaveAttribute('href', ticketsUrl);
   });
 
-  it('should omit the separator before tickets when there is no venue', () => {
+  it('should show the tickets link when there is no venue', () => {
     render(<GigCard gig={{ ...gig, venues: [], ticketsUrl: 'https://example.com/tickets' }} />);
 
-    expect(screen.getByRole('link', { name: 'Open tickets' })).toBeVisible();
-    expect(screen.queryByText('·')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Tickets' })).toBeVisible();
   });
 
   it('should repeat the month for both dates when the gig spans days in one month', () => {

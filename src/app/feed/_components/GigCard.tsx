@@ -1,7 +1,7 @@
 import type { Event } from '@/lib/types';
 import { ShareButton } from '@/components/ShareButton';
 import { Button } from '@/components/ui/button';
-import { Ticket } from 'lucide-react';
+import { MapPin, Ticket } from 'lucide-react';
 import { FaTelegramPlane } from 'react-icons/fa';
 import { GigPoster } from '@/components/GigPoster';
 import { VenueMapLinks } from '@/components/VenueMapLinks';
@@ -47,7 +47,7 @@ export function GigCard(props: GigCardProps) {
               <span className="text-[11px]/[14px] font-bold uppercase tracking-[0.8px]">
                 {month}
               </span>
-              <span className="text-[21px]/[22px] font-bold tracking-[-0.5px] tabular-nums">
+              <span className="text-[21px]/[22px] font-bold tracking-[-0.5px] text-[#101216] tabular-nums dark:text-white">
                 {day}
               </span>
               <span className="text-xs/[15px]">{weekday}</span>
@@ -75,51 +75,56 @@ export function GigCard(props: GigCardProps) {
         />
       )}
       <div className="pb-2 pt-3.5">
-        <div className="mb-3 flex min-w-0 items-center gap-[11px]">
-          {gig.calendarUrl ? (
-            <a
-              href={gig.calendarUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group shrink-0 rounded-lg"
-              title={`Add to Google Calendar\n${dateLabel}`}
-              aria-label={`Add to Google Calendar: ${dateLabel}`}
-            >
-              {dateBadge}
-            </a>
-          ) : (
-            dateBadge
-          )}
+        <div className="mb-3 flex min-w-0 items-start gap-[11px]">
+          <div className="mt-1 shrink-0">
+            {gig.calendarUrl ? (
+              <a
+                href={gig.calendarUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group block rounded-lg"
+                title={`Add to Google Calendar\n${dateLabel}`}
+                aria-label={`Add to Google Calendar: ${dateLabel}`}
+              >
+                {dateBadge}
+              </a>
+            ) : (
+              dateBadge
+            )}
+          </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[17px]/[27px] font-bold tracking-[-0.45px] text-[#101216] dark:text-white">
               {gig.title}
             </p>
-            {hasVenues || gig.ticketsUrl ? (
-              <div className="flex min-h-6 min-w-0 items-center gap-1 text-base/[1.45] text-[#596372] dark:text-gray-300">
-                {hasVenues ? (
-                  <VenueMapLinks
-                    venues={gig.venues}
-                    locality={gig.locality}
-                    locale={locale}
-                    linkClassName="text-inherit hover:text-gray-700 hover:no-underline dark:hover:text-violet-400"
+            {hasVenues ? (
+              <div className="flex min-h-6 min-w-0 items-center gap-2 text-[15px]/[1.45] text-[#596372] dark:text-gray-300">
+                <MapPin
+                  className="size-4 shrink-0"
+                  aria-hidden
+                />
+                <VenueMapLinks
+                  venues={gig.venues}
+                  locality={gig.locality}
+                  locale={locale}
+                  linkClassName="text-inherit hover:text-gray-700 hover:no-underline dark:hover:text-violet-400"
+                />
+              </div>
+            ) : null}
+            {gig.ticketsUrl ? (
+              <div className="flex text-[15px]/[1.45] text-[#596372] dark:text-gray-300">
+                <a
+                  href={gig.ticketsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-6 items-center gap-2 transition-colors hover:text-gray-700 dark:hover:text-violet-400"
+                  title="Open tickets"
+                >
+                  <Ticket
+                    className="size-4 shrink-0"
+                    aria-hidden
                   />
-                ) : null}
-                {hasVenues && gig.ticketsUrl ? <span aria-hidden>·</span> : null}
-                {gig.ticketsUrl ? (
-                  <a
-                    href={gig.ticketsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex size-6 shrink-0 -translate-x-1 cursor-pointer items-center justify-center rounded text-inherit transition-colors hover:text-gray-700 dark:hover:text-violet-400"
-                    title="Open tickets"
-                    aria-label="Open tickets"
-                  >
-                    <Ticket
-                      className="size-4"
-                      aria-hidden
-                    />
-                  </a>
-                ) : null}
+                  Tickets
+                </a>
               </div>
             ) : null}
           </div>
@@ -137,13 +142,13 @@ export function GigCard(props: GigCardProps) {
             <Button
               asChild
               variant="secondary"
-              className="relative min-w-0 flex-1 rounded-lg px-3 font-semibold text-gray-700 shadow-none after:absolute after:inset-x-0 after:-inset-y-1 hover:bg-border dark:text-gray-300"
+              className="relative min-w-0 flex-1 rounded-lg px-3 font-semibold text-[#101216] shadow-none after:absolute after:inset-x-0 after:-inset-y-1 hover:bg-border dark:text-white"
             >
               <a
                 href={telegramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                title="Find company"
+                title="Open in Telegram"
                 aria-label="Find company"
               >
                 <FaTelegramPlane aria-hidden />
