@@ -26,8 +26,8 @@ export function GigCard(props: GigCardProps) {
   const end = endDate ? getGigDateParts(endDate) : undefined;
   const fullStartDate = formatGigDate(gig.date);
   const fullEndDate = endDate ? formatGigDate(endDate) : undefined;
-  const dateLabel = fullEndDate ? `${fullStartDate} – ${fullEndDate}` : fullStartDate;
-  const weekdayLabel = end ? `${start.weekday}–${end.weekday}` : start.weekday;
+  const dateLabel = fullEndDate ? `${fullStartDate} - ${fullEndDate}` : fullStartDate;
+  const weekdayLabel = end ? `${start.weekday}-${end.weekday}` : start.weekday;
   const dateBadge = (
     <div
       title={gig.calendarUrl ? undefined : dateLabel}
@@ -37,37 +37,29 @@ export function GigCard(props: GigCardProps) {
         <time dateTime={gig.date}>{fullStartDate}</time>
         {endDate ? (
           <>
-            {' – '}
+            {' - '}
             <time dateTime={endDate}>{fullEndDate}</time>
           </>
         ) : null}
       </span>
-      {end && (start.month !== end.month || start.year !== end.year) ? (
-        <div
-          className="flex flex-col items-center gap-1 text-[11px] font-semibold uppercase leading-none tabular-nums"
-          aria-hidden
+      <div
+        className="grid justify-items-center text-center"
+        aria-hidden
+      >
+        <span className="text-[11px]/[1.5] font-bold uppercase tracking-[0.9px] text-[#596372] dark:text-gray-300">
+          {end && (start.month !== end.month || start.year !== end.year)
+            ? `${start.month}-${end.month}`
+            : start.month}
+        </span>
+        <span
+          className={cn(
+            'font-bold tabular-nums',
+            end ? 'text-lg/[20px]' : 'text-[22px]/[1.05] tracking-[-0.6px]',
+          )}
         >
-          <span>{`${start.day} ${start.month}`}</span>
-          <span>{`– ${end.day} ${end.month}`}</span>
-        </div>
-      ) : (
-        <div
-          className="grid justify-items-center text-center"
-          aria-hidden
-        >
-          <span className="text-[11px]/[1.5] font-bold uppercase tracking-[0.9px] text-[#596372] dark:text-gray-300">
-            {start.month}
-          </span>
-          <span
-            className={cn(
-              'font-bold tabular-nums',
-              end ? 'text-lg/[20px]' : 'text-[22px]/[1.05] tracking-[-0.6px]',
-            )}
-          >
-            {end ? `${start.day}–${end.day}` : start.day}
-          </span>
-        </div>
-      )}
+          {end ? `${start.day}-${end.day}` : start.day}
+        </span>
+      </div>
     </div>
   );
 

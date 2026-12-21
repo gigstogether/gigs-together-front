@@ -66,16 +66,16 @@ describe('GigCard', () => {
     render(<GigCard gig={{ ...gig, date: '2027-01-01', endDate: '2027-01-05' }} />);
 
     expect(screen.getByText('Jan')).toBeVisible();
-    expect(screen.getByText('1–5')).toBeVisible();
-    expect(screen.getByText('Fri–Tue')).toBeVisible();
+    expect(screen.getByText('1-5')).toBeVisible();
+    expect(screen.getByText('Fri-Tue')).toBeVisible();
   });
 
   it('should show both months in the badge when the gig spans different months', () => {
     render(<GigCard gig={{ ...gig, date: '2026-12-31', endDate: '2027-01-02' }} />);
 
-    expect(screen.getByText('31 Dec')).toBeVisible();
-    expect(screen.getByText('– 2 Jan')).toBeVisible();
-    expect(screen.getByTitle('Thu, 31 Dec 2026 – Sat, 2 Jan 2027')).toBeInTheDocument();
+    expect(screen.getByText('Dec-Jan')).toBeVisible();
+    expect(screen.getByText('31-2')).toBeVisible();
+    expect(screen.getByTitle('Thu, 31 Dec 2026 - Sat, 2 Jan 2027')).toBeInTheDocument();
   });
 
   it('should show a single day when the end date is the same as the start date', () => {
@@ -102,7 +102,7 @@ describe('GigCard', () => {
 
     expect(
       screen.getByRole('link', {
-        name: 'Add to Google Calendar: Fri, 1 Jan 2027 – Tue, 5 Jan 2027',
+        name: 'Add to Google Calendar: Fri, 1 Jan 2027 - Tue, 5 Jan 2027',
       }),
     ).toHaveAttribute('href', calendarUrl);
   });
