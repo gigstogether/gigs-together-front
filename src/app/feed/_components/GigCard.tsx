@@ -124,19 +124,22 @@ export function GigCard(props: GigCardProps) {
                 </>
               ) : null}
               {gig.ticketsUrl ? (
-                <a
-                  href={gig.ticketsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="ml-auto inline-flex h-6 w-[34px] shrink-0 items-center justify-center rounded text-inherit transition-colors hover:bg-black/5 dark:hover:bg-white/10"
-                  title="Open tickets"
-                  aria-label="Open tickets"
-                >
-                  <Ticket
-                    className="size-4"
-                    aria-hidden
-                  />
-                </a>
+                <>
+                  <span aria-hidden>·</span>
+                  <a
+                    href={gig.ticketsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex size-6 shrink-0 -translate-x-1 cursor-pointer items-center justify-center rounded text-inherit transition-colors hover:text-gray-700 dark:hover:text-violet-400"
+                    title="Open tickets"
+                    aria-label="Open tickets"
+                  >
+                    <Ticket
+                      className="size-4"
+                      aria-hidden
+                    />
+                  </a>
+                </>
               ) : null}
             </div>
           </div>
