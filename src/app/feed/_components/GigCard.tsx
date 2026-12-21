@@ -7,7 +7,7 @@ import { GigPoster } from '@/components/GigPoster';
 import { VenueMapLinks } from '@/components/VenueMapLinks';
 import { clientEnv } from '@/env/client-env';
 import { formatGigDate, getGigDateParts } from '@/lib/feed/gig-date-format';
-import { cn } from '@/lib/utils';
+import { Fragment } from 'react';
 import { useI18n } from '@/providers/I18nProvider';
 
 interface GigCardProps {
@@ -23,44 +23,38 @@ export function GigCard(props: GigCardProps) {
   const telegramUrl = gig.postUrl ?? clientEnv.telegramUrl;
   const sharePath = `/gigs/${encodeURIComponent(gig.id)}`;
   const endDate = gig.endDate === gig.date ? undefined : gig.endDate;
-  const start = getGigDateParts(gig.date);
-  const end = endDate ? getGigDateParts(endDate) : undefined;
-  const fullStartDate = formatGigDate(gig.date);
-  const fullEndDate = endDate ? formatGigDate(endDate) : undefined;
-  const dateLabel = fullEndDate ? `${fullStartDate} - ${fullEndDate}` : fullStartDate;
-  const weekdayLabel = end ? `${start.weekday}-${end.weekday}` : start.weekday;
+  const dates = (endDate ? [gig.date, endDate] : [gig.date]).map((date) => ({
+    date,
+    label: formatGigDate(date),
+    ...getGigDateParts(date),
+  }));
+  const dateLabel = dates.map(({ label }) => label).join(' - ');
+  const hasVenues = gig.venues.length > 0;
   const dateBadge = (
     <div
       title={gig.calendarUrl ? undefined : dateLabel}
-      className="flex min-h-[51px] min-w-11 shrink-0 flex-col items-center justify-center whitespace-nowrap rounded-lg border border-[#e2e5e9] px-1 text-gray-700 transition-colors group-hover:border-gray-400 dark:border-gray-600 dark:text-gray-300 dark:group-hover:border-violet-400"
+      className="flex min-h-[61px] min-w-[46px] shrink-0 items-center justify-center gap-[3px] whitespace-nowrap rounded-lg border border-[#e2e5e9] px-[7px] text-gray-700 transition-colors group-hover:border-gray-400 dark:border-gray-600 dark:text-gray-300 dark:group-hover:border-violet-400"
     >
-      <span className="sr-only">
-        <time dateTime={gig.date}>{fullStartDate}</time>
-        {endDate ? (
-          <>
-            {' - '}
-            <time dateTime={endDate}>{fullEndDate}</time>
-          </>
-        ) : null}
-      </span>
-      <div
-        className="grid justify-items-center text-center"
-        aria-hidden
-      >
-        <span className="text-[11px]/[1.5] font-bold uppercase tracking-[0.9px] text-[#596372] dark:text-gray-300">
-          {end && (start.month !== end.month || start.year !== end.year)
-            ? `${start.month}-${end.month}`
-            : start.month}
-        </span>
-        <span
-          className={cn(
-            'font-bold tabular-nums',
-            end ? 'text-lg/[20px]' : 'text-[22px]/[1.05] tracking-[-0.6px]',
-          )}
-        >
-          {end ? `${start.day}-${end.day}` : start.day}
-        </span>
-      </div>
+      {dates.map(({ date, label, month, day, weekday }, index) => (
+        <Fragment key={date}>
+          {index > 0 ? <span className="text-[#596372] dark:text-gray-300">–</span> : null}
+          <time dateTime={date}>
+            <span className="sr-only">{label}</span>
+            <span
+              className="grid min-w-[27px] justify-items-center text-[#596372] dark:text-gray-300"
+              aria-hidden
+            >
+              <span className="text-[11px]/[14px] font-bold uppercase tracking-[0.8px]">
+                {month}
+              </span>
+              <span className="text-[21px]/[22px] font-bold tracking-[-0.5px] text-gray-700 tabular-nums dark:text-gray-300">
+                {day}
+              </span>
+              <span className="text-xs/[15px]">{weekday}</span>
+            </span>
+          </time>
+        </Fragment>
+      ))}
     </div>
   );
 
@@ -81,7 +75,7 @@ export function GigCard(props: GigCardProps) {
         />
       )}
       <div className="pb-2 pt-3.5">
-        <div className="mb-3 flex min-w-0 items-start gap-[11px]">
+        <div className="mb-3 flex min-w-0 items-center gap-[11px]">
           {gig.calendarUrl ? (
             <a
               href={gig.calendarUrl}
@@ -100,27 +94,18 @@ export function GigCard(props: GigCardProps) {
             <p className="truncate text-[17px]/[27px] font-bold tracking-[-0.45px] text-[#101216] dark:text-white">
               {gig.title}
             </p>
-            <div className="flex min-h-6 min-w-0 items-center gap-1 text-base/[1.45] text-[#596372] dark:text-gray-300">
-              <span
-                className="shrink-0"
-                aria-hidden
-              >
-                {weekdayLabel}
-              </span>
-              {gig.venues.length > 0 ? (
-                <>
-                  <span aria-hidden>·</span>
+            {hasVenues || gig.ticketsUrl ? (
+              <div className="flex min-h-6 min-w-0 items-center gap-1 text-base/[1.45] text-[#596372] dark:text-gray-300">
+                {hasVenues ? (
                   <VenueMapLinks
                     venues={gig.venues}
                     locality={gig.locality}
                     locale={locale}
                     linkClassName="text-inherit hover:text-gray-700 hover:no-underline dark:hover:text-violet-400"
                   />
-                </>
-              ) : null}
-              {gig.ticketsUrl ? (
-                <>
-                  <span aria-hidden>·</span>
+                ) : null}
+                {hasVenues && gig.ticketsUrl ? <span aria-hidden>·</span> : null}
+                {gig.ticketsUrl ? (
                   <a
                     href={gig.ticketsUrl}
                     target="_blank"
@@ -134,9 +119,9 @@ export function GigCard(props: GigCardProps) {
                       aria-hidden
                     />
                   </a>
-                </>
-              ) : null}
-            </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
           {/*
           {Number.isFinite(gig.people) && gig.people > 0 ? (

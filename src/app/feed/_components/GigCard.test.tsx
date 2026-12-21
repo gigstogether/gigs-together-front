@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 
 import { GigCard } from '@/app/feed/_components/GigCard';
 import type { Event } from '@/lib/types';
@@ -64,12 +64,14 @@ describe('GigCard', () => {
     expect(findCompany).toAppearBefore(screen.getByRole('button', { name: 'Copy link' }));
   });
 
-  it('should show a month and day badge and a short weekday for a single-day gig', () => {
+  it('should include the weekday in the badge when the gig lasts one day', () => {
     render(<GigCard gig={gig} />);
 
-    expect(screen.getByText('Jun')).toBeVisible();
-    expect(screen.getByText('12')).toBeVisible();
-    expect(screen.getByText('Fri')).toBeVisible();
+    const badge = within(screen.getByTitle('Fri, 12 Jun 2026'));
+    expect(badge.getByText('Jun')).toBeVisible();
+    expect(badge.getByText('12')).toBeVisible();
+    expect(badge.getByText('Fri')).toBeVisible();
+    expect(screen.queryByText('·')).not.toBeInTheDocument();
   });
 
   it('should show an icon-only tickets link when a tickets URL is available', () => {
@@ -81,20 +83,33 @@ describe('GigCard', () => {
     expect(screen.queryByText('Tickets')).not.toBeInTheDocument();
   });
 
-  it('should show a compact range when both dates are in the same month', () => {
-    render(<GigCard gig={{ ...gig, date: '2027-01-01', endDate: '2027-01-05' }} />);
+  it('should omit the separator before tickets when there is no venue', () => {
+    render(<GigCard gig={{ ...gig, venues: [], ticketsUrl: 'https://example.com/tickets' }} />);
 
-    expect(screen.getByText('Jan')).toBeVisible();
-    expect(screen.getByText('1-5')).toBeVisible();
-    expect(screen.getByText('Fri-Tue')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Open tickets' })).toBeVisible();
+    expect(screen.queryByText('·')).not.toBeInTheDocument();
   });
 
-  it('should show both months in the badge when the gig spans different months', () => {
+  it('should repeat the month for both dates when the gig spans days in one month', () => {
+    render(<GigCard gig={{ ...gig, date: '2027-01-01', endDate: '2027-01-05' }} />);
+
+    const badge = within(screen.getByTitle('Fri, 1 Jan 2027 - Tue, 5 Jan 2027'));
+    const [startMonth, endMonth] = badge.getAllByText('Jan');
+    const dash = badge.getByText('–');
+    expect(startMonth).toAppearBefore(badge.getByText('1'));
+    expect(badge.getByText('Fri')).toAppearBefore(dash);
+    expect(dash).toAppearBefore(endMonth);
+    expect(badge.getByText('5')).toAppearBefore(badge.getByText('Tue'));
+  });
+
+  it('should pair each month with its day and weekday when the gig spans different months', () => {
     render(<GigCard gig={{ ...gig, date: '2026-12-31', endDate: '2027-01-02' }} />);
 
-    expect(screen.getByText('Dec-Jan')).toBeVisible();
-    expect(screen.getByText('31-2')).toBeVisible();
-    expect(screen.getByTitle('Thu, 31 Dec 2026 - Sat, 2 Jan 2027')).toBeInTheDocument();
+    const badge = within(screen.getByTitle('Thu, 31 Dec 2026 - Sat, 2 Jan 2027'));
+    expect(badge.getByText('Dec')).toAppearBefore(badge.getByText('31'));
+    expect(badge.getByText('Thu')).toAppearBefore(badge.getByText('–'));
+    expect(badge.getByText('–')).toAppearBefore(badge.getByText('Jan'));
+    expect(badge.getByText('2')).toAppearBefore(badge.getByText('Sat'));
   });
 
   it('should show a single day when the end date is the same as the start date', () => {
