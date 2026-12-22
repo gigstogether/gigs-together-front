@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import { clientEnv } from '@/env/client-env';
 import { useTelegramMiniAppEnv } from '@/hooks/use-telegram-mini-app-env';
+import type { TelegramMiniAppEnv } from '@/hooks/use-telegram-mini-app-env';
 import {
   clearExplicitTelegramSignIn,
   clearStoredTelegramClientProfile,
@@ -17,6 +18,7 @@ function subscribeNoop(): () => void {
 }
 
 export interface UseTelegramAuthResult {
+  miniAppEnv: TelegramMiniAppEnv;
   readonly authState: TelegramAuthState | null;
   readonly isLoadingAuthState: boolean;
   readonly isSigningIn: boolean;
@@ -79,6 +81,7 @@ export function useTelegramAuth(): UseTelegramAuthResult {
   }, [isTelegramSignInAvailable]);
 
   return {
+    miniAppEnv,
     authState,
     isLoadingAuthState: !isHydrated,
     isSigningIn,
