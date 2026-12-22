@@ -53,6 +53,7 @@ describe('HeaderActions', () => {
     mockClientEnv.githubUrl = undefined;
     mockClientEnv.isPublicSuggestGigEnabled = false;
     vi.mocked(useTelegramAuth).mockReturnValue({
+      miniAppEnv: 'browser',
       authState: null,
       isLoadingAuthState: false,
       isSigningIn: false,
@@ -161,6 +162,7 @@ describe('HeaderActions', () => {
 
   it('should show Admin panel in menu below auth when user is admin', async () => {
     vi.mocked(useTelegramAuth).mockReturnValue({
+      miniAppEnv: 'browser',
       authState: { displayLabel: '@admin', isAdmin: true },
       isLoadingAuthState: false,
       isSigningIn: false,
@@ -185,6 +187,7 @@ describe('HeaderActions', () => {
 
   it('should omit Admin panel in menu when user is not admin', async () => {
     vi.mocked(useTelegramAuth).mockReturnValue({
+      miniAppEnv: 'browser',
       authState: { displayLabel: '@only', isAdmin: false },
       isLoadingAuthState: false,
       isSigningIn: false,
@@ -205,6 +208,7 @@ describe('HeaderActions', () => {
 
   it('should hide Sign in in menu when sign-in is unavailable for guests', async () => {
     vi.mocked(useTelegramAuth).mockReturnValue({
+      miniAppEnv: 'browser',
       authState: null,
       isLoadingAuthState: false,
       isSigningIn: false,
@@ -225,6 +229,7 @@ describe('HeaderActions', () => {
 
   it('should show suggest gig for admins when public suggest gig is disabled', () => {
     vi.mocked(useTelegramAuth).mockReturnValue({
+      miniAppEnv: 'browser',
       authState: { displayLabel: '@admin', isAdmin: true },
       isLoadingAuthState: false,
       isSigningIn: false,

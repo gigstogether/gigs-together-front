@@ -41,7 +41,9 @@ export default async function SuggestPage() {
   );
   return (
     <div className="mx-auto flex h-[calc(100dvh-var(--header-h))] min-h-0 w-full flex-col overflow-clip sm:max-w-md sm:px-4 sm:py-6">
-      <SuggestAuthGate>
+      <SuggestAuthGate
+        communityName={communityOptions.length === 1 ? communityOptions[0].label : undefined}
+      >
         <SuggestGigPageClient
           communityOptions={communityOptions}
           countries={countryOptions}

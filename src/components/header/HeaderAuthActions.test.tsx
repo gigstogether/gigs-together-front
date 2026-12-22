@@ -15,6 +15,7 @@ vi.mock('@/lib/telegram/telegram-auth', () => ({
 
 vi.mock('@/hooks/use-telegram-auth', () => ({
   useTelegramAuth: vi.fn(() => ({
+    miniAppEnv: 'browser',
     authState: null,
     isLoadingAuthState: false,
     isSigningIn: false,
@@ -33,6 +34,7 @@ describe('HeaderAuthActions', () => {
 
   it('should show Sign in for unauthenticated guests in browser', () => {
     vi.mocked(useTelegramAuth).mockReturnValue({
+      miniAppEnv: 'browser',
       authState: null,
       isLoadingAuthState: false,
       isSigningIn: false,
@@ -49,6 +51,7 @@ describe('HeaderAuthActions', () => {
   it('should request the sign-in modal without authenticating when a guest clicks Sign in', () => {
     const signIn = vi.fn<() => Promise<void>>().mockResolvedValue();
     vi.mocked(useTelegramAuth).mockReturnValue({
+      miniAppEnv: 'browser',
       authState: null,
       isLoadingAuthState: false,
       isSigningIn: false,
@@ -66,6 +69,7 @@ describe('HeaderAuthActions', () => {
 
   it('should hide Sign in when sign-in is unavailable', () => {
     vi.mocked(useTelegramAuth).mockReturnValue({
+      miniAppEnv: 'browser',
       authState: null,
       isLoadingAuthState: false,
       isSigningIn: false,
@@ -82,6 +86,7 @@ describe('HeaderAuthActions', () => {
   it('should allow an authenticated Mini App user to sign out', () => {
     const signOut = vi.fn<() => Promise<void>>().mockResolvedValue();
     vi.mocked(useTelegramAuth).mockReturnValue({
+      miniAppEnv: 'mini',
       authState: { displayLabel: '@user', isAdmin: false },
       isLoadingAuthState: false,
       isSigningIn: false,
