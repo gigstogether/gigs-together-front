@@ -4,13 +4,12 @@ import { FaTelegramPlane } from 'react-icons/fa';
 import { Button } from '@/components/ui/button';
 import { clientEnv } from '@/env/client-env';
 import type { UseTelegramAuthResult } from '@/hooks/use-telegram-auth';
-import { useTelegramMiniAppEnv } from '@/hooks/use-telegram-mini-app-env';
 import { TelegramOidcError, useTelegramOidc } from '@/hooks/use-telegram-oidc';
 import { toast } from '@/hooks/use-toast';
 import { ApiError } from '@/lib/api-errors';
 
 interface TelegramSignInButtonProps {
-  auth: Pick<UseTelegramAuthResult, 'signIn' | 'isSigningIn'>;
+  auth: Pick<UseTelegramAuthResult, 'miniAppEnv' | 'signIn' | 'isSigningIn'>;
   describedBy?: string;
   onSignedIn?: () => void;
 }
@@ -18,12 +17,13 @@ interface TelegramSignInButtonProps {
 export default function TelegramSignInButton(props: TelegramSignInButtonProps) {
   const { auth, describedBy, onSignedIn } = props;
 
-  const miniAppEnv = useTelegramMiniAppEnv();
   const oidc = useTelegramOidc(
-    miniAppEnv === 'browser' ? clientEnv.telegramOidcClientId : undefined,
+    auth.miniAppEnv === 'browser' ? clientEnv.telegramOidcClientId : undefined,
   );
-  const isMiniApp = miniAppEnv === 'mini';
+  const isMiniApp = auth.miniAppEnv === 'mini';
   const isSigningIn = isMiniApp ? auth.isSigningIn : oidc.isSigningIn;
+  const label = isMiniApp ? 'Continue with Telegram' : 'Sign in with Telegram';
+  const pendingLabel = isMiniApp ? 'Connecting…' : 'Signing in…';
 
   async function handleSignIn(): Promise<void> {
     try {
@@ -61,7 +61,7 @@ export default function TelegramSignInButton(props: TelegramSignInButtonProps) {
       }}
     >
       <FaTelegramPlane aria-hidden />
-      {isSigningIn ? 'Signing in…' : 'Sign in with Telegram'}
+      {isSigningIn ? pendingLabel : label}
     </Button>
   );
 }

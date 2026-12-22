@@ -45,7 +45,9 @@ describe('SignInDialog', () => {
 
     act(requestTelegramSignIn);
 
-    expect(screen.getByRole('dialog', { name: 'Sign in' })).toBeVisible();
+    expect(
+      screen.getByRole('dialog', { name: 'Continue with Telegram' }),
+    ).toHaveAccessibleDescription('Gigs Together will use your current Telegram profile.');
     expect(fetchApiJsonMock).not.toHaveBeenCalled();
   });
 
@@ -72,7 +74,7 @@ describe('SignInDialog', () => {
     render(<SignInDialog />);
     act(requestTelegramSignIn);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in with Telegram' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with Telegram' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(toast).toHaveBeenCalledWith({ title: 'Signed in' });
@@ -83,13 +85,13 @@ describe('SignInDialog', () => {
     fetchApiJsonMock.mockReturnValueOnce(exchange.promise);
     render(<SignInDialog />);
     act(requestTelegramSignIn);
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in with Telegram' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with Telegram' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     act(requestTelegramSignIn);
 
     try {
-      expect(screen.getByRole('button', { name: 'Signing in…' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Connecting…' })).toBeDisabled();
     } finally {
       await act(async () => {
         exchange.resolve({ profile: { displayLabel: '@user', isAdmin: false } });
@@ -108,7 +110,9 @@ describe('SignInDialog', () => {
     render(<SignInDialog />);
     act(requestTelegramSignIn);
 
+    expect(screen.getByRole('dialog', { name: 'Sign in' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Sign in with Telegram' }));
+    expect(screen.getByRole('button', { name: 'Signing in…' })).toBeDisabled();
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(toast).toHaveBeenCalledWith({ title: 'Signed in', description: '@user' });
@@ -121,7 +125,7 @@ describe('SignInDialog', () => {
     render(<SignInDialog />);
     act(requestTelegramSignIn);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in with Telegram' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with Telegram' }));
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith({
@@ -130,6 +134,6 @@ describe('SignInDialog', () => {
         variant: 'destructive',
       }),
     );
-    expect(screen.getByRole('dialog', { name: 'Sign in' })).toBeVisible();
+    expect(screen.getByRole('dialog', { name: 'Continue with Telegram' })).toBeVisible();
   });
 });

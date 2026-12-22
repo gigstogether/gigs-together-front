@@ -16,6 +16,7 @@ export default function SignInDialog() {
   const [isOpen, setIsOpen] = useState(false);
   // Keep the pending Mini App sign-in state across dialog closes and reopens.
   const auth = useTelegramAuth();
+  const isMiniApp = auth.miniAppEnv === 'mini';
 
   useEffect(() => {
     return subscribeTelegramSignInRequest(() => {
@@ -39,9 +40,11 @@ export default function SignInDialog() {
         }}
       >
         <DialogHeader>
-          <DialogTitle>Sign in</DialogTitle>
+          <DialogTitle>{isMiniApp ? 'Continue with Telegram' : 'Sign in'}</DialogTitle>
           <DialogDescription>
-            Continue with the button below to sign in to your account.
+            {isMiniApp
+              ? 'Gigs Together will use your current Telegram profile.'
+              : 'Continue with the button below to sign in to your account.'}
           </DialogDescription>
         </DialogHeader>
         <div className="pt-2">

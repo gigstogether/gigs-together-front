@@ -3,19 +3,17 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import SuggestAuthGate from '@/app/(default)/suggest/_components/SuggestAuthGate';
-import type { TelegramMiniAppEnv } from '@/hooks/use-telegram-mini-app-env';
+import type { UseTelegramAuthResult } from '@/hooks/use-telegram-auth';
 import { toast } from '@/hooks/use-toast';
 
-const { clientEnv, exchangeMock, miniAppEnvMock, useTelegramAuthMock } = vi.hoisted(() => ({
+const { clientEnv, exchangeMock, useTelegramAuthMock } = vi.hoisted(() => ({
   clientEnv: { telegramUrl: '', telegramOidcClientId: 123456 },
   exchangeMock: vi.fn(),
-  miniAppEnvMock: vi.fn<() => TelegramMiniAppEnv>(),
-  useTelegramAuthMock: vi.fn(),
+  useTelegramAuthMock: vi.fn<() => UseTelegramAuthResult>(),
 }));
 
 vi.mock('@/env/client-env', () => ({ clientEnv }));
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }));
-vi.mock('@/hooks/use-telegram-mini-app-env', () => ({ useTelegramMiniAppEnv: miniAppEnvMock }));
 
 vi.mock('@/hooks/use-telegram-auth', () => ({
   useTelegramAuth: useTelegramAuthMock,
@@ -26,17 +24,21 @@ vi.mock('@/lib/telegram/telegram-auth', () => ({
 }));
 
 describe('SuggestAuthGate', () => {
+  let guest: UseTelegramAuthResult;
+
   beforeEach(() => {
     clientEnv.telegramUrl = 'https://t.me/example_chat';
     exchangeMock.mockReset();
-    miniAppEnvMock.mockReset().mockReturnValue('mini');
-    useTelegramAuthMock.mockReset().mockReturnValue({
+    guest = {
+      miniAppEnv: 'mini',
       authState: null,
       isLoadingAuthState: false,
       isSigningIn: false,
       isTelegramSignInAvailable: true,
       signIn: vi.fn<() => Promise<void>>().mockResolvedValue(),
-    });
+      signOut: vi.fn<() => Promise<void>>(),
+    };
+    useTelegramAuthMock.mockReset().mockReturnValue(guest);
   });
 
   afterEach(() => {
@@ -46,11 +48,10 @@ describe('SuggestAuthGate', () => {
 
   it('should center the loading state across the available route width', () => {
     useTelegramAuthMock.mockReturnValue({
-      authState: null,
+      ...guest,
+      miniAppEnv: 'unknown',
       isLoadingAuthState: true,
-      isSigningIn: false,
       isTelegramSignInAvailable: false,
-      signIn: vi.fn(),
     });
 
     render(
@@ -72,7 +73,18 @@ describe('SuggestAuthGate', () => {
     expect(screen.queryByText('Form')).not.toBeInTheDocument();
   });
 
-  it('should explain who can suggest a gig when a guest can sign in', () => {
+  it('should explain how the Telegram profile is used when a guest opens the Mini App', () => {
+    render(<SuggestAuthGate>Form</SuggestAuthGate>);
+
+    expect(
+      screen.getByRole('button', { name: 'Continue with Telegram' }),
+    ).toHaveAccessibleDescription('Use your Telegram profile to suggest a gig.');
+  });
+
+  it('should explain who can suggest a gig when a guest opens the page in a browser', () => {
+    useTelegramAuthMock.mockReturnValue({ ...guest, miniAppEnv: 'browser' });
+    vi.stubGlobal('Telegram', { Login: { auth: vi.fn() } });
+
     render(<SuggestAuthGate>Form</SuggestAuthGate>);
 
     expect(
@@ -97,7 +109,7 @@ describe('SuggestAuthGate', () => {
   });
 
   it('should still offer the chat when Telegram sign-in is unavailable', () => {
-    useTelegramAuthMock.mockReturnValue({ authState: null, isTelegramSignInAvailable: false });
+    useTelegramAuthMock.mockReturnValue({ ...guest, isTelegramSignInAvailable: false });
 
     render(<SuggestAuthGate>Form</SuggestAuthGate>);
 
@@ -107,29 +119,16 @@ describe('SuggestAuthGate', () => {
   });
 
   it('should sign in directly when a Mini App guest clicks the invitation button', async () => {
-    const signIn = vi.fn<() => Promise<void>>().mockResolvedValue();
-    useTelegramAuthMock.mockReturnValue({
-      authState: null,
-      isLoadingAuthState: false,
-      isSigningIn: false,
-      isTelegramSignInAvailable: true,
-      signIn,
-    });
+    render(<SuggestAuthGate>Form</SuggestAuthGate>);
 
-    render(
-      <SuggestAuthGate>
-        <div>Form</div>
-      </SuggestAuthGate>,
-    );
+    expect(guest.signIn).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with Telegram' }));
 
-    expect(signIn).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in with Telegram' }));
-
-    await waitFor(() => expect(signIn).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(guest.signIn).toHaveBeenCalledTimes(1));
   });
 
   it('should keep the invitation visible when browser sign-in fails', async () => {
-    miniAppEnvMock.mockReturnValue('browser');
+    useTelegramAuthMock.mockReturnValue({ ...guest, miniAppEnv: 'browser' });
     const login: NonNullable<NonNullable<Window['Telegram']>['Login']> = {
       auth: (_options, callback) => callback({ id_token: 'test-id-token' }),
     };
@@ -150,11 +149,8 @@ describe('SuggestAuthGate', () => {
 
   it('should render the form after authentication', () => {
     useTelegramAuthMock.mockReturnValue({
+      ...guest,
       authState: { displayLabel: '@user', isAdmin: false },
-      isLoadingAuthState: false,
-      isSigningIn: false,
-      isTelegramSignInAvailable: true,
-      signIn: vi.fn(),
     });
 
     render(

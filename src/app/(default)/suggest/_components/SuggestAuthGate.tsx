@@ -80,7 +80,9 @@ export default function SuggestAuthGate(props: SuggestAuthGateProps) {
               id="suggest-sign-in-reason"
               className="text-balance"
             >
-              Any signed-in user can suggest a gig.
+              {auth.miniAppEnv === 'mini'
+                ? 'Use your Telegram profile to suggest a gig.'
+                : 'Any signed-in user can suggest a gig.'}
             </p>
             <TelegramSignInButton
               auth={auth}
