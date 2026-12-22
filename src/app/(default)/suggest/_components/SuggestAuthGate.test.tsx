@@ -76,7 +76,7 @@ describe('SuggestAuthGate', () => {
     render(<SuggestAuthGate>Form</SuggestAuthGate>);
 
     expect(
-      screen.getByRole('button', { name: 'Log in with Telegram' }),
+      screen.getByRole('button', { name: 'Sign in with Telegram' }),
     ).toHaveAccessibleDescription('Any signed-in user can suggest a gig.');
   });
 
@@ -123,7 +123,7 @@ describe('SuggestAuthGate', () => {
     );
 
     expect(signIn).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Log in with Telegram' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in with Telegram' }));
 
     await waitFor(() => expect(signIn).toHaveBeenCalledTimes(1));
   });
@@ -137,14 +137,14 @@ describe('SuggestAuthGate', () => {
     exchangeMock.mockRejectedValue(new Error('Exchange failed'));
     render(<SuggestAuthGate>Form</SuggestAuthGate>);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Log in with Telegram' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in with Telegram' }));
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
         expect.objectContaining({ title: 'Sign in failed', variant: 'destructive' }),
       ),
     );
-    expect(screen.getByRole('button', { name: 'Log in with Telegram' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Sign in with Telegram' })).toBeEnabled();
     expect(screen.queryByText('Form')).not.toBeInTheDocument();
   });
 

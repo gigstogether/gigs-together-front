@@ -61,7 +61,7 @@ export default function TelegramSignInButton(props: TelegramSignInButtonProps) {
       }}
     >
       <FaTelegramPlane aria-hidden />
-      {isSigningIn ? 'Signing in…' : 'Log in with Telegram'}
+      {isSigningIn ? 'Signing in…' : 'Sign in with Telegram'}
     </Button>
   );
 }

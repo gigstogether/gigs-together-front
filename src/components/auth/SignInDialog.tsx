@@ -44,7 +44,7 @@ export default function SignInDialog() {
             Continue with the button below to sign in to your account.
           </DialogDescription>
         </DialogHeader>
-        <div className="pt-1">
+        <div className="pt-2">
           <TelegramSignInButton
             auth={auth}
             onSignedIn={() => setIsOpen(false)}
