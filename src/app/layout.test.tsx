@@ -33,8 +33,8 @@ vi.mock('@/components/ui/toaster', () => ({
   Toaster: () => null,
 }));
 
-vi.mock('@/components/auth/SignInHost', () => ({
-  default: () => <div data-testid="sign-in-host" />,
+vi.mock('@/components/auth/SignInDialog', () => ({
+  default: () => <div data-testid="sign-in-dialog" />,
 }));
 
 import RootLayout from '@/app/layout';
@@ -50,11 +50,11 @@ describe('RootLayout', () => {
     );
   });
 
-  it('should mount the global sign-in host', async () => {
+  it('should mount the global sign-in dialog when rendering the root layout', async () => {
     const element = await RootLayout({ children: <main /> });
 
     const html = renderToStaticMarkup(element);
 
-    expect(html).toContain('data-testid="sign-in-host"');
+    expect(html).toContain('data-testid="sign-in-dialog"');
   });
 });

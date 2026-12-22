@@ -7,7 +7,7 @@ import { QueryProvider } from '@/providers/QueryProvider';
 import { clientEnv } from '@/env/client-env';
 import { serverEnv } from '@/env/server-env';
 import { createOpenGraphMetadata, getSitePreviewImageUrl } from '@/lib/open-graph';
-import SignInHost from '@/components/auth/SignInHost';
+import SignInDialog from '@/components/auth/SignInDialog';
 import { DEFAULT_LOCALE_ISO } from '@/lib/i18n/locale.constants';
 
 const SITE_BASE_URL = serverEnv.appBaseUrl;
@@ -102,7 +102,7 @@ export default async function RootLayout({ children }: Readonly<RootLayoutProps>
             />
           ) : null}
           <div className="pt-[var(--header-h)]">{children}</div>
-          <SignInHost />
+          <SignInDialog />
           <Toaster />
         </QueryProvider>
       </body>
