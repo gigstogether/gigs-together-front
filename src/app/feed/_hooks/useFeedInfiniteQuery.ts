@@ -7,7 +7,7 @@ import type { Event, V1GigGetResponseBodyGig } from '@/lib/types';
 import { clientEnv } from '@/env/client-env';
 import { gigToEvent } from '@/lib/feed/feed.mapper';
 import { mergeUniqueSorted } from '@/app/feed/_lib/feedEvents';
-import { fetchFeedPage } from '@/app/feed/_lib/feedApi';
+import { fetchFeedPage } from '@/lib/feed/feed.api';
 import { feedKeys } from '@/lib/feed/feedKeys';
 
 export interface UseFeedInfiniteQueryParams {

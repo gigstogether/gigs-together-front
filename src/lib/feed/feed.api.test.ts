@@ -3,7 +3,7 @@ import {
   fetchFeedAround,
   fetchFeedAvailableDates,
   fetchFeedPage,
-} from '@/app/feed/_lib/feedApi';
+} from './feed.api';
 
 const { apiPublicRequestMock } = vi.hoisted(() => ({
   apiPublicRequestMock: vi.fn(),
@@ -67,6 +67,25 @@ describe('fetchFeedPage', () => {
         revalidate: 60,
       },
     });
+  });
+
+  it('should encode the title filter when searching a community feed', async () => {
+    apiPublicRequestMock.mockResolvedValueOnce({ gigs: [] });
+
+    await fetchFeedPage({
+      limit: 12,
+      cursor: 'next',
+      countryIso: 'ES',
+      communitySlug: 'barcelona',
+      titleQuery: 'AC/DC & Friends',
+    });
+
+    expect(apiPublicRequestMock).toHaveBeenCalledWith(
+      'v1/gigs?limit=12&cursor=next&q=AC%2FDC+%26+Friends&country=ES&communitySlug=barcelona',
+      'GET',
+      undefined,
+      undefined,
+    );
   });
 
   it('should merge signal over requestInit when both are provided', async () => {

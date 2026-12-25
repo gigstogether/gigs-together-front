@@ -2,7 +2,7 @@ import type { QueryFunctionContext } from '@tanstack/react-query';
 
 import type { V1GigAroundGetResponseBody } from '@/lib/types';
 
-import { fetchFeedAround } from './feedApi';
+import { fetchFeedAround } from '@/lib/feed/feed.api';
 import type { FeedAroundKeyParams } from '@/lib/feed/feedKeys';
 import { feedKeys } from '@/lib/feed/feedKeys';
 

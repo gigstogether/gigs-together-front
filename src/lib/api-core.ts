@@ -23,7 +23,8 @@ function assertRelativeApiEndpoint(endpoint: string): string {
   if (trimmed.includes('://') || trimmed.startsWith('//')) {
     throw new Error(`API endpoint must be a relative versioned path, got: ${endpoint}`);
   }
-  if (trimmed.includes('..')) {
+  const [path] = trimmed.split('?', 1);
+  if (path.includes('..')) {
     throw new Error(`API endpoint must not contain "..", got: ${endpoint}`);
   }
 

@@ -1,4 +1,4 @@
-import type { FetchFeedAnchorYmdByPublicIdParams } from './feedApi';
+import type { FetchFeedAnchorYmdByPublicIdParams } from '@/lib/feed/feed.api';
 import { feedAnchorDateByPublicIdQueryOptions } from './fetchFeedAnchorDateQuery';
 import { createTestQueryClient } from '@/test/react-query-client';
 
@@ -7,7 +7,7 @@ const { fetchFeedAnchorYmdByPublicIdMock } = vi.hoisted(() => ({
     vi.fn<(params: FetchFeedAnchorYmdByPublicIdParams) => Promise<string>>(),
 }));
 
-vi.mock('./feedApi', () => ({
+vi.mock('@/lib/feed/feed.api', () => ({
   fetchFeedAnchorYmdByPublicId: fetchFeedAnchorYmdByPublicIdMock,
 }));
 

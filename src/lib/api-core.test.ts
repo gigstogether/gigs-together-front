@@ -28,6 +28,12 @@ describe('buildUrl', () => {
     expect(buildUrl('/v1/countries')).toBe('https://api.example.com/v1/countries');
   });
 
+  it('should preserve consecutive dots when they are part of a query value', async () => {
+    const { buildUrl } = await import('@/lib/api-core');
+
+    expect(buildUrl('v1/gigs?q=Wait...')).toBe('https://api.example.com/v1/gigs?q=Wait...');
+  });
+
   it.each(['v2/communities', '/v2/communities', '/v12/communities'])(
     'should preserve the API version when the endpoint is %s',
     async (endpoint) => {

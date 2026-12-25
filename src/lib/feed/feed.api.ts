@@ -21,9 +21,10 @@ interface FeedLocationParams {
 }
 
 export interface FetchFeedPageParams extends FeedLocationParams {
-  readonly limit: number;
-  readonly cursor?: string;
-  readonly direction?: 'prev';
+  limit: number;
+  cursor?: string;
+  direction?: 'prev';
+  titleQuery?: string;
 }
 
 export interface FetchFeedAroundParams extends FeedLocationParams {
@@ -78,6 +79,7 @@ export async function fetchFeedPage(params: FetchFeedPageParams): Promise<V1GigG
   qs.set('limit', String(params.limit));
   if (params.cursor) qs.set('cursor', params.cursor);
   if (params.direction) qs.set('direction', params.direction);
+  if (params.titleQuery !== undefined) qs.set('q', params.titleQuery);
   appendFeedLocationQuery(qs, params);
 
   const raw = await apiPublicRequest<unknown>(

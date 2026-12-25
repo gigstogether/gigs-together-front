@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { fetchFeedAvailableDates, fetchFeedPage } from './feedApi';
+import { fetchFeedAvailableDates, fetchFeedPage } from '@/lib/feed/feed.api';
 import { gigDatesToSortedUniqueYmd } from '@/lib/feed/feed.mapper';
 import type { V1GigGetResponseBody } from '@/lib/types';
 

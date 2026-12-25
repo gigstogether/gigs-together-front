@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { clientEnv } from '@/env/client-env';
 import { serverEnv } from '@/env/server-env';
 import { ApiRequestError } from '@/lib/api-errors';
+import { HOME_COMMUNITY_DESCRIPTION } from '@/lib/community/community-description';
 import { DEFAULT_FEED_ROUTE } from '@/lib/feed/feed.routes';
 import { DEFAULT_LOCALE_ISO } from '@/lib/i18n/locale.constants';
 import { buildTranslationNamespaceCacheTag } from '@/lib/i18n/translation-identifiers';
@@ -127,7 +128,7 @@ export default async function HomePage() {
     <>
       <Header
         communityName="Barcelona"
-        communityDescription="Barcelona is our only community for now."
+        communityDescription={HOME_COMMUNITY_DESCRIPTION}
         suggestGigButtonVariant="outline"
       />
       <main className="grid min-h-[calc(100dvh-var(--header-h))] grid-rows-[1fr_auto_3fr] justify-items-center bg-background px-4 py-10 sm:px-6 sm:pt-12 md:flex md:items-center md:justify-center md:pb-20">

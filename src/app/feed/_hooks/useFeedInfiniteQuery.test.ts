@@ -20,7 +20,7 @@ const { fetchFeedPageMock } = vi.hoisted(() => ({
   fetchFeedPageMock: vi.fn<(params: FetchFeedPageParams) => Promise<V1GigGetResponseBody>>(),
 }));
 
-vi.mock('@/app/feed/_lib/feedApi', () => ({
+vi.mock('@/lib/feed/feed.api', () => ({
   fetchFeedPage: fetchFeedPageMock,
 }));
 

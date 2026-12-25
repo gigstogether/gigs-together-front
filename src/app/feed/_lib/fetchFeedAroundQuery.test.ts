@@ -16,7 +16,7 @@ const { fetchFeedAroundMock } = vi.hoisted(() => ({
     vi.fn<(params: FetchFeedAroundCallParams) => Promise<V1GigAroundGetResponseBody>>(),
 }));
 
-vi.mock('./feedApi', () => ({
+vi.mock('@/lib/feed/feed.api', () => ({
   fetchFeedAround: fetchFeedAroundMock,
 }));
 
