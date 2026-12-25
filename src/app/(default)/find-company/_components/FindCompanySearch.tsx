@@ -1,7 +1,7 @@
 'use client';
 
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { MapPin, Search, X } from 'lucide-react';
+import { ChevronDown, MapPin, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { FaTelegramPlane } from 'react-icons/fa';
 import CommunityPopover from '@/components/header/CommunityPopover';
@@ -196,7 +196,7 @@ export default function FindCompanySearch(props: FindCompanySearchProps) {
           <>
             <ul
               aria-labelledby="find-company-results"
-              className="divide-y rounded-xl border bg-card px-3 sm:px-4"
+              className="grid grid-cols-1 gap-3 sm:block sm:divide-y sm:rounded-xl sm:border sm:bg-card sm:px-4"
             >
               {gigs.map((gig) => {
                 const telegramUrl = gig.postUrl ?? clientEnv.telegramUrl;
@@ -210,18 +210,18 @@ export default function FindCompanySearch(props: FindCompanySearchProps) {
                 return (
                   <li
                     key={gig.id}
-                    className="grid grid-cols-[4rem_minmax(0,1fr)] items-start gap-3 py-3.5 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto] sm:items-center sm:gap-4"
+                    className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-3 max-sm:rounded-xl max-sm:border max-sm:bg-card max-sm:p-3 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto] sm:gap-4 sm:py-3.5"
                   >
                     <time dateTime={gig.date}>
                       <span className="sr-only">{formatGigDate(gig.date)}</span>
                       <span
                         aria-hidden
-                        className="grid justify-items-center gap-0.5 border-r pr-2 text-[11px] leading-tight text-muted-foreground sm:pr-4"
+                        className="grid justify-items-center gap-0.5 border-r pr-3 text-[11px] leading-tight text-muted-foreground sm:pr-4"
                       >
                         <span className="font-semibold uppercase tracking-wider">
                           {start.weekday}
                         </span>
-                        <span className="text-2xl font-bold leading-none tabular-nums text-foreground">
+                        <span className="text-2xl font-bold leading-none tabular-nums text-foreground max-sm:text-[25px]/[27px] max-sm:tracking-tight">
                           {start.day}
                         </span>
                         <span className="whitespace-nowrap sm:text-xs">
@@ -233,10 +233,10 @@ export default function FindCompanySearch(props: FindCompanySearchProps) {
                       <h3 className="break-words text-[17px] font-semibold leading-tight tracking-tight">
                         {gig.title}
                       </h3>
-                      <div className="flex items-start gap-1.5 text-sm leading-5 text-muted-foreground">
+                      <div className="flex items-start gap-1.5 text-[13.5px] leading-5 text-muted-foreground sm:text-sm">
                         {firstVenue ? (
                           <MapPin
-                            className="mt-0.5 size-[15px] shrink-0"
+                            className="mt-0.5 hidden size-[15px] shrink-0 sm:block"
                             aria-hidden
                           />
                         ) : null}
@@ -273,7 +273,7 @@ export default function FindCompanySearch(props: FindCompanySearchProps) {
                       <Button
                         asChild
                         variant="secondary"
-                        className="col-start-2 h-11 justify-self-start rounded-lg px-3 text-[13px] font-semibold shadow-none sm:col-start-3 sm:h-[38px] sm:px-3.5 sm:text-sm"
+                        className="h-11 rounded-lg font-semibold shadow-none max-sm:col-span-full max-sm:w-full sm:col-start-3 sm:h-[38px] sm:justify-self-start sm:px-3.5"
                       >
                         <a
                           href={telegramUrl}
@@ -302,11 +302,15 @@ export default function FindCompanySearch(props: FindCompanySearchProps) {
               <Button
                 type="button"
                 variant="outline"
-                className="w-full"
+                className="w-full max-sm:h-11 max-sm:rounded-lg max-sm:font-semibold"
                 disabled={search.isFetching}
                 onClick={() => void search.fetchNextPage()}
               >
                 {search.isFetchingNextPage ? 'Loading more gigs…' : 'Load more gigs'}
+                <ChevronDown
+                  aria-hidden
+                  className="sm:hidden"
+                />
               </Button>
             ) : null}
           </>
