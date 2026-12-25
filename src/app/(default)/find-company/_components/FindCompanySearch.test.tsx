@@ -191,16 +191,29 @@ describe('FindCompanySearch', () => {
     },
   );
 
-  it('should show additional venues when the venue list is expanded', async () => {
-    const venues = [...radiohead.venues, { id: 'apolo', name: 'Sala Apolo' }];
-    fetchFeedPageMock.mockResolvedValue({ gigs: [{ ...radiohead, venues }] });
+  it('should open additional venues outside the gig card when clicking +3 more', async () => {
+    const venues = [
+      ...radiohead.venues,
+      { id: 'apolo', name: 'Sala Apolo' },
+      { id: 'razzmatazz', name: 'Razzmatazz' },
+      { id: 'estadi', name: 'Estadi Olímpic Lluís Companys' },
+    ];
+    fetchFeedPageMock.mockResolvedValueOnce({ gigs: [{ ...radiohead, venues }] });
     changeTitle('radio');
     await finishDebounce();
-    expect(screen.getByText('Sala Apolo')).not.toBeVisible();
+    const card = screen.getByRole('listitem');
+    const trigger = screen.getByRole('button', { name: '+3 more venues for Radiohead' });
 
-    fireEvent.click(screen.getByText('+1 more'));
+    fireEvent.click(trigger);
 
-    expect(screen.getByText('Sala Apolo')).toBeVisible();
+    const popover = screen.getByRole('dialog', { name: 'Additional venues for Radiohead' });
+    expect(card).not.toContainElement(popover);
+    for (const venue of venues.slice(1)) {
+      expect(popover).toHaveTextContent(venue.name);
+    }
+
+    fireEvent.click(trigger);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('should show the locality when the gig has no venue', async () => {

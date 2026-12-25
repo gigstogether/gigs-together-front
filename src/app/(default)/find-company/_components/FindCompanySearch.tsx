@@ -7,6 +7,7 @@ import { FaTelegramPlane } from 'react-icons/fa';
 import CommunityPopover from '@/components/header/CommunityPopover';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { clientEnv } from '@/env/client-env';
 import { HOME_COMMUNITY_DESCRIPTION } from '@/lib/community/community-description';
 import { fetchFeedPage } from '@/lib/feed/feed.api';
@@ -245,24 +246,32 @@ export default function FindCompanySearch(props: FindCompanySearchProps) {
                             aria-hidden
                           />
                         ) : null}
-                        {otherVenues.length > 0 ? (
-                          <details className="group min-w-0 break-words">
-                            <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                              {location}{' '}
-                              <span className="whitespace-nowrap text-[13px] text-foreground underline decoration-muted-foreground underline-offset-2">
-                                <span className="group-open:hidden">
-                                  +{otherVenues.length} more
-                                </span>
-                                <span className="hidden group-open:inline">Show less</span>
-                              </span>
-                            </summary>
-                            <p className="mt-1">
-                              {otherVenues.map(({ name }) => name).join(' · ')}
-                            </p>
-                          </details>
-                        ) : (
-                          <span className="min-w-0 break-words">{location}</span>
-                        )}
+                        <div className="min-w-0 break-words">
+                          {location}
+                          {otherVenues.length > 0 ? (
+                            <Popover>
+                              <PopoverTrigger
+                                type="button"
+                                aria-label={`+${otherVenues.length} more ${otherVenues.length === 1 ? 'venue' : 'venues'} for ${gig.title}`}
+                                className="relative ml-1 whitespace-nowrap text-[13px] text-foreground underline decoration-muted-foreground underline-offset-2 after:absolute after:-inset-y-1 after:inset-x-0"
+                              >
+                                +{otherVenues.length} more
+                              </PopoverTrigger>
+                              <PopoverContent
+                                aria-label={`Additional venues for ${gig.title}`}
+                                align="end"
+                                collisionPadding={12}
+                                className="max-h-[var(--radix-popover-content-available-height)] w-auto max-w-[min(100vw-1.5rem,20rem)] overflow-y-auto px-3 py-2 text-sm"
+                              >
+                                <ul className="space-y-1 break-words">
+                                  {otherVenues.map((venue) => (
+                                    <li key={venue.id}>{venue.name}</li>
+                                  ))}
+                                </ul>
+                              </PopoverContent>
+                            </Popover>
+                          ) : null}
+                        </div>
                       </div>
                       {end && endDate ? (
                         <p className="text-[13px] text-foreground/75">
