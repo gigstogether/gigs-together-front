@@ -221,8 +221,13 @@ export default function FindCompanySearch(props: FindCompanySearchProps) {
                         <span className="font-semibold uppercase tracking-wider">
                           {start.weekday}
                         </span>
-                        <span className="text-2xl font-bold leading-none tabular-nums text-foreground max-sm:text-[25px]/[27px] max-sm:tracking-tight">
+                        <span className="relative text-2xl font-bold leading-none tabular-nums text-foreground max-sm:text-[25px]/[27px] max-sm:tracking-tight">
                           {start.day}
+                          {end ? (
+                            <sup className="absolute left-full top-0 ml-0.5 text-sm leading-none text-muted-foreground">
+                              *
+                            </sup>
+                          ) : null}
                         </span>
                         <span className="whitespace-nowrap sm:text-xs">
                           {start.month} {start.year}
@@ -261,6 +266,12 @@ export default function FindCompanySearch(props: FindCompanySearchProps) {
                       </div>
                       {end && endDate ? (
                         <p className="text-[13px] text-foreground/75">
+                          <span
+                            aria-hidden
+                            className="font-bold text-muted-foreground"
+                          >
+                            *
+                          </span>{' '}
                           Until{' '}
                           <time dateTime={endDate}>
                             {end.weekday}, {end.day} {end.month}

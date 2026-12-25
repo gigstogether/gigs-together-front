@@ -160,21 +160,34 @@ describe('FindCompanySearch', () => {
 
     expect(screen.getByText('Oct 2026')).toBeVisible();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
-    expect(screen.queryByText(/^Until/)).not.toBeInTheDocument();
   });
+
+  it.each([undefined, radiohead.date])(
+    'should omit the footnote when the gig lasts one day (end: %s)',
+    async (endDate) => {
+      fetchFeedPageMock.mockResolvedValueOnce({ gigs: [{ ...radiohead, endDate }] });
+
+      changeTitle('radio');
+      await finishDebounce();
+
+      expect(screen.queryByText('*')).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Until/)).not.toBeInTheDocument();
+    },
+  );
 
   it.each([
     ['2026-10-12', 'Until Mon, 12 Oct'],
     ['2027-01-02', 'Until Sat, 2 Jan 2027'],
   ])(
-    'should show the end year only when the date range crosses years (%s)',
+    'should mark both dates and show the end year only when the range crosses years (%s)',
     async (endDate, label) => {
       fetchFeedPageMock.mockResolvedValueOnce({ gigs: [{ ...radiohead, endDate }] });
 
       changeTitle('radio');
       await finishDebounce();
 
-      expect(screen.getByText(/^Until/)).toHaveTextContent(new RegExp(`^${label}$`));
+      expect(screen.getByText('10')).toHaveTextContent('10*');
+      expect(screen.getByText(/^Until/).textContent).toBe(`* ${label}`);
     },
   );
 
