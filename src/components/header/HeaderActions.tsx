@@ -1,18 +1,18 @@
 'use client';
 
+import type { UrlObject } from 'node:url';
 import type { Route } from 'next';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { Info, SlidersHorizontal } from 'lucide-react';
-import { FaBars, FaGithub, FaRegLightbulb, FaTelegramPlane } from 'react-icons/fa';
+import { Info, SlidersHorizontal, UserRoundSearch } from 'lucide-react';
+import { FaBars, FaGithub, FaTelegramPlane } from 'react-icons/fa';
 import HeaderAuthActions from '@/components/header/HeaderAuthActions';
-import { ADMIN_GIG_CANDIDATE_NEW_ROUTE } from '@/lib/admin-gig-candidate-paths';
-import { SUGGEST_ROUTE } from '@/lib/suggest-paths';
-import { buttonVariants } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { clientEnv } from '@/env/client-env';
 import { useTelegramAuth } from '@/hooks/use-telegram-auth';
 import CommunityPopover from '@/components/header/CommunityPopover';
+import type { CommunityRouteParams } from '@/lib/community/community-route.types';
 import { cn } from '@/lib/utils';
 
 function HeaderMenuDivider() {
@@ -27,28 +27,22 @@ function HeaderMenuDivider() {
 const headerMenuNavItemClass =
   'flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted';
 
-const suggestGigButtonVariants = {
-  filled:
-    'inline-flex items-center justify-center rounded-md bg-black px-2 py-1.5 text-sm font-medium text-white hover:bg-black/90 whitespace-nowrap lg:px-3',
-  outline: cn(buttonVariants({ size: 'sm', variant: 'outline' }), 'px-2 text-sm lg:px-3'),
-};
-
-export type SuggestGigButtonVariant = keyof typeof suggestGigButtonVariants;
-
 export interface HeaderActionsProps {
   communityName?: string;
   communityDescription?: string;
-  suggestGigButtonVariant?: SuggestGigButtonVariant;
+  communityRoute?: CommunityRouteParams;
 }
 
 const adminHref: Route = '/admin';
 const aboutHref: Route = '/about';
+const FIND_COMPANY_PATH = '/find-company';
 
 export default function HeaderActions(props: HeaderActionsProps) {
-  const { communityName, communityDescription, suggestGigButtonVariant = 'filled' } = props;
+  const { communityName, communityDescription, communityRoute } = props;
 
   const telegramUrl = clientEnv.telegramUrl;
   const githubUrl = clientEnv.githubUrl;
+  const isFindCompanyPage = usePathname() === FIND_COMPANY_PATH;
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
@@ -56,13 +50,15 @@ export default function HeaderActions(props: HeaderActionsProps) {
   const { authState, isTelegramSignInAvailable } = useTelegramAuth();
 
   const isAdmin = authState?.isAdmin === true;
-  const suggestGigHref = isAdmin
-    ? ADMIN_GIG_CANDIDATE_NEW_ROUTE
-    : clientEnv.isPublicSuggestGigEnabled
-      ? SUGGEST_ROUTE
-      : undefined;
   const isSignInShownInMenu = isTelegramSignInAvailable;
   const hasVisibleAuthState = Boolean(authState);
+  const findCompanyHref: UrlObject = { pathname: FIND_COMPANY_PATH };
+  if (communityRoute) {
+    findCompanyHref.query = {
+      country: communityRoute.countryIso,
+      communitySlug: communityRoute.communitySlug,
+    };
+  }
 
   /** Profile / Sign in row is visible — same predicates as HeaderAuthActions non-empty UX. */
   const hasAuthPrimaryRow = hasVisibleAuthState || isSignInShownInMenu;
@@ -90,20 +86,20 @@ export default function HeaderActions(props: HeaderActionsProps) {
         </div>
       ) : null}
 
-      {!!suggestGigHref && (
+      {!isFindCompanyPage ? (
         <Link
-          href={suggestGigHref}
-          className={suggestGigButtonVariants[suggestGigButtonVariant]}
-          aria-label="Suggest a gig"
-          title="Suggest a gig"
+          href={findCompanyHref}
+          className="inline-flex items-center justify-center rounded-md bg-black px-2 py-1.5 text-sm font-medium text-white hover:bg-black/90 whitespace-nowrap lg:px-3"
+          aria-label="Find company"
+          title="Find company"
         >
-          <span className="hidden lg:inline">Suggest a gig</span>
-          <FaRegLightbulb
-            className="text-[1.05em] lg:hidden"
+          <span className="hidden lg:inline">Find company</span>
+          <UserRoundSearch
+            className="size-4 lg:hidden"
             aria-hidden
           />
         </Link>
-      )}
+      ) : null}
 
       {/* Desktop actions */}
       <div className="hidden sm:flex items-center space-x-4">

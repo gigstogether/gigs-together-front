@@ -129,7 +129,6 @@ export default async function HomePage() {
       <Header
         communityName="Barcelona"
         communityDescription={HOME_COMMUNITY_DESCRIPTION}
-        suggestGigButtonVariant="outline"
       />
       <main className="grid min-h-[calc(100dvh-var(--header-h))] grid-rows-[1fr_auto_3fr] justify-items-center bg-background px-4 py-10 sm:px-6 sm:pt-12 md:flex md:items-center md:justify-center md:pb-20">
         {/* On mobile, flexible rows sit outside the content so the gap stays fixed. */}

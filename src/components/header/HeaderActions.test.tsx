@@ -1,4 +1,7 @@
+import { format as formatUrl } from 'node:url';
+import type { UrlObject } from 'node:url';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { usePathname } from 'next/navigation';
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import HeaderActions from '@/components/header/HeaderActions';
 
@@ -24,12 +27,12 @@ vi.mock('next/link', () => ({
     children,
     ...props
   }: {
-    href: string;
+    href: string | UrlObject;
     children?: ReactNode;
   } & Omit<ComponentPropsWithoutRef<'a'>, 'children' | 'href'>) => (
     <a
       data-next-link="true"
-      href={href}
+      href={typeof href === 'string' ? href : formatUrl(href)}
       {...props}
     >
       {children}
@@ -41,6 +44,8 @@ vi.mock('@/env/client-env', () => ({
   clientEnv: mockClientEnv,
 }));
 
+vi.mock('next/navigation', () => ({ usePathname: vi.fn() }));
+
 vi.mock('@/hooks/use-telegram-auth', () => ({
   useTelegramAuth: vi.fn(),
 }));
@@ -49,6 +54,7 @@ import { useTelegramAuth } from '@/hooks/use-telegram-auth';
 
 describe('HeaderActions', () => {
   beforeEach(() => {
+    vi.mocked(usePathname).mockReturnValue('/');
     mockClientEnv.telegramUrl = undefined;
     mockClientEnv.githubUrl = undefined;
     mockClientEnv.isPublicSuggestGigEnabled = false;
@@ -227,7 +233,7 @@ describe('HeaderActions', () => {
     });
   });
 
-  it('should show suggest gig for admins when public suggest gig is disabled', () => {
+  it('should link to the public company search when the user is an admin', () => {
     vi.mocked(useTelegramAuth).mockReturnValue({
       miniAppEnv: 'browser',
       authState: { displayLabel: '@admin', isAdmin: true },
@@ -240,33 +246,49 @@ describe('HeaderActions', () => {
 
     render(<HeaderActions communityName="Barcelona" />);
 
-    expect(screen.getByRole('link', { name: 'Suggest a gig' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Find company' })).toHaveAttribute(
       'href',
-      '/admin/gig-candidates/new',
+      '/find-company',
     );
   });
 
-  it('should hide suggest gig for guests when public suggest gig is disabled', () => {
-    render(<HeaderActions communityName="Barcelona" />);
+  it.each([false, true])(
+    'should link guests to the company search when the suggestion flag is %s',
+    (isPublicSuggestGigEnabled) => {
+      mockClientEnv.isPublicSuggestGigEnabled = isPublicSuggestGigEnabled;
 
-    expect(screen.queryByRole('link', { name: 'Suggest a gig' })).toBeNull();
+      render(<HeaderActions />);
+
+      expect(screen.getByRole('link', { name: 'Find company' })).toHaveAttribute(
+        'href',
+        '/find-company',
+      );
+    },
+  );
+
+  it('should link to the current community search when viewing its feed', () => {
+    render(<HeaderActions communityRoute={{ countryIso: 'pt', communitySlug: 'porto' }} />);
+
+    expect(screen.getByRole('link', { name: 'Find company' })).toHaveAttribute(
+      'href',
+      '/find-company?country=pt&communitySlug=porto',
+    );
   });
 
-  it('should show suggest route for guests when public suggest gig is enabled', () => {
-    mockClientEnv.isPublicSuggestGigEnabled = true;
+  it('should hide the Find company link when navigating to the search page', () => {
+    const { rerender } = render(<HeaderActions />);
 
-    render(<HeaderActions communityName="Barcelona" />);
+    vi.mocked(usePathname).mockReturnValue('/find-company');
+    rerender(<HeaderActions />);
 
-    expect(screen.getByRole('link', { name: 'Suggest a gig' })).toHaveAttribute('href', '/suggest');
+    expect(screen.queryByRole('link', { name: 'Find company' })).not.toBeInTheDocument();
   });
 
-  it('should use the filled suggestion action without a shadow when no style is requested', () => {
-    mockClientEnv.isPublicSuggestGigEnabled = true;
+  it('should use the filled search action when viewing a community feed', () => {
+    render(<HeaderActions communityRoute={{ countryIso: 'es', communitySlug: 'barcelona' }} />);
 
-    render(<HeaderActions communityName="Barcelona" />);
-
-    const suggestionLink = screen.getByRole('link', { name: 'Suggest a gig' });
-    expect(suggestionLink).toHaveClass('bg-black');
-    expect(suggestionLink).not.toHaveClass('shadow-sm');
+    const searchLink = screen.getByRole('link', { name: 'Find company' });
+    expect(searchLink).toHaveClass('bg-black', 'text-white');
+    expect(searchLink).not.toHaveClass('shadow-sm');
   });
 });

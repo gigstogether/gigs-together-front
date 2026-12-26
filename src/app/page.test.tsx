@@ -310,12 +310,14 @@ describe('HomePage', () => {
     ).toHaveAttribute('href', '/suggest');
   });
 
-  it('should show an outlined suggestion action with a shadow in the homepage header', async () => {
+  it('should show the filled Find company link in the homepage header', async () => {
     await renderPage();
 
-    expect(
-      within(screen.getByRole('banner')).getByRole('link', { name: 'Suggest a gig' }),
-    ).toHaveClass('border-input', 'shadow-sm');
+    const searchLink = within(screen.getByRole('banner')).getByRole('link', {
+      name: 'Find company',
+    });
+    expect(searchLink).toHaveAttribute('href', '/find-company');
+    expect(searchLink).toHaveClass('bg-black', 'text-white');
   });
 
   it.each([
