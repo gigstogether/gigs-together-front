@@ -4,10 +4,20 @@ import type { V1GigGetResponseBodyGig } from '@/lib/types';
 import { createQueryClientWrapper, createTestQueryClient } from '@/test/react-query-client';
 import FindCompanySearch from './FindCompanySearch';
 
+interface FindCompanyTestConfig {
+  isPublicSuggestGigEnabled: boolean;
+  telegramUrl?: string;
+}
+
+const findCompanyConfig = vi.hoisted(
+  (): FindCompanyTestConfig => ({
+    isPublicSuggestGigEnabled: false,
+    telegramUrl: 'https://t.me/gigs',
+  }),
+);
+
 vi.mock('@/lib/feed/feed.api', () => ({ fetchFeedPage: vi.fn() }));
-vi.mock('@/env/client-env', () => ({
-  clientEnv: { telegramUrl: 'https://t.me/gigs' },
-}));
+vi.mock('@/env/client-env', () => ({ clientEnv: findCompanyConfig }));
 
 const fetchFeedPageMock = vi.mocked(fetchFeedPage);
 const radiohead = {
@@ -25,6 +35,7 @@ function renderSearch() {
   queryClient.setQueryDefaults(['find-company'], { gcTime: 60_000 }); // 1 minute.
   render(
     <FindCompanySearch
+      communityId="community-barcelona"
       countryIso="ES"
       communitySlug="barcelona"
       communityName="Barcelona"
@@ -58,6 +69,8 @@ describe('FindCompanySearch', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    findCompanyConfig.isPublicSuggestGigEnabled = false;
+    findCompanyConfig.telegramUrl = 'https://t.me/gigs';
     fetchFeedPageMock.mockReset().mockResolvedValueOnce({ gigs: [radiohead] });
     queryClient = renderSearch();
   });
@@ -273,15 +286,83 @@ describe('FindCompanySearch', () => {
     expect(fetchFeedPageMock).toHaveBeenCalledTimes(2);
   });
 
-  it('should show an empty state when the search succeeds without matches', async () => {
+  it('should offer Telegram in the empty state when suggestions are disabled', async () => {
     fetchFeedPageMock.mockResolvedValue({ gigs: [] });
 
     changeTitle('unknown gig');
     await finishDebounce();
 
-    expect(screen.getByRole('status')).toHaveTextContent('No matching gigs in Barcelona');
-    fireEvent.click(screen.getByRole('button', { name: 'See upcoming gigs' }));
-    expect(screen.getByRole('heading', { name: 'Upcoming gigs' })).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'we couldn’t find that gig in our Barcelona feed',
+    );
+    expect(screen.queryByRole('link', { name: 'Suggest a gig' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Telegram channel' })).toHaveAttribute(
+      'href',
+      'https://t.me/gigs',
+    );
+  });
+
+  it.each([
+    { gigs: [], hasMatches: false },
+    { gigs: [radiohead], hasMatches: true },
+  ])(
+    'should pass the search term and community to the suggestion form when matches are $hasMatches',
+    async ({ gigs }) => {
+      findCompanyConfig.isPublicSuggestGigEnabled = true;
+      fetchFeedPageMock.mockResolvedValue({ gigs });
+      changeTitle('  AC/DC & Friends  ');
+      await finishDebounce();
+
+      const suggestionLink = screen.getByRole('link', { name: 'Suggest a gig' });
+      const destination = new URL(
+        suggestionLink.getAttribute('href') ?? '',
+        'https://example.test',
+      );
+      expect({
+        path: destination.pathname,
+        params: Object.fromEntries(destination.searchParams),
+      }).toEqual({
+        path: '/suggest',
+        params: { title: 'AC/DC & Friends', communityId: 'community-barcelona' },
+      });
+      expect(screen.getByRole('link', { name: 'Telegram channel' })).toHaveAttribute(
+        'href',
+        'https://t.me/gigs',
+      );
+    },
+  );
+
+  it('should offer Telegram below matching gigs when suggestions are disabled', async () => {
+    fetchFeedPageMock.mockResolvedValue({ gigs: [radiohead] });
+
+    changeTitle('radio');
+    await finishDebounce();
+
+    expect(screen.queryByRole('link', { name: 'Suggest a gig' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Telegram channel' })).toHaveAttribute(
+      'href',
+      'https://t.me/gigs',
+    );
+  });
+
+  it('should omit the Telegram link when no channel is configured', async () => {
+    findCompanyConfig.isPublicSuggestGigEnabled = true;
+    findCompanyConfig.telegramUrl = undefined;
+    fetchFeedPageMock.mockResolvedValue({ gigs: [] });
+
+    changeTitle('unknown gig');
+    await finishDebounce();
+
+    expect(screen.getByRole('link', { name: 'Suggest a gig' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Telegram channel' })).not.toBeInTheDocument();
+  });
+
+  it('should only offer suggestions after the user searches for a title', async () => {
+    findCompanyConfig.isPublicSuggestGigEnabled = true;
+
+    await advanceTimers(1);
+
+    expect(screen.queryByRole('link', { name: 'Suggest a gig' })).not.toBeInTheDocument();
   });
 
   it('should hide stale empty results when refreshing the same search', async () => {
@@ -304,10 +385,12 @@ describe('FindCompanySearch', () => {
   });
 
   it('should retry the current search when the request fails', async () => {
+    findCompanyConfig.isPublicSuggestGigEnabled = true;
     fetchFeedPageMock.mockRejectedValueOnce(new Error('Network failed'));
     fetchFeedPageMock.mockResolvedValueOnce({ gigs: [radiohead] });
     changeTitle('radio');
     await finishDebounce();
+    expect(screen.queryByRole('link', { name: 'Suggest a gig' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await finishDebounce();

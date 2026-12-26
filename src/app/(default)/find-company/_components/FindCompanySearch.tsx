@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ChevronDown, MapPin, Search, X } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { FaTelegramPlane } from 'react-icons/fa';
 import CommunityPopover from '@/components/header/CommunityPopover';
@@ -16,17 +17,19 @@ import { buildFeedPath, DEFAULT_FEED_PATH } from '@/lib/feed/feed.routes';
 import type { FeedLocation } from '@/lib/feed/feed.routes';
 import { formatGigDate, getGigDateParts } from '@/lib/feed/gig-date-format';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
+import { SUGGEST_ROUTE } from '@/lib/suggest-paths';
 
 const SEARCH_DELAY_MS = 300; // 0.3 seconds after the last edit.
 const SEARCH_STALE_TIME_MS = 30_000; // 30 seconds.
 const SEARCH_PAGE_SIZE = 12;
 
 interface FindCompanySearchProps extends FeedLocation {
+  communityId: string;
   communityName: string;
 }
 
 export default function FindCompanySearch(props: FindCompanySearchProps) {
-  const { countryIso, communitySlug, communityName } = props;
+  const { countryIso, communitySlug, communityId, communityName } = props;
 
   const [input, setInput] = useState('');
   const [settledTitleQuery, setSettledTitleQuery] = useState('');
@@ -62,6 +65,11 @@ export default function FindCompanySearch(props: FindCompanySearchProps) {
   const hasGigs = gigs !== undefined && gigs.length > 0;
   const isSearching = !isSearchReady || search.isPending || (!hasGigs && search.isFetching);
   const hasSearchError = isSearchReady && search.isError && !search.isFetchNextPageError;
+  const hasEmptyResults = search.isSuccess && !isSearching && gigs?.length === 0;
+  const { isPublicSuggestGigEnabled, telegramUrl: telegramChannelUrl } = clientEnv;
+  const hasSearchFooter =
+    hasTitleQuery && hasGigs && (isPublicSuggestGigEnabled || Boolean(telegramChannelUrl));
+  const suggestHref = { pathname: SUGGEST_ROUTE, query: { title: titleQuery, communityId } };
   const communityDescription =
     buildFeedPath(props) === DEFAULT_FEED_PATH ? HOME_COMMUNITY_DESCRIPTION : undefined;
 
@@ -166,31 +174,6 @@ export default function FindCompanySearch(props: FindCompanySearchProps) {
             >
               Try again
             </Button>
-          </div>
-        ) : null}
-        {search.isSuccess && !isSearching && gigs?.length === 0 ? (
-          <div
-            role="status"
-            className="py-10 text-center text-sm text-muted-foreground"
-          >
-            {hasTitleQuery ? (
-              <>
-                <p className="text-base font-semibold text-foreground">
-                  No matching gigs in {communityName}
-                </p>
-                <p className="mt-1">Try a shorter name or check the spelling.</p>
-                <Button
-                  type="button"
-                  variant="link"
-                  className="mt-2 h-11 underline"
-                  onClick={clearSearch}
-                >
-                  See upcoming gigs
-                </Button>
-              </>
-            ) : (
-              <p>No upcoming gigs in {communityName} yet.</p>
-            )}
           </div>
         ) : null}
         {hasGigs ? (
@@ -334,6 +317,49 @@ export default function FindCompanySearch(props: FindCompanySearchProps) {
               </Button>
             ) : null}
           </>
+        ) : null}
+        {hasEmptyResults || hasSearchFooter ? (
+          <div className="space-y-2 px-2 py-4 text-center text-sm text-muted-foreground sm:py-5">
+            {hasEmptyResults ? (
+              <p role="status">
+                {hasTitleQuery
+                  ? `Sorry, we couldn’t find that gig in our ${communityName} feed.`
+                  : `No upcoming gigs in ${communityName} yet.`}
+              </p>
+            ) : (
+              <p>
+                Can’t find your gig?{' '}
+                {isPublicSuggestGigEnabled ? (
+                  <Link
+                    href={suggestHref}
+                    className="font-medium text-foreground underline underline-offset-4"
+                  >
+                    Suggest a gig
+                  </Link>
+                ) : null}
+              </p>
+            )}
+            {hasTitleQuery && hasEmptyResults && isPublicSuggestGigEnabled ? (
+              <Button
+                asChild
+                className="h-11"
+              >
+                <Link href={suggestHref}>Suggest a gig</Link>
+              </Button>
+            ) : null}
+            {hasTitleQuery && telegramChannelUrl ? (
+              <p>
+                <a
+                  href={telegramChannelUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-foreground underline underline-offset-4"
+                >
+                  Telegram channel
+                </a>
+              </p>
+            ) : null}
+          </div>
         ) : null}
       </div>
     </div>

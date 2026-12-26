@@ -35,6 +35,7 @@ import { toLocalYMD } from '@/lib/utils';
 
 interface SuggestGigFormProps {
   initialCommunityId: string;
+  initialTitle?: string;
   communityOptions: CommunityGeographyOption[];
   countries: CountryDisplayOption[];
   description?: string;
@@ -54,13 +55,14 @@ function getCommunityOption(
 
 function createDefaultSuggestGigFormValues(
   community: CommunityGeographyOption,
+  initialTitle = '',
 ): SuggestGigFormValues {
   return {
     communityId: community.value,
     countryIso: community.defaultLocality.countryIso,
     localityId: community.defaultLocality.id,
     venues: [createEmptySuggestGigVenue()],
-    title: '',
+    title: initialTitle,
     date: '',
     endDate: '',
     ticketsUrl: '',
@@ -112,11 +114,18 @@ function shiftCalendarDate(value: string, days: number): string {
 }
 
 export default function SuggestGigForm(props: SuggestGigFormProps) {
-  const { initialCommunityId, communityOptions, countries, description, communitySelectionHint } =
-    props;
+  const {
+    initialCommunityId,
+    initialTitle,
+    communityOptions,
+    countries,
+    description,
+    communitySelectionHint,
+  } = props;
 
   const defaultValues = createDefaultSuggestGigFormValues(
     getCommunityOption(communityOptions, initialCommunityId),
+    initialTitle,
   );
 
   // The server has no browser-local date; apply these limits after hydration.

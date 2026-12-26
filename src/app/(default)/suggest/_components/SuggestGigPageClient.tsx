@@ -10,31 +10,41 @@ import type { CountryDisplayOption } from '@/lib/i18n/country-display-name';
 interface SuggestGigPageClientProps {
   communityOptions: CommunityGeographyOption[];
   countries: CountryDisplayOption[];
+  initialCommunityId?: string;
+  initialTitle?: string;
   description?: string;
   communitySelectionHint?: string;
 }
 
 export default function SuggestGigPageClient(props: SuggestGigPageClientProps) {
-  const { communityOptions, countries, description, communitySelectionHint } = props;
+  const {
+    communityOptions,
+    countries,
+    description,
+    communitySelectionHint,
+    initialCommunityId,
+    initialTitle,
+  } = props;
 
-  const [initialCommunityId, setInitialCommunityId] = useState<string | null>(() =>
-    communityOptions.length === 1 ? communityOptions[0].value : null,
+  const [selectedCommunityId, setSelectedCommunityId] = useState<string | null>(
+    () => initialCommunityId ?? (communityOptions.length === 1 ? communityOptions[0].value : null),
   );
 
-  if (!initialCommunityId) {
+  if (!selectedCommunityId) {
     return (
       <SuggestGigCommunitySelection
         communityOptions={communityOptions}
         description={description}
         communitySelectionHint={communitySelectionHint}
-        onSelect={setInitialCommunityId}
+        onSelect={setSelectedCommunityId}
       />
     );
   }
 
   return (
     <SuggestGigForm
-      initialCommunityId={initialCommunityId}
+      initialCommunityId={selectedCommunityId}
+      initialTitle={initialTitle}
       communityOptions={communityOptions}
       countries={countries}
       description={description}

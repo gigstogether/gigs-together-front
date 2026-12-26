@@ -8,6 +8,14 @@ import { toSearchKey } from '@/lib/search-text';
 import { optionalGigFormDateSchema } from '@/lib/gig-form-date-schema';
 import { optionalGigFormTicketsUrlSchema } from '@/lib/gig-form-url-schema';
 
+export const suggestGigTitleSchema = z
+  .string()
+  .trim()
+  .min(1, { message: 'Title is required.' })
+  .max(GIG_TITLE_MAX_LENGTH, {
+    message: `Title must be at most ${GIG_TITLE_MAX_LENGTH} characters.`,
+  });
+
 export const suggestGigFormSchema = z
   .object({
     communityId: z.string().min(1, { message: 'Community is required.' }),
@@ -25,13 +33,7 @@ export const suggestGigFormSchema = z
       )
       .max(GIG_CANDIDATE_VENUE_MAX_COUNT)
       .default([]),
-    title: z
-      .string()
-      .trim()
-      .min(1, { message: 'Title is required.' })
-      .max(GIG_TITLE_MAX_LENGTH, {
-        message: `Title must be at most ${GIG_TITLE_MAX_LENGTH} characters.`,
-      }),
+    title: suggestGigTitleSchema,
     date: optionalGigFormDateSchema,
     endDate: optionalGigFormDateSchema,
     ticketsUrl: optionalGigFormTicketsUrlSchema,
