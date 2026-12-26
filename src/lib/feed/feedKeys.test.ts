@@ -5,7 +5,7 @@ describe('feedKeys', () => {
     expect(feedKeys.all()).toEqual(['feed']);
   });
 
-  it('should build a stable events key for a location', () => {
+  it('should build a stable events key when given a community route', () => {
     expect(
       feedKeys.events({
         countryIso: 'es',
@@ -29,7 +29,7 @@ describe('feedKeys', () => {
     ]);
   });
 
-  it('should build a stable around key for location and anchor', () => {
+  it('should build a stable around key when given a community route and anchor', () => {
     expect(
       feedKeys.around({
         countryIso: 'es',

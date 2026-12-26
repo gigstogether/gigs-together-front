@@ -118,7 +118,7 @@ describe('feed community page', () => {
     ]);
   });
 
-  it('should return location-specific metadata for the feed location', async () => {
+  it('should return community-specific metadata when viewing its feed', async () => {
     const metadata = await generateMetadata({
       params: Promise.resolve({ country: 'ES', communitySlug: 'Barcelona' }),
     });

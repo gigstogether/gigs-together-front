@@ -14,7 +14,7 @@ import { HOME_COMMUNITY_DESCRIPTION } from '@/lib/community/community-descriptio
 import { fetchFeedPage } from '@/lib/feed/feed.api';
 import { gigToEvent } from '@/lib/feed/feed.mapper';
 import { buildFeedPath, DEFAULT_FEED_PATH } from '@/lib/feed/feed.routes';
-import type { FeedLocation } from '@/lib/feed/feed.routes';
+import type { CommunityRouteParams } from '@/lib/community/community-route.types';
 import { formatGigDate, getGigDateParts } from '@/lib/feed/gig-date-format';
 import { GIG_TITLE_MAX_LENGTH } from '@/lib/gig.constants';
 import { SUGGEST_ROUTE } from '@/lib/suggest-paths';
@@ -23,7 +23,7 @@ const SEARCH_DELAY_MS = 300; // 0.3 seconds after the last edit.
 const SEARCH_STALE_TIME_MS = 30_000; // 30 seconds.
 const SEARCH_PAGE_SIZE = 12;
 
-interface FindCompanySearchProps extends FeedLocation {
+interface FindCompanySearchProps extends CommunityRouteParams {
   communityName: string;
 }
 

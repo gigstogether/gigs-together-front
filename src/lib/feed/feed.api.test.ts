@@ -18,7 +18,7 @@ describe('fetchFeedPage', () => {
     apiPublicRequestMock.mockReset();
   });
 
-  it('should request feed page with location and cursor when params are provided', async () => {
+  it('should request a community feed page when the route and cursor are provided', async () => {
     apiPublicRequestMock.mockResolvedValueOnce({
       gigs: [],
       prevCursor: 'prev',
@@ -120,7 +120,7 @@ describe('fetchFeedAvailableDates', () => {
     apiPublicRequestMock.mockReset();
   });
 
-  it('should request gig dates for a location when params are provided', async () => {
+  it('should request gig dates for a community when its route is provided', async () => {
     apiPublicRequestMock.mockResolvedValueOnce({
       dates: ['2026-04-21', '2026-05-01'],
     });

@@ -22,14 +22,13 @@ interface FeedLayoutProps {
 
 export default async function FeedLayout(props: FeedLayoutProps) {
   const { children, params } = props;
-  const { country: countryIso, communitySlug } = await params;
+  const { country, communitySlug } = await params;
 
-  const normalizedCountryIso = normalizeSegment(countryIso);
-  const normalizedCommunitySlug = normalizeSegment(communitySlug);
-  const resolved = await getCommunityByRoute({
-    countryIso: normalizedCountryIso,
-    communitySlug: normalizedCommunitySlug,
-  });
+  const communityRoute = {
+    countryIso: normalizeSegment(country),
+    communitySlug: normalizeSegment(communitySlug),
+  };
+  const resolved = await getCommunityByRoute(communityRoute);
 
   if (!resolved) {
     handleMissingFeedCommunity();
@@ -51,8 +50,8 @@ export default async function FeedLayout(props: FeedLayoutProps) {
         isLogoCompactOnMobile
       >
         <HeaderCalendar
-          countryIso={normalizedCountryIso}
-          communitySlug={normalizedCommunitySlug}
+          countryIso={communityRoute.countryIso}
+          communitySlug={communityRoute.communitySlug}
         />
       </Header>
       {children}

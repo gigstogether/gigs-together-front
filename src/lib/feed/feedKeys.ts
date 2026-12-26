@@ -1,19 +1,14 @@
-export interface FeedLocationKeyParams {
-  countryIso: string;
-  communitySlug: string;
-}
+import type { CommunityRouteParams } from '@/lib/community/community-route.types';
 
-type FeedLocationKeyValue = FeedLocationKeyParams;
-
-export interface FeedAroundKeyParams extends FeedLocationKeyParams {
-  readonly anchorYmd: string;
-  readonly beforeLimit: number;
-  readonly afterLimit: number;
+export interface FeedAroundKeyParams extends CommunityRouteParams {
+  anchorYmd: string;
+  beforeLimit: number;
+  afterLimit: number;
 }
 
 type FeedAroundKeyValue = FeedAroundKeyParams;
 
-function buildFeedLocationKeyValue(params: FeedLocationKeyParams): FeedLocationKeyValue {
+function buildCommunityKeyValue(params: CommunityRouteParams): CommunityRouteParams {
   return {
     countryIso: params.countryIso,
     communitySlug: params.communitySlug,
@@ -22,7 +17,7 @@ function buildFeedLocationKeyValue(params: FeedLocationKeyParams): FeedLocationK
 
 function buildFeedAroundKeyValue(params: FeedAroundKeyParams): FeedAroundKeyValue {
   return {
-    ...buildFeedLocationKeyValue(params),
+    ...buildCommunityKeyValue(params),
     anchorYmd: params.anchorYmd,
     beforeLimit: params.beforeLimit,
     afterLimit: params.afterLimit,
@@ -34,8 +29,8 @@ export const feedKeys = {
     return ['feed'];
   },
 
-  events(params: FeedLocationKeyParams): readonly ['feed', 'events', FeedLocationKeyValue] {
-    return ['feed', 'events', buildFeedLocationKeyValue(params)];
+  events(params: CommunityRouteParams): readonly ['feed', 'events', CommunityRouteParams] {
+    return ['feed', 'events', buildCommunityKeyValue(params)];
   },
 
   around(params: FeedAroundKeyParams): readonly ['feed', 'around', FeedAroundKeyValue] {

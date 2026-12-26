@@ -6,6 +6,7 @@ import {
   parseV1GigDatesGetResponseBody,
   parseV1GigGetResponseBody,
 } from '@/lib/api-boundary-schemas';
+import type { CommunityRouteParams } from '@/lib/community/community-route.types';
 import { gigDateToYMD } from '@/lib/feed/feed.mapper';
 import type {
   V1GigAroundGetResponseBody,
@@ -13,27 +14,25 @@ import type {
   V1GigGetResponseBody,
 } from '@/lib/types';
 
-interface FeedLocationParams {
-  countryIso?: string;
-  communitySlug?: string;
-  readonly signal?: AbortSignal;
-  readonly requestInit?: ApiPublicRequestInit;
+interface FeedCommunityRequestParams extends Partial<CommunityRouteParams> {
+  signal?: AbortSignal;
+  requestInit?: ApiPublicRequestInit;
 }
 
-export interface FetchFeedPageParams extends FeedLocationParams {
+export interface FetchFeedPageParams extends FeedCommunityRequestParams {
   limit: number;
   cursor?: string;
   direction?: 'prev';
   titleQuery?: string;
 }
 
-export interface FetchFeedAroundParams extends FeedLocationParams {
+export interface FetchFeedAroundParams extends FeedCommunityRequestParams {
   readonly anchorYmd: string;
   readonly beforeLimit: number;
   readonly afterLimit: number;
 }
 
-export interface FetchFeedAvailableDatesParams extends FeedLocationParams {
+export interface FetchFeedAvailableDatesParams extends FeedCommunityRequestParams {
   countryIso: string;
   communitySlug: string;
 }
@@ -49,7 +48,10 @@ interface BuildApiPublicRequestInitParams {
   readonly requestInit?: ApiPublicRequestInit;
 }
 
-function appendFeedLocationQuery(qs: URLSearchParams, params: FeedLocationParams): void {
+function appendFeedCommunityQuery(
+  qs: URLSearchParams,
+  params: Partial<CommunityRouteParams>,
+): void {
   if (params.countryIso) qs.set('country', params.countryIso);
   if (params.communitySlug) qs.set('communitySlug', params.communitySlug);
 }
@@ -80,7 +82,7 @@ export async function fetchFeedPage(params: FetchFeedPageParams): Promise<V1GigG
   if (params.cursor) qs.set('cursor', params.cursor);
   if (params.direction) qs.set('direction', params.direction);
   if (params.titleQuery !== undefined) qs.set('q', params.titleQuery);
-  appendFeedLocationQuery(qs, params);
+  appendFeedCommunityQuery(qs, params);
 
   const raw = await apiPublicRequest<unknown>(
     withQuery('v1/gigs', qs),
@@ -114,7 +116,7 @@ export async function fetchFeedAround(
   qs.set('anchor', params.anchorYmd);
   qs.set('beforeLimit', String(params.beforeLimit));
   qs.set('afterLimit', String(params.afterLimit));
-  appendFeedLocationQuery(qs, params);
+  appendFeedCommunityQuery(qs, params);
 
   const raw = await apiPublicRequest<unknown>(
     withQuery('v1/gigs/around', qs),

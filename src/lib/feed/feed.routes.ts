@@ -1,9 +1,5 @@
 import type { Route } from 'next';
-
-export interface FeedLocation {
-  countryIso: string;
-  communitySlug: string;
-}
+import type { CommunityRouteParams } from '@/lib/community/community-route.types';
 
 export type FeedPath = `/feed/${string}/${string}`;
 export const DEFAULT_FEED_COUNTRY_ISO = 'es';
@@ -12,9 +8,9 @@ export const DEFAULT_FEED_COMMUNITY_SLUG = 'barcelona';
 export const normalizeSegment = (value: string): string =>
   decodeURIComponent(value).trim().toLowerCase();
 
-export const buildFeedPath = (loc: FeedLocation): FeedPath => {
-  const countryIso = normalizeSegment(loc.countryIso);
-  const communitySlug = normalizeSegment(loc.communitySlug);
+export const buildFeedPath = (communityRoute: CommunityRouteParams): FeedPath => {
+  const countryIso = normalizeSegment(communityRoute.countryIso);
+  const communitySlug = normalizeSegment(communityRoute.communitySlug);
   return `/feed/${encodeURIComponent(countryIso)}/${encodeURIComponent(communitySlug)}`;
 };
 

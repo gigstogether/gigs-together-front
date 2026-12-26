@@ -42,7 +42,7 @@ export async function getFeed(params: GetFeedParams): Promise<V1GigGetResponseBo
 }
 
 /**
- * Server-side loader for gig dates in a location (header calendar).
+ * Server-side loader for gig dates in a community feed (header calendar).
  * Use in the feed layout so the calendar opens without a client fetch.
  */
 export async function getAvailableGigDates(params: GetAvailableGigDatesParams): Promise<string[]> {
