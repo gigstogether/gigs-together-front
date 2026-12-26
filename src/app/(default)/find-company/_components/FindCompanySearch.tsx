@@ -24,12 +24,11 @@ const SEARCH_STALE_TIME_MS = 30_000; // 30 seconds.
 const SEARCH_PAGE_SIZE = 12;
 
 interface FindCompanySearchProps extends FeedLocation {
-  communityId: string;
   communityName: string;
 }
 
 export default function FindCompanySearch(props: FindCompanySearchProps) {
-  const { countryIso, communitySlug, communityId, communityName } = props;
+  const { countryIso, communitySlug, communityName } = props;
 
   const [input, setInput] = useState('');
   const [settledTitleQuery, setSettledTitleQuery] = useState('');
@@ -69,7 +68,10 @@ export default function FindCompanySearch(props: FindCompanySearchProps) {
   const { isPublicSuggestGigEnabled, telegramUrl: telegramChannelUrl } = clientEnv;
   const hasSearchFooter =
     hasTitleQuery && hasGigs && (isPublicSuggestGigEnabled || Boolean(telegramChannelUrl));
-  const suggestHref = { pathname: SUGGEST_ROUTE, query: { title: titleQuery, communityId } };
+  const suggestHref = {
+    pathname: SUGGEST_ROUTE,
+    query: { title: titleQuery, country: countryIso.toLowerCase(), communitySlug },
+  };
   const communityDescription =
     buildFeedPath(props) === DEFAULT_FEED_PATH ? HOME_COMMUNITY_DESCRIPTION : undefined;
 

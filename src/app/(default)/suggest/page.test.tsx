@@ -6,6 +6,7 @@ import { fetchPublicLocalities, fetchPublicVenues } from './_lib/location-catalo
 import type { V1TranslationsByNamespace } from '@/lib/api-boundary-schemas';
 import type { CommunityGeographyOption } from '@/lib/community/community-display-option';
 import { getCommunityDisplayOptions } from '@/lib/community/community-display-options.server';
+import { getCommunityByRoute } from '@/lib/community/community.server';
 import { stubResizeObserver } from '@/test/moderator-telegram-session-mock';
 import { createQueryClientWrapper, createTestQueryClient } from '@/test/react-query-client';
 
@@ -55,6 +56,10 @@ vi.mock('@/lib/community/community-display-options.server', () => ({
   getCommunityDisplayOptions: vi.fn(),
 }));
 
+vi.mock('@/lib/community/community.server', () => ({
+  getCommunityByRoute: vi.fn(),
+}));
+
 vi.mock('./_lib/location-catalog-api', () => ({
   fetchPublicLocalities: vi.fn(),
   fetchPublicVenues: vi.fn(),
@@ -85,6 +90,7 @@ describe('SuggestPage', () => {
     stubResizeObserver();
     apiPublicRequestMock.mockReset();
     vi.mocked(getCommunityDisplayOptions).mockReset().mockResolvedValue([]);
+    vi.mocked(getCommunityByRoute).mockReset().mockResolvedValue(undefined);
     vi.mocked(fetchPublicLocalities)
       .mockReset()
       .mockResolvedValue({ localities: [madrid.defaultLocality] });
@@ -99,9 +105,25 @@ describe('SuggestPage', () => {
 
   it('should prefill the editable title and community when a guest signs in', async () => {
     vi.mocked(getCommunityDisplayOptions).mockResolvedValue([barcelona, madrid]);
+    vi.mocked(getCommunityByRoute).mockResolvedValue({
+      community: {
+        id: madrid.value,
+        countryIso: 'ES',
+        slug: 'madrid',
+        nameTranslationKey: 'madrid',
+        timeZone: 'Europe/Madrid',
+        defaultLocality: madrid.defaultLocality,
+        coverageLocalityIds: madrid.coverageLocalityIds,
+      },
+      nameTranslationNamespace: 'community',
+    });
     apiPublicRequestMock.mockResolvedValue({ locale: 'en', translations: {} });
     const page = await SuggestPage({
-      searchParams: Promise.resolve({ communityId: madrid.value, title: '  AC/DC & Friends  ' }),
+      searchParams: Promise.resolve({
+        country: 'es',
+        communitySlug: 'madrid',
+        title: '  AC/DC & Friends  ',
+      }),
     });
     const { rerender } = render(
       <SignedInContext.Provider value={false}>{page}</SignedInContext.Provider>,
@@ -116,6 +138,7 @@ describe('SuggestPage', () => {
     rerender(<SignedInContext.Provider value>{page}</SignedInContext.Provider>);
 
     const title = await screen.findByLabelText('Title:*');
+    expect(getCommunityByRoute).toHaveBeenCalledWith({ countryIso: 'es', communitySlug: 'madrid' });
     expect(screen.getByRole('combobox', { name: 'Community' })).toHaveTextContent('Madrid');
     expect(title).toHaveValue('AC/DC & Friends');
     fireEvent.change(title, { target: { value: 'AC/DC Live' } });
@@ -125,8 +148,17 @@ describe('SuggestPage', () => {
   it('should ask for a community when the suggested community is unavailable', async () => {
     vi.mocked(getCommunityDisplayOptions).mockResolvedValue([barcelona, madrid]);
 
-    await renderPage({}, { communityId: 'old-community', title: 'Muse' });
+    await renderPage({}, { country: 'es', communitySlug: 'old-community', title: 'Muse' });
 
+    expect(screen.getByRole('combobox', { name: 'Choose a community' })).toBeVisible();
+  });
+
+  it('should ask for a community when the URL contains only a slug', async () => {
+    vi.mocked(getCommunityDisplayOptions).mockResolvedValue([barcelona, madrid]);
+
+    await renderPage({}, { communitySlug: 'madrid', title: 'Muse' });
+
+    expect(getCommunityByRoute).not.toHaveBeenCalled();
     expect(screen.getByRole('combobox', { name: 'Choose a community' })).toBeVisible();
   });
 

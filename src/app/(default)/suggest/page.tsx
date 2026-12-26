@@ -5,6 +5,7 @@ import { suggestGigTitleSchema } from '@/app/(default)/suggest/_lib/suggest-form
 import { getCountries } from '@/lib/countries.server';
 import { createCountryDisplayOptions } from '@/lib/i18n/country-display-name';
 import { getCommunityDisplayOptions } from '@/lib/community/community-display-options.server';
+import { getCommunityByRoute } from '@/lib/community/community.server';
 import { getTranslations } from '@/lib/i18n/translations.server';
 import { resolveTranslationValue } from '@/lib/i18n/translation-value';
 
@@ -12,7 +13,8 @@ const TRANSLATION_NAMESPACE = 'suggest';
 
 interface SuggestPageSearchParams {
   title?: string | string[];
-  communityId?: string | string[];
+  country?: string | string[];
+  communitySlug?: string | string[];
 }
 
 interface SuggestPageProps {
@@ -22,16 +24,18 @@ interface SuggestPageProps {
 export default async function SuggestPage(props: SuggestPageProps) {
   const { searchParams } = props;
 
-  const [countries, communityOptions, i18n, suggestionParams] = await Promise.all([
+  const { country, communitySlug, title } = await searchParams;
+  const [countries, communityOptions, i18n, communityRoute] = await Promise.all([
     getCountries(),
     getCommunityDisplayOptions(DEFAULT_LOCALE_ISO),
     getTranslations(DEFAULT_LOCALE_ISO, TRANSLATION_NAMESPACE),
-    searchParams,
+    typeof country === 'string' && typeof communitySlug === 'string'
+      ? getCommunityByRoute({ countryIso: country, communitySlug })
+      : undefined,
   ]);
-  const preselectedCommunity = communityOptions.find(
-    (option) => option.value === suggestionParams.communityId,
-  );
-  const parsedTitle = suggestGigTitleSchema.safeParse(suggestionParams.title);
+  const community = communityRoute?.community;
+  const preselectedCommunity = communityOptions.find((option) => option.value === community?.id);
+  const parsedTitle = suggestGigTitleSchema.safeParse(title);
   const initialTitle = parsedTitle.success ? parsedTitle.data : undefined;
   const authCommunity =
     preselectedCommunity ?? (communityOptions.length === 1 ? communityOptions[0] : undefined);
@@ -64,8 +68,8 @@ export default async function SuggestPage(props: SuggestPageProps) {
     <div className="mx-auto flex h-[calc(100dvh-var(--header-h))] min-h-0 w-full flex-col overflow-clip sm:max-w-md sm:px-4 sm:py-6">
       <SuggestAuthGate communityName={authCommunity?.label}>
         <SuggestGigPageClient
-          key={JSON.stringify([preselectedCommunity?.value, initialTitle])}
-          initialCommunityId={preselectedCommunity?.value}
+          key={JSON.stringify([community?.countryIso, community?.slug, initialTitle])}
+          preselectedCommunity={preselectedCommunity}
           initialTitle={initialTitle}
           communityOptions={communityOptions}
           countries={countryOptions}

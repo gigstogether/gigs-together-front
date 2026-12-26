@@ -35,7 +35,6 @@ function renderSearch() {
   queryClient.setQueryDefaults(['find-company'], { gcTime: 60_000 }); // 1 minute.
   render(
     <FindCompanySearch
-      communityId="community-barcelona"
       countryIso="ES"
       communitySlug="barcelona"
       communityName="Barcelona"
@@ -323,7 +322,7 @@ describe('FindCompanySearch', () => {
         params: Object.fromEntries(destination.searchParams),
       }).toEqual({
         path: '/suggest',
-        params: { title: 'AC/DC & Friends', communityId: 'community-barcelona' },
+        params: { title: 'AC/DC & Friends', country: 'es', communitySlug: 'barcelona' },
       });
       expect(screen.getByRole('link', { name: 'Telegram channel' })).toHaveAttribute(
         'href',

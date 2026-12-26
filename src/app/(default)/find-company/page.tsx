@@ -45,7 +45,6 @@ export default async function FindCompanyPage(props: FindCompanyPageProps) {
   return (
     <main className="mx-auto w-full max-w-[706px] px-4 pb-10 pt-6 sm:px-6 sm:pb-14 sm:pt-9">
       <FindCompanySearch
-        communityId={community.id}
         countryIso={community.countryIso}
         communitySlug={community.slug}
         communityName={communityName}
